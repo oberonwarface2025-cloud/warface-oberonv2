@@ -8,16 +8,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { z } from "zod";
 import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const emailSchema = z.string().email({ message: "Email inválido" });
 const passwordSchema = z.string().min(6, { message: "Senha deve ter pelo menos 6 caracteres" });
+const nickSchema = z.string().min(3, { message: "Nick deve ter pelo menos 3 caracteres" }).max(20, { message: "Nick deve ter no máximo 20 caracteres" });
 
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const { signIn, signUp, user } = useAuth();
+  const [nick, setNick] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string; nick?: string }>({});
+  const { signIn, user } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (user) {
@@ -25,7 +30,7 @@ const Auth = () => {
     }
   }, [user, navigate]);
 
-  const validateForm = () => {
+  const validateLoginForm = () => {
     const newErrors: { email?: string; password?: string } = {};
 
     const emailResult = emailSchema.safeParse(email);
@@ -42,9 +47,31 @@ const Auth = () => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const validateSignupForm = () => {
+    const newErrors: { email?: string; password?: string; nick?: string } = {};
+
+    const emailResult = emailSchema.safeParse(email);
+    if (!emailResult.success) {
+      newErrors.email = emailResult.error.errors[0].message;
+    }
+
+    const passwordResult = passwordSchema.safeParse(password);
+    if (!passwordResult.success) {
+      newErrors.password = passwordResult.error.errors[0].message;
+    }
+
+    const nickResult = nickSchema.safeParse(nick);
+    if (!nickResult.success) {
+      newErrors.nick = nickResult.error.errors[0].message;
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateLoginForm()) return;
 
     const { error } = await signIn(email, password);
     if (!error) {
@@ -54,10 +81,35 @@ const Auth = () => {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateSignupForm()) return;
 
-    await signUp(email, password);
-    setPassword("");
+    const redirectUrl = `${window.location.origin}/`;
+
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: {
+          nick: nick,
+        },
+      },
+    });
+
+    if (error) {
+      toast({
+        title: "Erro ao registrar",
+        description: error.message,
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Conta criada!",
+        description: "Você já pode fazer login.",
+      });
+      setPassword("");
+      setNick("");
+    }
   };
 
   return (
@@ -116,6 +168,20 @@ const Auth = () => {
 
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-nick">Nick do Jogo *</Label>
+                  <Input
+                    id="signup-nick"
+                    type="text"
+                    placeholder="SeuNickNoJogo"
+                    value={nick}
+                    onChange={(e) => setNick(e.target.value)}
+                    className={errors.nick ? "border-destructive" : ""}
+                  />
+                  {errors.nick && (
+                    <p className="text-sm text-destructive">{errors.nick}</p>
+                  )}
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-email">Email</Label>
                   <Input
