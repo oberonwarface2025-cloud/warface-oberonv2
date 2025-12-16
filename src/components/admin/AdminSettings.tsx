@@ -77,16 +77,6 @@ const AdminSettings = () => {
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast({
-        title: "Erro",
-        description: "A imagem deve ter no máximo 5MB.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setUploading(true);
     try {
       const fileExt = file.name.split(".").pop();
@@ -186,7 +176,7 @@ const AdminSettings = () => {
             Wallpaper do Site
           </CardTitle>
           <CardDescription>
-            Imagem de fundo da seção hero (máx. 5MB)
+            Imagem de fundo da seção hero
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
