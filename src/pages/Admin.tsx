@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText } from "lucide-react";
+import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog } from "lucide-react";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
@@ -12,6 +12,8 @@ import AdminTheme from "@/components/admin/AdminTheme";
 import AdminBans from "@/components/admin/AdminBans";
 import AdminShop from "@/components/admin/AdminShop";
 import AdminEula from "@/components/admin/AdminEula";
+import AdminSettings from "@/components/admin/AdminSettings";
+import AdminUsers from "@/components/admin/AdminUsers";
 
 const Admin = () => {
   const { isAdmin, loading } = useAuth();
@@ -53,8 +55,16 @@ const Admin = () => {
           </Button>
         </div>
 
-        <Tabs defaultValue="theme" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8 mb-8">
+        <Tabs defaultValue="settings" className="w-full">
+          <TabsList className="grid w-full grid-cols-5 lg:grid-cols-10 mb-8">
+            <TabsTrigger value="settings" className="gap-2">
+              <Settings className="w-4 h-4 hidden sm:inline" />
+              Config
+            </TabsTrigger>
+            <TabsTrigger value="users" className="gap-2">
+              <UserCog className="w-4 h-4 hidden sm:inline" />
+              Usuários
+            </TabsTrigger>
             <TabsTrigger value="theme" className="gap-2">
               <Palette className="w-4 h-4 hidden sm:inline" />
               Tema
@@ -88,6 +98,14 @@ const Admin = () => {
               Squad
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="settings">
+            <AdminSettings />
+          </TabsContent>
+
+          <TabsContent value="users">
+            <AdminUsers />
+          </TabsContent>
 
           <TabsContent value="theme">
             <AdminTheme />

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText } from "lucide-react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import ThemeSwitcher from "./ThemeSwitcher";
@@ -11,10 +11,17 @@ const Header = () => {
   const { user, isAdmin, signOut } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    element?.scrollIntoView({ behavior: "smooth" });
+  const isHomePage = location.pathname === "/";
+
+  const handleNavClick = (id: string) => {
+    if (isHomePage) {
+      const element = document.getElementById(id);
+      element?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      navigate(`/#${id}`);
+    }
     setIsMenuOpen(false);
   };
 
@@ -41,11 +48,8 @@ const Header = () => {
           <Link to="/" className="flex items-center space-x-2">
             {isCombat && <Target className="w-6 h-6 text-primary animate-pulse" />}
             <div className={`text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent ${isCombat ? "tracking-wider font-mono" : ""}`}>
-              WARFACE
+              WARFACE OBERON
             </div>
-            <span className={`text-xs font-semibold ${isCombat ? "text-primary font-mono tracking-wider" : "text-muted-foreground"}`}>
-              OBERON
-            </span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -53,7 +57,7 @@ const Header = () => {
             {navLinks.map((link) => (
               <button
                 key={link.id}
-                onClick={() => scrollToSection(link.id)}
+                onClick={() => handleNavClick(link.id)}
                 className={`text-sm font-medium hover:text-primary transition-colors ${isCombat ? "uppercase tracking-wider font-mono" : ""}`}
               >
                 {isCombat && <span className="text-primary mr-1">//</span>}
@@ -135,7 +139,7 @@ const Header = () => {
             {navLinks.map((link) => (
               <button
                 key={link.id}
-                onClick={() => scrollToSection(link.id)}
+                onClick={() => handleNavClick(link.id)}
                 className={`block w-full text-left text-sm font-medium hover:text-primary transition-colors py-2 ${isCombat ? "uppercase tracking-wider font-mono" : ""}`}
               >
                 {isCombat && <span className="text-primary mr-1">//</span>}
