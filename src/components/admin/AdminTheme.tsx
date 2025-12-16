@@ -15,17 +15,17 @@ const AdminTheme = () => {
   const themes = [
     {
       id: "oberon" as SiteTheme,
-      name: "Oberon Classic",
+      name: "Clássico",
       description: "Tema clássico com tons vermelhos e pretos, visual elegante e sofisticado.",
       icon: Monitor,
       preview: "bg-gradient-to-br from-red-900 to-black",
     },
     {
       id: "combat" as SiteTheme,
-      name: "Combat Mode",
-      description: "Tema tático com visual FPS, efeitos neon, scanlines e animações cyber.",
+      name: "Tático",
+      description: "Tema tático vermelho/preto com visual FPS, efeitos de HUD e animações militares.",
       icon: Crosshair,
-      preview: "bg-gradient-to-br from-cyan-900 to-black",
+      preview: "bg-gradient-to-br from-red-800 to-black",
     },
   ];
 
@@ -117,7 +117,7 @@ const AdminTheme = () => {
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
           <p>• O tema selecionado será aplicado instantaneamente para todos os usuários do site.</p>
-          <p>• Mudanças de tema são propagadas em tempo real via WebSocket.</p>
+          <p>• Mudanças de tema são propagadas em tempo real.</p>
           <p>• Apenas administradores podem alterar o tema global.</p>
         </CardContent>
       </Card>

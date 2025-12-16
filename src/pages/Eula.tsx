@@ -43,7 +43,6 @@ const Eula = () => {
   };
 
   const renderMarkdown = (content: string) => {
-    // Simple markdown-like rendering
     return content.split('\n').map((line, index) => {
       if (line.startsWith('# ')) {
         return (
@@ -104,13 +103,12 @@ const Eula = () => {
             <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
               <FileText className={`w-8 h-8 text-primary ${isCombat ? "animate-pulse" : ""}`} />
               <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"}`}>
-                {eula?.title || (isCombat ? "PROTOCOL" : "Termos de Uso")}
+                {eula?.title || (isCombat ? "REGRAS" : "Termos de Uso")}
               </h1>
             </div>
             {eula && (
               <p className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                {isCombat ? "// ÚLTIMA ATUALIZAÇÃO: " : "Última atualização: "}
-                {new Date(eula.updated_at).toLocaleDateString("pt-BR")}
+                Última atualização: {new Date(eula.updated_at).toLocaleDateString("pt-BR")}
               </p>
             )}
           </div>
@@ -123,10 +121,8 @@ const Eula = () => {
           }`}>
             <AlertTriangle className={`w-5 h-5 mt-0.5 ${isCombat ? "text-primary" : "text-yellow-500"}`} />
             <div className={isCombat ? "font-mono text-sm" : "text-sm"}>
-              <strong>{isCombat ? "ATENÇÃO:" : "Importante:"}</strong>{" "}
-              {isCombat 
-                ? "Ao acessar nossos servidores, você concorda automaticamente com todos os termos abaixo."
-                : "Ao utilizar nossos serviços, você concorda com os termos descritos abaixo."}
+              <strong>Importante:</strong>{" "}
+              Ao acessar nossos servidores, você concorda automaticamente com todos os termos abaixo.
             </div>
           </div>
 
@@ -134,7 +130,7 @@ const Eula = () => {
           {loading ? (
             <div className="text-center py-12">
               <div className={`animate-pulse ${isCombat ? "font-mono text-primary" : ""}`}>
-                {isCombat ? "CARREGANDO PROTOCOLO..." : "Carregando..."}
+                Carregando...
               </div>
             </div>
           ) : eula ? (
@@ -151,7 +147,7 @@ const Eula = () => {
             <div className={`text-center py-12 ${isCombat ? "border border-primary/30 corner-cut" : "border border-border rounded-lg"}`}>
               <Shield className={`w-12 h-12 mx-auto mb-4 ${isCombat ? "text-primary" : "text-muted-foreground"}`} />
               <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                {isCombat ? "// CONTEÚDO NÃO ENCONTRADO" : "Conteúdo não disponível"}
+                Conteúdo não disponível
               </p>
             </div>
           )}
@@ -164,9 +160,7 @@ const Eula = () => {
           }`}>
             <Shield className={`w-8 h-8 mx-auto mb-3 ${isCombat ? "text-primary" : "text-primary"}`} />
             <p className={`text-muted-foreground ${isCombat ? "font-mono text-sm" : ""}`}>
-              {isCombat 
-                ? "Ao jogar em nossos servidores, você confirma ter lido e aceito todos os termos acima."
-                : "Ao utilizar nossos serviços, você confirma que leu e concorda com todos os termos acima."}
+              Ao jogar em nossos servidores, você confirma ter lido e aceito todos os termos acima.
             </p>
           </div>
         </div>

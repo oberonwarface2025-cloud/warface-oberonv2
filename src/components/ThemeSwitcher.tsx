@@ -9,7 +9,6 @@ const ThemeSwitcher = () => {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
 
-  // Only show theme indicator, admin can change it in panel
   return (
     <Badge
       variant="outline"
@@ -19,17 +18,17 @@ const ThemeSwitcher = () => {
           : "border-border"
       }`}
       onClick={isAdmin ? () => navigate("/admin") : undefined}
-      title={isAdmin ? "Alterar tema no painel admin" : `Tema: ${theme === "combat" ? "Combat" : "Oberon"}`}
+      title={isAdmin ? "Alterar tema no painel admin" : `Tema: ${theme === "combat" ? "Tático" : "Clássico"}`}
     >
       {theme === "oberon" ? (
         <>
           <Zap className="w-3 h-3" />
-          <span className="hidden sm:inline text-xs">Oberon</span>
+          <span className="hidden sm:inline text-xs">Clássico</span>
         </>
       ) : (
         <>
           <Crosshair className="w-3 h-3" />
-          <span className="hidden sm:inline text-xs">Combat</span>
+          <span className="hidden sm:inline text-xs">Tático</span>
         </>
       )}
     </Badge>
