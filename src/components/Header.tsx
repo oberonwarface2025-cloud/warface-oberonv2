@@ -1,15 +1,12 @@
 import { useState } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText, Crown } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import ThemeSwitcher from "./ThemeSwitcher";
-import { useTheme } from "@/contexts/ThemeContext";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
-  const { theme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -25,67 +22,75 @@ const Header = () => {
     setIsMenuOpen(false);
   };
 
-  const isCombat = theme === "combat";
-
   const navLinks = [
     { id: "home", label: "Início" },
     { id: "download", label: "Download" },
-    { id: "news", label: "Notícias" },
-    { id: "updates", label: "Atualizações" },
-    { id: "community", label: "Comunidade" },
   ];
 
   const pageLinks = [
-    { to: "/shop", label: "Loja", icon: ShoppingCart },
+    { to: "/shop", label: "Loja VIP", icon: Crown },
+    { id: "news", label: "Notícias", isSection: true },
+    { id: "updates", label: "Atualizações", isSection: true },
+    { id: "community", label: "Comunidade", isSection: true },
     { to: "/bans", label: "Banidos", icon: Ban },
-    { to: "/eula", label: "Regras", icon: FileText },
+    { to: "/eula", label: "EULA", icon: FileText },
   ];
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 border-b border-border/50 backdrop-blur-md bg-background/80 ${isCombat ? "scanlines" : ""}`}>
-      <nav className="container mx-auto px-4 py-4">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/30 backdrop-blur-md bg-background/90">
+      <nav className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center space-x-2">
-            {isCombat && <Target className="w-6 h-6 text-primary animate-pulse" />}
-            <div className={`text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent ${isCombat ? "tracking-wider font-mono" : ""}`}>
-              WARFACE OBERON
+          {/* Logo */}
+          <div className="flex items-center gap-4">
+            <Link to="/" className="flex items-center gap-2">
+              <Target className="w-7 h-7 text-primary" />
+              <span className="text-2xl font-black tracking-tight text-white">WARFACE</span>
+              <span className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded">OBERON</span>
+            </Link>
+            
+            {/* Server Status */}
+            <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-full border border-border/50">
+              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-xs text-muted-foreground">Servidor</span>
+              <span className="text-xs text-green-500 font-medium">Online</span>
             </div>
-          </Link>
+          </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center space-x-6">
+          <div className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className={`text-sm font-medium hover:text-primary transition-colors ${isCombat ? "uppercase tracking-wider font-mono" : ""}`}
+                className="px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
               >
-                {isCombat && <span className="text-primary mr-1">//</span>}
                 {link.label}
               </button>
             ))}
             
-            <div className="h-4 w-px bg-border" />
-            
-            {pageLinks.map((link) => {
-              const Icon = link.icon;
-              return (
+            {pageLinks.map((link) => (
+              link.isSection ? (
+                <button
+                  key={link.id}
+                  onClick={() => handleNavClick(link.id!)}
+                  className="px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
+                >
+                  {link.label}
+                </button>
+              ) : (
                 <Link
                   key={link.to}
-                  to={link.to}
-                  className={`text-sm font-medium hover:text-primary transition-colors flex items-center gap-1 ${isCombat ? "uppercase tracking-wider font-mono" : ""}`}
+                  to={link.to!}
+                  className="px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
                 >
-                  <Icon className="w-3 h-3" />
                   {link.label}
                 </Link>
-              );
-            })}
+              )
+            ))}
             
-            <ThemeSwitcher />
-            
-            <Button size="sm" className={`shadow-glow ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}>
-              <Download className="w-4 h-4 mr-2" />
-              Baixar
+            <Button size="sm" className="ml-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
+              <Download className="w-4 h-4 mr-1" />
+              BAIXAR
             </Button>
             
             {user ? (
@@ -95,7 +100,7 @@ const Header = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => navigate("/admin")}
-                    className={`gap-2 ${isCombat ? "corner-cut" : ""}`}
+                    className="ml-2 gap-1 border-border/50"
                   >
                     <Shield className="w-4 h-4" />
                     Admin
@@ -105,7 +110,7 @@ const Header = () => {
                   size="sm"
                   variant="ghost"
                   onClick={signOut}
-                  className="gap-2"
+                  className="ml-1 gap-1 text-muted-foreground"
                 >
                   <LogOut className="w-4 h-4" />
                   Sair
@@ -114,9 +119,9 @@ const Header = () => {
             ) : (
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 onClick={() => navigate("/auth")}
-                className={`gap-2 ${isCombat ? "corner-cut" : ""}`}
+                className="ml-2 gap-1 text-muted-foreground"
               >
                 <User className="w-4 h-4" />
                 Entrar
@@ -126,7 +131,7 @@ const Header = () => {
 
           {/* Mobile Menu Button */}
           <button
-            className="lg:hidden"
+            className="lg:hidden text-white"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
             {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -135,89 +140,91 @@ const Header = () => {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <div className="lg:hidden mt-4 pb-4 space-y-3 animate-fade-in">
+          <div className="lg:hidden mt-4 pb-4 space-y-2 animate-fade-in border-t border-border/30 pt-4">
             {navLinks.map((link) => (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className={`block w-full text-left text-sm font-medium hover:text-primary transition-colors py-2 ${isCombat ? "uppercase tracking-wider font-mono" : ""}`}
+                className="block w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
               >
-                {isCombat && <span className="text-primary mr-1">//</span>}
                 {link.label}
               </button>
             ))}
             
-            <div className="h-px bg-border my-2" />
-            
-            {pageLinks.map((link) => {
-              const Icon = link.icon;
-              return (
+            {pageLinks.map((link) => (
+              link.isSection ? (
+                <button
+                  key={link.id}
+                  onClick={() => {
+                    handleNavClick(link.id!);
+                    setIsMenuOpen(false);
+                  }}
+                  className="block w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
+                >
+                  {link.label}
+                </button>
+              ) : (
                 <Link
                   key={link.to}
-                  to={link.to}
+                  to={link.to!}
                   onClick={() => setIsMenuOpen(false)}
-                  className={`flex items-center gap-2 w-full text-left text-sm font-medium hover:text-primary transition-colors py-2 ${isCombat ? "uppercase tracking-wider font-mono" : ""}`}
+                  className="block px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
                 >
-                  <Icon className="w-4 h-4" />
                   {link.label}
                 </Link>
-              );
-            })}
+              )
+            ))}
             
-            <div className="h-px bg-border my-2" />
-            
-            <div className="flex items-center gap-2">
-              <ThemeSwitcher />
-            </div>
-            
-            <Button size="sm" className={`w-full shadow-glow ${isCombat ? "corner-cut font-mono uppercase" : ""}`}>
-              <Download className="w-4 h-4 mr-2" />
-              Baixar Agora
-            </Button>
-            
-            {user ? (
-              <>
-                {isAdmin && (
+            <div className="pt-2 space-y-2">
+              <Button size="sm" className="w-full bg-primary hover:bg-primary/90">
+                <Download className="w-4 h-4 mr-2" />
+                BAIXAR
+              </Button>
+              
+              {user ? (
+                <>
+                  {isAdmin && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        navigate("/admin");
+                        setIsMenuOpen(false);
+                      }}
+                      className="w-full gap-2"
+                    >
+                      <Shield className="w-4 h-4" />
+                      Admin
+                    </Button>
+                  )}
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="ghost"
                     onClick={() => {
-                      navigate("/admin");
+                      signOut();
                       setIsMenuOpen(false);
                     }}
-                    className={`w-full gap-2 ${isCombat ? "corner-cut" : ""}`}
+                    className="w-full gap-2"
                   >
-                    <Shield className="w-4 h-4" />
-                    Admin
+                    <LogOut className="w-4 h-4" />
+                    Sair
                   </Button>
-                )}
+                </>
+              ) : (
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => {
-                    signOut();
+                    navigate("/auth");
                     setIsMenuOpen(false);
                   }}
                   className="w-full gap-2"
                 >
-                  <LogOut className="w-4 h-4" />
-                  Sair
+                  <User className="w-4 h-4" />
+                  Entrar
                 </Button>
-              </>
-            ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  navigate("/auth");
-                  setIsMenuOpen(false);
-                }}
-                className={`w-full gap-2 ${isCombat ? "corner-cut" : ""}`}
-              >
-                <User className="w-4 h-4" />
-                Entrar
-              </Button>
-            )}
+              )}
+            </div>
           </div>
         )}
       </nav>
