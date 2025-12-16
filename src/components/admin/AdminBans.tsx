@@ -1,16 +1,19 @@
 import { useState, useEffect } from "react";
+import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Ban, Plus, Pencil, Trash2, Search } from "lucide-react";
+import { Ban, Plus, Pencil, Trash2, Search, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface BanRecord {
   id: string;
@@ -19,6 +22,18 @@ interface BanRecord {
   banned_at: string;
   status: string;
 }
+
+const BAN_REASONS = [
+  "OFENSA",
+  "USO INDEVIDO",
+  "VIOLAÇÃO",
+  "USO DE HACKER",
+  "NICK INAPROPRIADO",
+  "BANIMENTO TEMPORARIO EM ANALISE",
+  "FLOOD",
+  "DENUNCIA",
+  "RACISMO",
+];
 
 const AdminBans = () => {
   const [bans, setBans] = useState<BanRecord[]>([]);
@@ -31,6 +46,8 @@ const AdminBans = () => {
     reason: "",
     status: "active",
   });
+  const [banDate, setBanDate] = useState<Date | undefined>(new Date());
+  const [banHours, setBanHours] = useState<string>("");
 
   useEffect(() => {
     fetchBans();
@@ -60,6 +77,15 @@ const AdminBans = () => {
     }
 
     try {
+      // Combine date with optional hours
+      let bannedAt = banDate ? new Date(banDate) : new Date();
+      if (banHours) {
+        const hours = parseInt(banHours, 10);
+        if (!isNaN(hours)) {
+          bannedAt.setHours(bannedAt.getHours() + hours);
+        }
+      }
+
       if (editingBan) {
         const { error } = await supabase
           .from("bans")
@@ -67,6 +93,7 @@ const AdminBans = () => {
             nick: formData.nick,
             reason: formData.reason,
             status: formData.status,
+            banned_at: bannedAt.toISOString(),
             updated_at: new Date().toISOString(),
           })
           .eq("id", editingBan.id);
@@ -78,6 +105,7 @@ const AdminBans = () => {
           nick: formData.nick,
           reason: formData.reason,
           status: formData.status,
+          banned_at: bannedAt.toISOString(),
         });
 
         if (error) throw error;
@@ -114,12 +142,16 @@ const AdminBans = () => {
       reason: ban.reason,
       status: ban.status,
     });
+    setBanDate(new Date(ban.banned_at));
+    setBanHours("");
     setIsDialogOpen(true);
   };
 
   const resetForm = () => {
     setEditingBan(null);
     setFormData({ nick: "", reason: "", status: "active" });
+    setBanDate(new Date());
+    setBanHours("");
   };
 
   const filteredBans = bans.filter((ban) =>
@@ -183,14 +215,59 @@ const AdminBans = () => {
                   </div>
                   <div>
                     <Label htmlFor="reason">Motivo *</Label>
-                    <Textarea
-                      id="reason"
+                    <Select
                       value={formData.reason}
-                      onChange={(e) =>
-                        setFormData({ ...formData, reason: e.target.value })
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, reason: value })
                       }
-                      placeholder="Descreva o motivo do banimento"
-                      rows={3}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione o motivo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {BAN_REASONS.map((reason) => (
+                          <SelectItem key={reason} value={reason}>
+                            {reason}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Data do Banimento</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !banDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {banDate ? format(banDate, "dd/MM/yyyy") : <span>Selecione a data</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={banDate}
+                          onSelect={setBanDate}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                  <div>
+                    <Label htmlFor="hours">Horas Adicionais (opcional)</Label>
+                    <Input
+                      id="hours"
+                      type="number"
+                      min="0"
+                      value={banHours}
+                      onChange={(e) => setBanHours(e.target.value)}
+                      placeholder="Ex: 24 (adiciona horas à data)"
                     />
                   </div>
                   <div>
