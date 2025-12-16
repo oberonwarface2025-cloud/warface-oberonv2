@@ -1,0 +1,196 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Search, Ban, AlertTriangle, Calendar, User } from "lucide-react";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+
+interface BanRecord {
+  id: string;
+  nick: string;
+  reason: string;
+  banned_at: string;
+  status: string;
+}
+
+const Bans = () => {
+  const [bans, setBans] = useState<BanRecord[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(true);
+  const { theme } = useTheme();
+  const navigate = useNavigate();
+  const isCombat = theme === "combat";
+
+  useEffect(() => {
+    fetchBans();
+  }, []);
+
+  const fetchBans = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("bans")
+        .select("*")
+        .order("banned_at", { ascending: false });
+
+      if (error) throw error;
+      setBans(data || []);
+    } catch (error) {
+      console.error("Error fetching bans:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredBans = bans.filter((ban) =>
+    ban.nick.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active":
+        return "destructive";
+      case "expired":
+        return "secondary";
+      case "appealed":
+        return "outline";
+      default:
+        return "default";
+    }
+  };
+
+  return (
+    <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
+      <Header />
+      
+      <main className="container mx-auto px-4 pt-24 pb-12">
+        <div className="mb-8">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/")}
+            className={`mb-4 gap-2 ${isCombat ? "font-mono" : ""}`}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {isCombat ? "// VOLTAR" : "Voltar"}
+          </Button>
+
+          <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
+            <Ban className={`w-8 h-8 ${isCombat ? "text-primary" : "text-destructive"}`} />
+            <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-destructive bg-clip-text text-transparent"}`}>
+              {isCombat ? "BLACKLIST" : "Lista de Banidos"}
+            </h1>
+          </div>
+          <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+            {isCombat ? "// Jogadores marcados por violação de regras" : "Jogadores banidos por violação das regras do servidor"}
+          </p>
+        </div>
+
+        {/* Search */}
+        <div className={`relative mb-8 max-w-md ${isCombat ? "corner-cut" : ""}`}>
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder={isCombat ? "// BUSCAR NICK..." : "Buscar por nick..."}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={`pl-10 ${isCombat ? "font-mono bg-background/50 border-primary/30 focus:border-primary" : ""}`}
+          />
+        </div>
+
+        {/* Ban List */}
+        {loading ? (
+          <div className="text-center py-12">
+            <div className={`animate-pulse ${isCombat ? "font-mono text-primary" : ""}`}>
+              {isCombat ? "CARREGANDO DADOS..." : "Carregando..."}
+            </div>
+          </div>
+        ) : filteredBans.length === 0 ? (
+          <div className={`text-center py-12 ${isCombat ? "border border-primary/30 corner-cut" : "border border-border rounded-lg"}`}>
+            <AlertTriangle className={`w-12 h-12 mx-auto mb-4 ${isCombat ? "text-primary" : "text-muted-foreground"}`} />
+            <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+              {searchTerm ? (isCombat ? "// NENHUM REGISTRO ENCONTRADO" : "Nenhum resultado encontrado") : (isCombat ? "// LISTA VAZIA" : "Nenhum jogador banido")}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {filteredBans.map((ban, index) => (
+              <div
+                key={ban.id}
+                className={`p-6 transition-all duration-300 ${
+                  isCombat
+                    ? "bg-card/50 border border-primary/30 corner-cut hover:border-primary hover:shadow-glow"
+                    : "bg-card border border-border rounded-lg hover:shadow-lg"
+                }`}
+                style={{ animationDelay: `${index * 50}ms` }}
+              >
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className={`p-3 rounded-lg ${isCombat ? "bg-primary/20 corner-cut" : "bg-destructive/10"}`}>
+                      <User className={`w-6 h-6 ${isCombat ? "text-primary" : "text-destructive"}`} />
+                    </div>
+                    <div>
+                      <h3 className={`text-xl font-bold ${isCombat ? "font-mono text-primary" : ""}`}>
+                        {ban.nick}
+                      </h3>
+                      <p className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+                        {ban.reason}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-4">
+                    <div className={`flex items-center gap-2 text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+                      <Calendar className="w-4 h-4" />
+                      {new Date(ban.banned_at).toLocaleDateString("pt-BR")}
+                    </div>
+                    <Badge variant={getStatusColor(ban.status)} className={isCombat ? "font-mono uppercase" : ""}>
+                      {ban.status === "active" ? (isCombat ? "ATIVO" : "Ativo") :
+                       ban.status === "expired" ? (isCombat ? "EXPIRADO" : "Expirado") :
+                       (isCombat ? "APELADO" : "Apelado")}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Stats */}
+        <div className={`mt-12 p-6 ${isCombat ? "border border-primary/30 corner-cut bg-card/30" : "border border-border rounded-lg bg-card"}`}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+            <div>
+              <div className={`text-3xl font-bold ${isCombat ? "text-primary font-mono" : ""}`}>
+                {bans.length}
+              </div>
+              <div className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+                {isCombat ? "TOTAL DE BANS" : "Total de Banimentos"}
+              </div>
+            </div>
+            <div>
+              <div className={`text-3xl font-bold ${isCombat ? "text-primary font-mono" : ""}`}>
+                {bans.filter(b => b.status === "active").length}
+              </div>
+              <div className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+                {isCombat ? "ATIVOS" : "Bans Ativos"}
+              </div>
+            </div>
+            <div>
+              <div className={`text-3xl font-bold ${isCombat ? "text-primary font-mono" : ""}`}>
+                {bans.filter(b => b.status === "expired").length}
+              </div>
+              <div className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+                {isCombat ? "EXPIRADOS" : "Expirados"}
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default Bans;

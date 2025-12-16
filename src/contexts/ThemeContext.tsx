@@ -1,32 +1,88 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 export type SiteTheme = "oberon" | "combat";
 
 interface ThemeContextType {
   theme: SiteTheme;
   setTheme: (theme: SiteTheme) => void;
-  toggleTheme: () => void;
+  loading: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setTheme] = useState<SiteTheme>(() => {
-    const saved = localStorage.getItem("site-theme");
-    return (saved as SiteTheme) || "oberon";
-  });
+  const [theme, setThemeState] = useState<SiteTheme>("combat");
+  const [loading, setLoading] = useState(true);
+
+  // Fetch global theme from database
+  const fetchTheme = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "theme")
+        .maybeSingle();
+
+      if (data && !error) {
+        setThemeState(data.value as SiteTheme);
+      }
+    } catch (error) {
+      console.error("Error fetching theme:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem("site-theme", theme);
+    fetchTheme();
+
+    // Subscribe to realtime changes
+    const channel = supabase
+      .channel("site_settings_changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "site_settings",
+          filter: "key=eq.theme",
+        },
+        (payload) => {
+          if (payload.new && "value" in payload.new) {
+            setThemeState(payload.new.value as SiteTheme);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "oberon" ? "combat" : "oberon"));
+  // Admin-only function to update theme globally
+  const setTheme = async (newTheme: SiteTheme) => {
+    try {
+      const { error } = await supabase
+        .from("site_settings")
+        .update({ value: newTheme, updated_at: new Date().toISOString() })
+        .eq("key", "theme");
+
+      if (error) throw error;
+      setThemeState(newTheme);
+    } catch (error) {
+      console.error("Error updating theme:", error);
+    }
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, loading }}>
       {children}
     </ThemeContext.Provider>
   );
