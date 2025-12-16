@@ -54,8 +54,6 @@ const AdminBans = () => {
   const [isPermanent, setIsPermanent] = useState(true);
   const [expiresAt, setExpiresAt] = useState<Date | undefined>(undefined);
 
-  const isTemporaryReason = formData.reason === "BANIMENTO TEMPORARIO EM ANALISE";
-
   useEffect(() => {
     fetchBans();
   }, []);
@@ -101,8 +99,8 @@ const AdminBans = () => {
             reason: formData.reason,
             status: formData.status,
             banned_at: bannedAt.toISOString(),
-            is_permanent: isTemporaryReason ? isPermanent : true,
-            expires_at: isTemporaryReason && !isPermanent && expiresAt ? expiresAt.toISOString() : null,
+            is_permanent: isPermanent,
+            expires_at: !isPermanent && expiresAt ? expiresAt.toISOString() : null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", editingBan.id);
@@ -115,8 +113,8 @@ const AdminBans = () => {
           reason: formData.reason,
           status: formData.status,
           banned_at: bannedAt.toISOString(),
-          is_permanent: isTemporaryReason ? isPermanent : true,
-          expires_at: isTemporaryReason && !isPermanent && expiresAt ? expiresAt.toISOString() : null,
+          is_permanent: isPermanent,
+          expires_at: !isPermanent && expiresAt ? expiresAt.toISOString() : null,
         });
 
         if (error) throw error;
@@ -249,56 +247,52 @@ const AdminBans = () => {
                     </Select>
                   </div>
                   
-                  {/* Conditional fields for temporary ban */}
-                  {isTemporaryReason && (
-                    <>
-                      <div className="space-y-3">
-                        <Label>Tipo de Banimento</Label>
-                        <RadioGroup
-                          value={isPermanent ? "permanent" : "temporary"}
-                          onValueChange={(value) => setIsPermanent(value === "permanent")}
-                          className="flex flex-col space-y-2"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="permanent" id="permanent" />
-                            <Label htmlFor="permanent" className="cursor-pointer">Banimento Permanente</Label>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="temporary" id="temporary" />
-                            <Label htmlFor="temporary" className="cursor-pointer">Banimento Temporário (até uma data)</Label>
-                          </div>
-                        </RadioGroup>
+                  {/* Tipo de banimento */}
+                  <div className="space-y-3">
+                    <Label>Tipo de Banimento</Label>
+                    <RadioGroup
+                      value={isPermanent ? "permanent" : "temporary"}
+                      onValueChange={(value) => setIsPermanent(value === "permanent")}
+                      className="flex flex-col space-y-2"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="permanent" id="permanent" />
+                        <Label htmlFor="permanent" className="cursor-pointer">Banimento Permanente</Label>
                       </div>
-                      
-                      {!isPermanent && (
-                        <div>
-                          <Label>Data de Expiração *</Label>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                className={cn(
-                                  "w-full justify-start text-left font-normal",
-                                  !expiresAt && "text-muted-foreground"
-                                )}
-                              >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {expiresAt ? format(expiresAt, "dd/MM/yyyy") : <span>Selecione a data de expiração</span>}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <Calendar
-                                mode="single"
-                                selected={expiresAt}
-                                onSelect={setExpiresAt}
-                                initialFocus
-                                className={cn("p-3 pointer-events-auto")}
-                              />
-                            </PopoverContent>
-                          </Popover>
-                        </div>
-                      )}
-                    </>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="temporary" id="temporary" />
+                        <Label htmlFor="temporary" className="cursor-pointer">Banimento Temporário (até uma data)</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+                  
+                  {!isPermanent && (
+                    <div>
+                      <Label>Data de Expiração *</Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full justify-start text-left font-normal",
+                              !expiresAt && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {expiresAt ? format(expiresAt, "dd/MM/yyyy") : <span>Selecione a data de expiração</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={expiresAt}
+                            onSelect={setExpiresAt}
+                            initialFocus
+                            className={cn("p-3 pointer-events-auto")}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
                   )}
 
                   <div>
