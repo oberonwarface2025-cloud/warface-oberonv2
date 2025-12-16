@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      bans: {
+        Row: {
+          banned_at: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          nick: string
+          reason: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          banned_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          nick: string
+          reason: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          banned_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          nick?: string
+          reason?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       community_links: {
         Row: {
           created_at: string
@@ -80,6 +113,30 @@ export type Database = {
         }
         Relationships: []
       }
+      eula_content: {
+        Row: {
+          content: string
+          id: string
+          title: string
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          content: string
+          id?: string
+          title?: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          content?: string
+          id?: string
+          title?: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       news: {
         Row: {
           category: string
@@ -134,6 +191,66 @@ export type Database = {
           email?: string
           id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      shop_plans: {
+        Row: {
+          cash_amount: number
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          order_index: number | null
+          price: number
+          updated_at: string | null
+        }
+        Insert: {
+          cash_amount: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          order_index?: number | null
+          price: number
+          updated_at?: string | null
+        }
+        Update: {
+          cash_amount?: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          order_index?: number | null
+          price?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          id: string
+          key: string
+          updated_at: string | null
+          updated_by: string | null
+          value: string
+        }
+        Insert: {
+          id?: string
+          key: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value: string
+        }
+        Update: {
+          id?: string
+          key?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value?: string
         }
         Relationships: []
       }

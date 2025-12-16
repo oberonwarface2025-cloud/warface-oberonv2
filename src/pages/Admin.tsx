@@ -3,11 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText } from "lucide-react";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
 import AdminCommunity from "@/components/admin/AdminCommunity";
+import AdminTheme from "@/components/admin/AdminTheme";
+import AdminBans from "@/components/admin/AdminBans";
+import AdminShop from "@/components/admin/AdminShop";
+import AdminEula from "@/components/admin/AdminEula";
 
 const Admin = () => {
   const { isAdmin, loading } = useAuth();
@@ -49,13 +53,57 @@ const Admin = () => {
           </Button>
         </div>
 
-        <Tabs defaultValue="downloads" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-8">
-            <TabsTrigger value="downloads">Downloads</TabsTrigger>
-            <TabsTrigger value="news">Notícias</TabsTrigger>
-            <TabsTrigger value="updates">Atualizações</TabsTrigger>
-            <TabsTrigger value="community">Comunidade</TabsTrigger>
+        <Tabs defaultValue="theme" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8 mb-8">
+            <TabsTrigger value="theme" className="gap-2">
+              <Palette className="w-4 h-4 hidden sm:inline" />
+              Tema
+            </TabsTrigger>
+            <TabsTrigger value="bans" className="gap-2">
+              <Ban className="w-4 h-4 hidden sm:inline" />
+              Bans
+            </TabsTrigger>
+            <TabsTrigger value="shop" className="gap-2">
+              <ShoppingCart className="w-4 h-4 hidden sm:inline" />
+              Loja
+            </TabsTrigger>
+            <TabsTrigger value="eula" className="gap-2">
+              <FileText className="w-4 h-4 hidden sm:inline" />
+              EULA
+            </TabsTrigger>
+            <TabsTrigger value="downloads" className="gap-2">
+              <Download className="w-4 h-4 hidden sm:inline" />
+              Downloads
+            </TabsTrigger>
+            <TabsTrigger value="news" className="gap-2">
+              <Newspaper className="w-4 h-4 hidden sm:inline" />
+              Notícias
+            </TabsTrigger>
+            <TabsTrigger value="updates" className="gap-2">
+              <RefreshCw className="w-4 h-4 hidden sm:inline" />
+              Updates
+            </TabsTrigger>
+            <TabsTrigger value="community" className="gap-2">
+              <Users className="w-4 h-4 hidden sm:inline" />
+              Squad
+            </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="theme">
+            <AdminTheme />
+          </TabsContent>
+
+          <TabsContent value="bans">
+            <AdminBans />
+          </TabsContent>
+
+          <TabsContent value="shop">
+            <AdminShop />
+          </TabsContent>
+
+          <TabsContent value="eula">
+            <AdminEula />
+          </TabsContent>
 
           <TabsContent value="downloads">
             <AdminDownloads />

@@ -8,6 +8,9 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
+import Bans from "./pages/Bans";
+import Shop from "./pages/Shop";
+import Eula from "./pages/Eula";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +27,9 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/bans" element={<Bans />} />
+              <Route path="/shop" element={<Shop />} />
+              <Route path="/eula" element={<Eula />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
