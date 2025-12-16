@@ -1,10 +1,11 @@
-import { Download, Play } from "lucide-react";
+import { Download, Play, Crosshair, Target, Shield, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useTheme } from "@/contexts/ThemeContext";
 
 const HeroSection = () => {
   const { theme } = useTheme();
+  const isCombat = theme === "combat";
 
   const scrollToDownload = () => {
     const element = document.getElementById("download");
@@ -16,20 +17,20 @@ const HeroSection = () => {
       title: "WARFACE OBERON",
       subtitle: "Entre na batalha mais intensa do mundo FPS. Combate tático, armas personalizáveis e mapas épicos te esperam.",
       stats: [
-        { value: "10M+", label: "Jogadores Ativos" },
-        { value: "50+", label: "Armas Únicas" },
-        { value: "30+", label: "Mapas Épicos" },
-        { value: "24/7", label: "Servidores Online" },
+        { value: "10M+", label: "Jogadores Ativos", icon: null },
+        { value: "50+", label: "Armas Únicas", icon: null },
+        { value: "30+", label: "Mapas Épicos", icon: null },
+        { value: "24/7", label: "Servidores Online", icon: null },
       ],
     },
-    tactical: {
-      title: "TACTICAL OPS",
-      subtitle: "Operações militares de elite. Estratégia, precisão e trabalho em equipe definem a vitória no campo de batalha.",
+    combat: {
+      title: "COMBAT ZONE",
+      subtitle: "SISTEMA DE COMBATE TÁTICO INICIADO. AGUARDANDO OPERADOR. CONECTE-SE AO SERVIDOR E ENTRE NA ZONA DE GUERRA.",
       stats: [
-        { value: "5M+", label: "Operadores Ativos" },
-        { value: "80+", label: "Arsenal Militar" },
-        { value: "25+", label: "Zonas de Guerra" },
-        { value: "99.9%", label: "Uptime Servidor" },
+        { value: "10M+", label: "OPERADORES", icon: Target },
+        { value: "50+", label: "ARSENAL", icon: Crosshair },
+        { value: "30+", label: "ZONAS", icon: Shield },
+        { value: "99.9%", label: "UPTIME", icon: Zap },
       ],
     },
   };
@@ -39,64 +40,128 @@ const HeroSection = () => {
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center justify-center overflow-hidden"
+      className={`relative min-h-screen flex items-center justify-center overflow-hidden ${isCombat ? "scanlines" : ""}`}
     >
-      {/* Background Image with Overlay */}
+      {/* Background */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url(${heroImage})`,
-        }}
+        style={{ backgroundImage: `url(${heroImage})` }}
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-background/95 via-background/70 to-background" />
-        {theme === "tactical" && (
-          <div className="absolute inset-0 opacity-30" style={{
-            backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 2px, hsl(82 65% 45% / 0.03) 2px, hsl(82 65% 45% / 0.03) 4px)"
-          }} />
+        <div className={`absolute inset-0 ${isCombat 
+          ? "bg-gradient-to-b from-background/98 via-background/85 to-background" 
+          : "bg-gradient-to-b from-background/95 via-background/70 to-background"}`} 
+        />
+        {isCombat && (
+          <>
+            <div className="absolute inset-0 data-stream opacity-30" />
+            <div className="absolute inset-0" style={{
+              backgroundImage: `
+                linear-gradient(90deg, hsl(180 100% 50% / 0.03) 1px, transparent 1px),
+                linear-gradient(hsl(180 100% 50% / 0.03) 1px, transparent 1px)
+              `,
+              backgroundSize: "50px 50px"
+            }} />
+          </>
         )}
       </div>
+
+      {/* Combat HUD Elements */}
+      {isCombat && (
+        <>
+          <div className="absolute top-20 left-4 md:left-10 text-xs font-mono text-primary/60 animate-slide-left" style={{ animationDelay: "0.5s" }}>
+            <div className="space-y-1">
+              <div>// SYSTEM STATUS: <span className="text-accent">ONLINE</span></div>
+              <div>// CONNECTION: <span className="text-primary">SECURE</span></div>
+              <div>// LATENCY: <span className="text-primary">12ms</span></div>
+            </div>
+          </div>
+          <div className="absolute top-20 right-4 md:right-10 text-xs font-mono text-primary/60 text-right animate-slide-right" style={{ animationDelay: "0.5s" }}>
+            <div className="space-y-1">
+              <div>REGION: <span className="text-accent">SA-EAST</span></div>
+              <div>PLAYERS: <span className="text-primary">12,847</span></div>
+              <div>MATCHES: <span className="text-primary">3,291</span></div>
+            </div>
+          </div>
+          {/* Corner brackets */}
+          <div className="absolute top-32 left-4 w-20 h-20 border-l-2 border-t-2 border-primary/30" />
+          <div className="absolute top-32 right-4 w-20 h-20 border-r-2 border-t-2 border-primary/30" />
+          <div className="absolute bottom-32 left-4 w-20 h-20 border-l-2 border-b-2 border-primary/30" />
+          <div className="absolute bottom-32 right-4 w-20 h-20 border-r-2 border-b-2 border-primary/30" />
+        </>
+      )}
 
       {/* Content */}
       <div className="relative z-10 container mx-auto px-4 text-center">
         <div className="animate-fade-in">
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6 bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent">
-            {title}
+          {isCombat && (
+            <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm animate-pulse">
+              <Crosshair className="w-4 h-4" />
+              <span>// TACTICAL INTERFACE v3.2.1</span>
+              <Crosshair className="w-4 h-4" />
+            </div>
+          )}
+          
+          <h1 className={`mb-6 ${isCombat 
+            ? "text-5xl md:text-7xl lg:text-8xl font-mono font-bold tracking-wider cyber-glow" 
+            : "text-5xl md:text-7xl lg:text-8xl font-bold bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent"}`}
+          >
+            {isCombat ? (
+              <span className="text-primary glitch-text">{title}</span>
+            ) : title}
           </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto">
+          
+          <p className={`mb-8 max-w-3xl mx-auto ${isCombat 
+            ? "text-lg md:text-xl font-mono text-muted-foreground tracking-wide" 
+            : "text-xl md:text-2xl text-muted-foreground"}`}
+          >
+            {isCombat && <span className="text-primary">&gt; </span>}
             {subtitle}
+            {isCombat && <span className="animate-pulse text-primary">_</span>}
           </p>
+
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Button
               size="lg"
-              className="shadow-intense hover:scale-105 transition-transform text-lg px-8 py-6"
+              className={`shadow-intense hover:scale-105 transition-transform text-lg px-8 py-6 ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
               onClick={scrollToDownload}
             >
               <Download className="w-5 h-5 mr-2" />
-              Download Gratuito
+              {isCombat ? ">> DEPLOY NOW" : "Download Gratuito"}
             </Button>
             <Button
               size="lg"
               variant="secondary"
-              className="text-lg px-8 py-6 hover:scale-105 transition-transform"
+              className={`text-lg px-8 py-6 hover:scale-105 transition-transform ${isCombat ? "corner-cut font-mono uppercase tracking-wider border border-primary/30" : ""}`}
             >
               <Play className="w-5 h-5 mr-2" />
-              Assistir Trailer
+              {isCombat ? ">> BRIEFING" : "Assistir Trailer"}
             </Button>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mt-20 max-w-4xl mx-auto">
+        <div className={`grid grid-cols-2 md:grid-cols-4 gap-8 mt-20 max-w-4xl mx-auto ${isCombat ? "relative" : ""}`}>
+          {isCombat && (
+            <div className="absolute -inset-4 border border-primary/20 corner-cut" />
+          )}
           {stats.map((stat, index) => (
             <div
               key={stat.label}
-              className="animate-fade-in"
+              className={`animate-fade-in ${isCombat ? "relative p-4 hud-bracket" : ""}`}
               style={{ animationDelay: `${index * 0.1}s` }}
             >
-              <div className="text-4xl md:text-5xl font-bold text-primary mb-2">
+              {isCombat && stat.icon && (
+                <stat.icon className="w-6 h-6 text-primary mx-auto mb-2 animate-pulse" />
+              )}
+              <div className={`mb-2 ${isCombat 
+                ? "text-3xl md:text-4xl font-mono font-bold text-primary cyber-glow" 
+                : "text-4xl md:text-5xl font-bold text-primary"}`}
+              >
                 {stat.value}
               </div>
-              <div className="text-sm text-muted-foreground">{stat.label}</div>
+              <div className={`text-sm ${isCombat ? "font-mono tracking-wider text-muted-foreground" : "text-muted-foreground"}`}>
+                {stat.label}
+              </div>
             </div>
           ))}
         </div>

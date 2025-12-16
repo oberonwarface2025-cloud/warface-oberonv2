@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 
-export type SiteTheme = "oberon" | "tactical";
+export type SiteTheme = "oberon" | "combat";
 
 interface ThemeContextType {
   theme: SiteTheme;
@@ -22,7 +22,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === "oberon" ? "tactical" : "oberon"));
+    setTheme((prev) => (prev === "oberon" ? "combat" : "oberon"));
   };
 
   return (
