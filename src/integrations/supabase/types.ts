@@ -19,7 +19,9 @@ export type Database = {
           banned_at: string | null
           created_at: string | null
           created_by: string | null
+          expires_at: string | null
           id: string
+          is_permanent: boolean | null
           nick: string
           reason: string
           status: string
@@ -29,7 +31,9 @@ export type Database = {
           banned_at?: string | null
           created_at?: string | null
           created_by?: string | null
+          expires_at?: string | null
           id?: string
+          is_permanent?: boolean | null
           nick: string
           reason: string
           status?: string
@@ -39,7 +43,9 @@ export type Database = {
           banned_at?: string | null
           created_at?: string | null
           created_by?: string | null
+          expires_at?: string | null
           id?: string
+          is_permanent?: boolean | null
           nick?: string
           reason?: string
           status?: string
