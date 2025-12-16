@@ -2,10 +2,28 @@ import { Download, Play, Crosshair, Target, Shield, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const HeroSection = () => {
   const { theme } = useTheme();
   const isCombat = theme === "combat";
+  const [wallpaper, setWallpaper] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchWallpaper = async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "hero_wallpaper")
+        .single();
+      
+      if (data?.value) {
+        setWallpaper(data.value);
+      }
+    };
+    fetchWallpaper();
+  }, []);
 
   const scrollToDownload = () => {
     const element = document.getElementById("download");
@@ -45,7 +63,7 @@ const HeroSection = () => {
       {/* Background */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${heroImage})` }}
+        style={{ backgroundImage: `url(${wallpaper || heroImage})` }}
       >
         <div className={`absolute inset-0 ${isCombat 
           ? "bg-gradient-to-b from-background/98 via-background/85 to-background" 
