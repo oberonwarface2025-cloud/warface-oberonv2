@@ -15,6 +15,8 @@ interface BanRecord {
   reason: string;
   banned_at: string;
   status: string;
+  expires_at: string | null;
+  is_permanent: boolean;
 }
 
 const Bans = () => {
@@ -140,10 +142,21 @@ const Bans = () => {
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                     <div className={`flex items-center gap-2 text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
                       <Calendar className="w-4 h-4" />
                       {new Date(ban.banned_at).toLocaleDateString("pt-BR")}
+                    </div>
+                    <div>
+                      {ban.is_permanent ? (
+                        <Badge variant="destructive" className={isCombat ? "font-mono uppercase" : ""}>
+                          PERMANENTE
+                        </Badge>
+                      ) : ban.expires_at ? (
+                        <Badge variant="outline" className={isCombat ? "font-mono" : ""}>
+                          Até {new Date(ban.expires_at).toLocaleDateString("pt-BR")}
+                        </Badge>
+                      ) : null}
                     </div>
                     <Badge variant={getStatusColor(ban.status)} className={isCombat ? "font-mono uppercase" : ""}>
                       {ban.status === "active" ? "Ativo" :

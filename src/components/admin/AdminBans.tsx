@@ -400,7 +400,8 @@ const AdminBans = () => {
                   <TableRow>
                     <TableHead>Nick</TableHead>
                     <TableHead>Motivo</TableHead>
-                    <TableHead>Data</TableHead>
+                    <TableHead>Data do Ban</TableHead>
+                    <TableHead>Duração</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="w-[100px]">Ações</TableHead>
                   </TableRow>
@@ -412,6 +413,17 @@ const AdminBans = () => {
                       <TableCell className="max-w-xs truncate">{ban.reason}</TableCell>
                       <TableCell>
                         {new Date(ban.banned_at).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                      <TableCell>
+                        {ban.is_permanent ? (
+                          <Badge variant="destructive">PERMANENTE</Badge>
+                        ) : ban.expires_at ? (
+                          <span className="text-sm">
+                            Até {new Date(ban.expires_at).toLocaleDateString("pt-BR")}
+                          </span>
+                        ) : (
+                          <Badge variant="secondary">-</Badge>
+                        )}
                       </TableCell>
                       <TableCell>{getStatusBadge(ban.status)}</TableCell>
                       <TableCell>
