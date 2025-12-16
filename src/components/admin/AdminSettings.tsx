@@ -1,12 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3 } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2 } from "lucide-react";
 
 interface SiteSettings {
   hero_wallpaper: string;
@@ -26,6 +25,8 @@ const AdminSettings = () => {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -62,8 +63,69 @@ const AdminSettings = () => {
     }
   };
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Erro",
+        description: "Por favor, selecione uma imagem válida.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Erro",
+        description: "A imagem deve ter no máximo 5MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const fileExt = file.name.split(".").pop();
+      const fileName = `hero-wallpaper-${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("site-assets")
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("site-assets")
+        .getPublicUrl(fileName);
+
+      // Save to settings
+      await saveSetting("hero_wallpaper", publicUrl);
+      setSettings({ ...settings, hero_wallpaper: publicUrl });
+
+      toast({
+        title: "Sucesso!",
+        description: "Wallpaper enviado com sucesso.",
+      });
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível enviar a imagem.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
   const saveSetting = async (key: string, value: string) => {
-    setSaving(true);
     try {
       const { data: existing } = await supabase
         .from("site_settings")
@@ -83,19 +145,8 @@ const AdminSettings = () => {
           .insert({ key, value });
         if (error) throw error;
       }
-
-      toast({
-        title: "Salvo!",
-        description: "Configuração atualizada com sucesso.",
-      });
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Não foi possível salvar a configuração.",
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
+      throw error;
     }
   };
 
@@ -103,22 +154,8 @@ const AdminSettings = () => {
     setSaving(true);
     try {
       for (const [key, value] of Object.entries(settings)) {
-        const { data: existing } = await supabase
-          .from("site_settings")
-          .select("id")
-          .eq("key", key)
-          .single();
-
-        if (existing) {
-          await supabase
-            .from("site_settings")
-            .update({ value, updated_at: new Date().toISOString() })
-            .eq("key", key);
-        } else {
-          await supabase
-            .from("site_settings")
-            .insert({ key, value });
-        }
+        if (key === "hero_wallpaper") continue; // Skip, handled by upload
+        await saveSetting(key, value);
       }
 
       toast({
@@ -149,28 +186,37 @@ const AdminSettings = () => {
             Wallpaper do Site
           </CardTitle>
           <CardDescription>
-            URL da imagem de fundo da seção hero
+            Imagem de fundo da seção hero (máx. 5MB)
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="wallpaper">URL do Wallpaper</Label>
-            <Input
-              id="wallpaper"
-              value={settings.hero_wallpaper}
-              onChange={(e) =>
-                setSettings({ ...settings, hero_wallpaper: e.target.value })
-              }
-              placeholder="https://exemplo.com/imagem.jpg"
-            />
+            <Label htmlFor="wallpaper">Upload de Wallpaper</Label>
+            <div className="flex gap-2">
+              <Input
+                ref={fileInputRef}
+                id="wallpaper"
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                disabled={uploading}
+                className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+              />
+              {uploading && (
+                <Button disabled className="gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Enviando...
+                </Button>
+              )}
+            </div>
           </div>
           {settings.hero_wallpaper && (
             <div className="mt-4">
-              <p className="text-sm text-muted-foreground mb-2">Pré-visualização:</p>
+              <p className="text-sm text-muted-foreground mb-2">Wallpaper atual:</p>
               <img
                 src={settings.hero_wallpaper}
                 alt="Preview"
-                className="max-h-40 rounded-lg border border-border"
+                className="max-h-40 rounded-lg border border-border object-cover"
               />
             </div>
           )}
@@ -254,7 +300,7 @@ const AdminSettings = () => {
       <div className="flex justify-end">
         <Button onClick={saveAllSettings} disabled={saving} className="gap-2">
           <Save className="w-4 h-4" />
-          {saving ? "Salvando..." : "Salvar Todas as Configurações"}
+          {saving ? "Salvando..." : "Salvar Configurações"}
         </Button>
       </div>
     </div>
