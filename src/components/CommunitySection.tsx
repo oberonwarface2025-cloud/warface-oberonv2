@@ -3,6 +3,7 @@ import * as LucideIcons from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface CommunityLink {
   id: string;
@@ -15,6 +16,8 @@ interface CommunityLink {
 
 const CommunitySection = () => {
   const [communityLinks, setCommunityLinks] = useState<CommunityLink[]>([]);
+  const { theme } = useTheme();
+  const isCombat = theme === "combat";
 
   useEffect(() => {
     const fetchLinks = async () => {
@@ -35,30 +38,59 @@ const CommunitySection = () => {
   };
 
   return (
-    <section id="community" className="py-20 bg-secondary/30">
-      <div className="container mx-auto px-4">
+    <section id="community" className={`py-20 ${isCombat ? "relative" : "bg-secondary/30"}`}>
+      {isCombat && (
+        <>
+          <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent" />
+          <div className="absolute inset-0 data-stream opacity-10" />
+        </>
+      )}
+      
+      <div className="container mx-auto px-4 relative">
         <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            Junte-se à <span className="text-primary">Comunidade</span>
+          {isCombat && (
+            <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
+              <LucideIcons.Radio className="w-4 h-4 animate-pulse" />
+              <span>// COMMS_CHANNEL</span>
+            </div>
+          )}
+          <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
+            {isCombat ? (
+              <span className="text-primary cyber-glow">JOIN THE SQUAD</span>
+            ) : (
+              <>Junte-se à <span className="text-primary">Comunidade</span></>
+            )}
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Conecte-se com milhares de jogadores e participe de eventos
+          <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
+            {isCombat 
+              ? "> Conecte-se com seu esquadrão. Comunicação é essencial para a vitória." 
+              : "Conecte-se com milhares de jogadores e participe de eventos"}
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-12">
-          {communityLinks.map((link) => {
+          {communityLinks.map((link, index) => {
             const Icon = getIcon(link.icon);
             return (
               <Card
                 key={link.id}
-                className="border-border/50 hover:border-primary/50 transition-all cursor-pointer group hover:scale-105"
+                className={`border-border/50 hover:border-primary/50 transition-all cursor-pointer group hover:scale-105 animate-slide-up ${
+                  isCombat ? "corner-cut bg-card/80 backdrop-blur-sm" : ""
+                }`}
+                style={{ animationDelay: `${index * 0.1}s` }}
                 onClick={() => window.open(link.url, "_blank")}
               >
                 <CardHeader>
-                  <Icon className="w-12 h-12 mb-4 text-primary group-hover:scale-110 transition-transform" />
-                  <CardTitle>{link.name}</CardTitle>
-                  <CardDescription>{link.description}</CardDescription>
+                  <Icon className={`w-12 h-12 mb-4 group-hover:scale-110 transition-transform ${
+                    isCombat ? "text-primary cyber-glow" : "text-primary"
+                  }`} />
+                  <CardTitle className={isCombat ? "font-mono uppercase tracking-wider" : ""}>
+                    {isCombat && <span className="text-primary">&gt; </span>}
+                    {link.name}
+                  </CardTitle>
+                  <CardDescription className={isCombat ? "font-mono text-xs" : ""}>
+                    {link.description}
+                  </CardDescription>
                 </CardHeader>
               </Card>
             );
@@ -66,15 +98,25 @@ const CommunitySection = () => {
         </div>
 
         <div className="text-center">
-          <Card className="max-w-3xl mx-auto border-primary/20 shadow-intense">
+          <Card className={`max-w-3xl mx-auto border-primary/20 shadow-intense ${
+            isCombat ? "corner-cut bg-card/80 backdrop-blur-sm pulse-border" : ""
+          }`}>
             <CardContent className="p-8">
-              <h3 className="text-2xl font-bold mb-3">Quer fazer parte da equipe?</h3>
-              <p className="text-muted-foreground mb-6">
-                Estamos sempre procurando por moderadores e criadores de conteúdo.
+              <h3 className={`text-2xl font-bold mb-3 ${isCombat ? "font-mono" : ""}`}>
+                {isCombat ? (
+                  <span className="text-primary cyber-glow">// RECRUITMENT OPEN</span>
+                ) : (
+                  "Quer fazer parte da equipe?"
+                )}
+              </h3>
+              <p className={`mb-6 ${isCombat ? "font-mono text-sm" : ""} text-muted-foreground`}>
+                {isCombat 
+                  ? "> Estamos recrutando operadores de elite. Moderadores e criadores de conteúdo." 
+                  : "Estamos sempre procurando por moderadores e criadores de conteúdo."}
               </p>
-              <Button size="lg" className="shadow-glow">
+              <Button size="lg" className={`shadow-glow ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}>
                 <LucideIcons.Users className="w-5 h-5 mr-2" />
-                Candidate-se Agora
+                {isCombat ? ">> APPLY NOW" : "Candidate-se Agora"}
               </Button>
             </CardContent>
           </Card>

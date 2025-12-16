@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Calendar } from "lucide-react";
+import { Calendar, Radio, FileText } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface NewsItem {
   id: string;
@@ -14,6 +15,8 @@ interface NewsItem {
 
 const NewsSection = () => {
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
+  const { theme } = useTheme();
+  const isCombat = theme === "combat";
 
   useEffect(() => {
     const fetchNews = async () => {
@@ -30,35 +33,65 @@ const NewsSection = () => {
   }, []);
 
   return (
-    <section id="news" className="py-20 bg-secondary/30">
-      <div className="container mx-auto px-4">
+    <section id="news" className={`py-20 ${isCombat ? "relative" : "bg-secondary/30"}`}>
+      {isCombat && (
+        <>
+          <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent" />
+          <div className="absolute inset-0 data-stream opacity-10" />
+        </>
+      )}
+      
+      <div className="container mx-auto px-4 relative">
         <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            Últimas <span className="text-primary">Notícias</span>
+          {isCombat && (
+            <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
+              <Radio className="w-4 h-4 animate-pulse" />
+              <span>// INTEL_FEED</span>
+            </div>
+          )}
+          <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
+            {isCombat ? (
+              <span className="text-primary cyber-glow">INCOMING INTEL</span>
+            ) : (
+              <>Últimas <span className="text-primary">Notícias</span></>
+            )}
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Fique por dentro de todas as novidades e atualizações
+          <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
+            {isCombat 
+              ? "> Transmissões recentes do comando. Mantenha-se informado, soldado." 
+              : "Fique por dentro de todas as novidades e atualizações"}
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-          {newsItems.map((item) => (
+          {newsItems.map((item, index) => (
             <Card
               key={item.id}
-              className="border-border/50 hover:border-primary/50 transition-all cursor-pointer group hover:scale-105"
+              className={`border-border/50 hover:border-primary/50 transition-all cursor-pointer group hover:scale-105 animate-slide-up ${
+                isCombat ? "corner-cut bg-card/80 backdrop-blur-sm" : ""
+              }`}
+              style={{ animationDelay: `${index * 0.1}s` }}
             >
               <CardHeader>
-                <Badge variant="secondary" className="w-fit mb-2">
+                <Badge 
+                  variant="secondary" 
+                  className={`w-fit mb-2 ${isCombat ? "font-mono uppercase tracking-wider corner-cut" : ""}`}
+                >
+                  {isCombat && <FileText className="w-3 h-3 mr-1" />}
                   {item.category}
                 </Badge>
-                <CardTitle className="group-hover:text-primary transition-colors">
+                <CardTitle className={`group-hover:text-primary transition-colors ${isCombat ? "font-mono" : ""}`}>
+                  {isCombat && <span className="text-primary">&gt; </span>}
                   {item.title}
                 </CardTitle>
-                <CardDescription>{item.excerpt}</CardDescription>
+                <CardDescription className={isCombat ? "font-mono text-xs" : ""}>
+                  {item.excerpt}
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className={`flex items-center gap-2 text-sm ${isCombat ? "font-mono text-primary/70" : "text-muted-foreground"}`}>
                   <Calendar className="w-4 h-4" />
+                  {isCombat && "TIMESTAMP: "}
                   {new Date(item.published_at).toLocaleDateString("pt-BR")}
                 </div>
               </CardContent>

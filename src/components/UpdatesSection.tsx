@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Clock } from "lucide-react";
+import { Clock, GitBranch, AlertTriangle, CheckCircle, Wrench } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface Update {
   id: string;
@@ -16,6 +17,8 @@ interface Update {
 
 const UpdatesSection = () => {
   const [updates, setUpdates] = useState<Update[]>([]);
+  const { theme } = useTheme();
+  const isCombat = theme === "combat";
 
   useEffect(() => {
     const fetchUpdates = async () => {
@@ -31,58 +34,106 @@ const UpdatesSection = () => {
     fetchUpdates();
   }, []);
 
+  const getTypeIcon = (type: string) => {
+    switch (type) {
+      case "hotfix": return AlertTriangle;
+      case "patch": return Wrench;
+      default: return CheckCircle;
+    }
+  };
+
   return (
-    <section id="updates" className="py-20">
-      <div className="container mx-auto px-4">
+    <section id="updates" className={`py-20 ${isCombat ? "relative" : ""}`}>
+      {isCombat && (
+        <div className="absolute inset-0 opacity-5" style={{
+          backgroundImage: `
+            linear-gradient(90deg, hsl(180 100% 50% / 0.1) 1px, transparent 1px),
+            linear-gradient(hsl(180 100% 50% / 0.1) 1px, transparent 1px)
+          `,
+          backgroundSize: "30px 30px"
+        }} />
+      )}
+      
+      <div className="container mx-auto px-4 relative">
         <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            <span className="text-primary">Atualizações</span> Recentes
+          {isCombat && (
+            <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
+              <GitBranch className="w-4 h-4" />
+              <span>// CHANGELOG</span>
+            </div>
+          )}
+          <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
+            {isCombat ? (
+              <span className="text-primary cyber-glow">PATCH NOTES</span>
+            ) : (
+              <><span className="text-primary">Atualizações</span> Recentes</>
+            )}
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Confira o histórico completo de patches e atualizações
+          <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
+            {isCombat 
+              ? "> Registro de modificações do sistema. Todas as builds documentadas." 
+              : "Confira o histórico completo de patches e atualizações"}
           </p>
         </div>
 
         <div className="max-w-4xl mx-auto space-y-6">
-          {updates.map((update) => (
-            <Card
-              key={update.id}
-              className="border-border/50 hover:border-primary/50 transition-all"
-            >
-              <CardHeader>
-                <div className="flex flex-wrap items-center gap-3">
-                  <CardTitle className="text-2xl">v{update.version}</CardTitle>
-                  <Badge
-                    variant={
-                      update.type === "patch"
-                        ? "default"
-                        : update.type === "hotfix"
-                        ? "destructive"
-                        : "secondary"
-                    }
-                  >
-                    {update.type.toUpperCase()}
-                  </Badge>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Clock className="w-4 h-4" />
-                    {new Date(update.released_at).toLocaleDateString("pt-BR")}
+          {updates.map((update, index) => {
+            const TypeIcon = getTypeIcon(update.type);
+            return (
+              <Card
+                key={update.id}
+                className={`border-border/50 hover:border-primary/50 transition-all animate-slide-up ${
+                  isCombat ? "corner-cut bg-card/80 backdrop-blur-sm" : ""
+                }`}
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <CardHeader>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <CardTitle className={`text-2xl ${isCombat ? "font-mono flex items-center gap-2" : ""}`}>
+                      {isCombat && <TypeIcon className="w-5 h-5 text-primary" />}
+                      {isCombat ? `BUILD_${update.version}` : `v${update.version}`}
+                    </CardTitle>
+                    <Badge
+                      variant={
+                        update.type === "patch"
+                          ? "default"
+                          : update.type === "hotfix"
+                          ? "destructive"
+                          : "secondary"
+                      }
+                      className={isCombat ? "font-mono uppercase corner-cut" : ""}
+                    >
+                      {update.type.toUpperCase()}
+                    </Badge>
+                    <div className={`flex items-center gap-2 text-sm ${isCombat ? "font-mono text-primary/70" : "text-muted-foreground"}`}>
+                      <Clock className="w-4 h-4" />
+                      {isCombat && "DEPLOYED: "}
+                      {new Date(update.released_at).toLocaleDateString("pt-BR")}
+                    </div>
                   </div>
-                </div>
-                <p className="text-base font-semibold text-primary">{update.title}</p>
-                <p className="text-sm text-muted-foreground">{update.description}</p>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2">
-                  {update.changes.map((change, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-sm">
-                      <span className="text-primary mt-1">•</span>
-                      <span>{change}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          ))}
+                  <p className={`text-base font-semibold ${isCombat ? "font-mono text-accent" : "text-primary"}`}>
+                    {isCombat && "> "}
+                    {update.title}
+                  </p>
+                  <p className={`text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
+                    {update.description}
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2">
+                    {update.changes.map((change, idx) => (
+                      <li key={idx} className={`flex items-start gap-2 text-sm ${isCombat ? "font-mono" : ""}`}>
+                        <span className={`mt-1 ${isCombat ? "text-accent" : "text-primary"}`}>
+                          {isCombat ? "[+]" : "•"}
+                        </span>
+                        <span>{change}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </div>
     </section>

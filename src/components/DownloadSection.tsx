@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Download, Check } from "lucide-react";
+import { Download, Check, Terminal, Shield, Cpu, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface DownloadData {
   id: string;
@@ -14,6 +15,8 @@ interface DownloadData {
 
 const DownloadSection = () => {
   const [downloadData, setDownloadData] = useState<DownloadData | null>(null);
+  const { theme } = useTheme();
+  const isCombat = theme === "combat";
 
   useEffect(() => {
     const fetchDownload = async () => {
@@ -32,70 +35,97 @@ const DownloadSection = () => {
   }, []);
 
   return (
-    <section id="download" className="py-20 relative">
-      <div className="container mx-auto px-4">
+    <section id="download" className={`py-20 relative ${isCombat ? "scanlines" : ""}`}>
+      {isCombat && (
+        <div className="absolute inset-0 opacity-5" style={{
+          backgroundImage: `
+            linear-gradient(90deg, hsl(180 100% 50% / 0.1) 1px, transparent 1px),
+            linear-gradient(hsl(180 100% 50% / 0.1) 1px, transparent 1px)
+          `,
+          backgroundSize: "30px 30px"
+        }} />
+      )}
+      
+      <div className="container mx-auto px-4 relative">
         <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            Baixe <span className="text-primary">Warface Oberon</span>
+          {isCombat && (
+            <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
+              <Terminal className="w-4 h-4" />
+              <span>// DOWNLOAD_SYSTEM</span>
+            </div>
+          )}
+          <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
+            {isCombat ? (
+              <span className="text-primary cyber-glow">DEPLOY CLIENT</span>
+            ) : (
+              <>Baixe <span className="text-primary">Warface Oberon</span></>
+            )}
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Comece sua jornada agora mesmo. Download gratuito e instalação simples.
+          <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
+            {isCombat 
+              ? "> Iniciando download do cliente. Aguarde confirmação do servidor..." 
+              : "Comece sua jornada agora mesmo. Download gratuito e instalação simples."}
           </p>
         </div>
 
         <div className="max-w-4xl mx-auto">
-          <Card className="border-primary/20 shadow-intense">
+          <Card className={`border-primary/20 shadow-intense ${isCombat ? "corner-cut bg-card/80 backdrop-blur-sm pulse-border" : ""}`}>
             <CardHeader>
-              <CardTitle className="text-2xl">
-                {downloadData?.title || "Warface Oberon Client"}
+              <CardTitle className={`text-2xl ${isCombat ? "font-mono flex items-center gap-2" : ""}`}>
+                {isCombat && <Shield className="w-5 h-5 text-primary" />}
+                {downloadData?.title || (isCombat ? "COMBAT_CLIENT.exe" : "Warface Oberon Client")}
               </CardTitle>
-              <CardDescription>
-                Versão {downloadData?.version || "2.1.5"}
+              <CardDescription className={isCombat ? "font-mono" : ""}>
+                {isCombat ? `// BUILD ${downloadData?.version || "2.1.5"}` : `Versão ${downloadData?.version || "2.1.5"}`}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <h4 className="font-semibold mb-3">Recursos Inclusos</h4>
+                  <h4 className={`font-semibold mb-3 ${isCombat ? "font-mono text-primary flex items-center gap-2" : ""}`}>
+                    {isCombat && <Check className="w-4 h-4" />}
+                    {isCombat ? "PACKAGE_CONTENTS:" : "Recursos Inclusos"}
+                  </h4>
                   <ul className="space-y-2">
-                    <li className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-primary" />
-                      <span>Todos os mapas e modos</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-primary" />
-                      <span>Conteúdo exclusivo Oberon</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-primary" />
-                      <span>Suporte para mods</span>
-                    </li>
-                    <li className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-primary" />
-                      <span>Multiplayer e offline</span>
-                    </li>
+                    {["Todos os mapas e modos", "Conteúdo exclusivo", "Suporte para mods", "Multiplayer e offline"].map((item, i) => (
+                      <li key={i} className={`flex items-center gap-2 text-sm ${isCombat ? "font-mono" : ""}`}>
+                        <Check className={`w-4 h-4 ${isCombat ? "text-accent" : "text-primary"}`} />
+                        <span>{isCombat ? item.toUpperCase() : item}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
                 <div>
-                  <h4 className="font-semibold mb-3">Requisitos Mínimos</h4>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li>• Windows 10 64-bit</li>
-                    <li>• Intel Core i5-6600K</li>
-                    <li>• 8 GB RAM</li>
-                    <li>• NVIDIA GTX 1060 6GB</li>
+                  <h4 className={`font-semibold mb-3 ${isCombat ? "font-mono text-primary flex items-center gap-2" : ""}`}>
+                    {isCombat && <Cpu className="w-4 h-4" />}
+                    {isCombat ? "MIN_REQUIREMENTS:" : "Requisitos Mínimos"}
+                  </h4>
+                  <ul className={`space-y-2 text-sm ${isCombat ? "font-mono" : "text-muted-foreground"}`}>
+                    <li className={isCombat ? "flex items-center gap-2" : ""}>
+                      {isCombat && <HardDrive className="w-3 h-3 text-primary" />}
+                      {isCombat ? "OS: WINDOWS_10_X64" : "• Windows 10 64-bit"}
+                    </li>
+                    <li className={isCombat ? "flex items-center gap-2" : ""}>
+                      {isCombat && <Cpu className="w-3 h-3 text-primary" />}
+                      {isCombat ? "CPU: i5-6600K" : "• Intel Core i5-6600K"}
+                    </li>
+                    <li>{isCombat ? "RAM: 8192MB" : "• 8 GB RAM"}</li>
+                    <li>{isCombat ? "GPU: GTX_1060_6GB" : "• NVIDIA GTX 1060 6GB"}</li>
                   </ul>
                 </div>
               </div>
 
               <Button
                 size="lg"
-                className="w-full shadow-glow hover:scale-105 transition-transform"
+                className={`w-full shadow-glow hover:scale-105 transition-transform ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
                 onClick={() => downloadData?.download_url && window.open(downloadData.download_url, "_blank")}
                 disabled={!downloadData}
               >
                 <Download className="w-5 h-5 mr-2" />
-                Baixar Warface Oberon ({downloadData?.file_size || "4.2 GB"})
+                {isCombat 
+                  ? `>> INITIATE DOWNLOAD [${downloadData?.file_size || "4.2 GB"}]` 
+                  : `Baixar Warface Oberon (${downloadData?.file_size || "4.2 GB"})`}
               </Button>
             </CardContent>
           </Card>

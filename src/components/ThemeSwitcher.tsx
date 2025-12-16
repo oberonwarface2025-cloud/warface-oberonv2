@@ -1,4 +1,4 @@
-import { Crosshair, Target } from "lucide-react";
+import { Crosshair, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -7,20 +7,24 @@ const ThemeSwitcher = () => {
 
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="sm"
       onClick={toggleTheme}
-      className="gap-2 border border-border/50 hover:border-primary/50 transition-all"
-      title={theme === "oberon" ? "Mudar para tema Tático" : "Mudar para tema Oberon"}
+      className={`gap-2 transition-all ${
+        theme === "combat" 
+          ? "border-primary/50 hover:border-primary hover:shadow-glow" 
+          : "hover:border-primary/50"
+      }`}
+      title={theme === "oberon" ? "Mudar para tema Combat" : "Mudar para tema Oberon"}
     >
       {theme === "oberon" ? (
         <>
-          <Target className="w-4 h-4" />
-          <span className="hidden sm:inline">Tático</span>
+          <Crosshair className="w-4 h-4" />
+          <span className="hidden sm:inline">Combat Mode</span>
         </>
       ) : (
         <>
-          <Crosshair className="w-4 h-4" />
+          <Zap className="w-4 h-4" />
           <span className="hidden sm:inline">Oberon</span>
         </>
       )}
