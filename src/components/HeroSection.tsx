@@ -24,12 +24,12 @@ const HeroSection = () => {
       ],
     },
     combat: {
-      title: "COMBAT ZONE",
+      title: "WARFACE OBERON",
       subtitle: "SISTEMA DE COMBATE TÁTICO INICIADO. AGUARDANDO OPERADOR. CONECTE-SE AO SERVIDOR E ENTRE NA ZONA DE GUERRA.",
       stats: [
         { value: "10M+", label: "OPERADORES", icon: Target },
         { value: "50+", label: "ARSENAL", icon: Crosshair },
-        { value: "30+", label: "ZONAS", icon: Shield },
+        { value: "30+", label: "MAPAS", icon: Shield },
         { value: "99.9%", label: "UPTIME", icon: Zap },
       ],
     },
@@ -56,8 +56,8 @@ const HeroSection = () => {
             <div className="absolute inset-0 data-stream opacity-30" />
             <div className="absolute inset-0" style={{
               backgroundImage: `
-                linear-gradient(90deg, hsl(180 100% 50% / 0.03) 1px, transparent 1px),
-                linear-gradient(hsl(180 100% 50% / 0.03) 1px, transparent 1px)
+                linear-gradient(90deg, hsl(0 85% 55% / 0.03) 1px, transparent 1px),
+                linear-gradient(hsl(0 85% 55% / 0.03) 1px, transparent 1px)
               `,
               backgroundSize: "50px 50px"
             }} />
@@ -70,16 +70,16 @@ const HeroSection = () => {
         <>
           <div className="absolute top-20 left-4 md:left-10 text-xs font-mono text-primary/60 animate-slide-left" style={{ animationDelay: "0.5s" }}>
             <div className="space-y-1">
-              <div>// SYSTEM STATUS: <span className="text-accent">ONLINE</span></div>
-              <div>// CONNECTION: <span className="text-primary">SECURE</span></div>
-              <div>// LATENCY: <span className="text-primary">12ms</span></div>
+              <div>// STATUS DO SISTEMA: <span className="text-accent">ONLINE</span></div>
+              <div>// CONEXÃO: <span className="text-primary">SEGURA</span></div>
+              <div>// LATÊNCIA: <span className="text-primary">12ms</span></div>
             </div>
           </div>
           <div className="absolute top-20 right-4 md:right-10 text-xs font-mono text-primary/60 text-right animate-slide-right" style={{ animationDelay: "0.5s" }}>
             <div className="space-y-1">
-              <div>REGION: <span className="text-accent">SA-EAST</span></div>
-              <div>PLAYERS: <span className="text-primary">12,847</span></div>
-              <div>MATCHES: <span className="text-primary">3,291</span></div>
+              <div>REGIÃO: <span className="text-accent">BR-LESTE</span></div>
+              <div>JOGADORES: <span className="text-primary">12.847</span></div>
+              <div>PARTIDAS: <span className="text-primary">3.291</span></div>
             </div>
           </div>
           {/* Corner brackets */}
@@ -96,7 +96,7 @@ const HeroSection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm animate-pulse">
               <Crosshair className="w-4 h-4" />
-              <span>// TACTICAL INTERFACE v3.2.1</span>
+              <span>// INTERFACE TÁTICA v3.2.1</span>
               <Crosshair className="w-4 h-4" />
             </div>
           )}
@@ -126,7 +126,7 @@ const HeroSection = () => {
               onClick={scrollToDownload}
             >
               <Download className="w-5 h-5 mr-2" />
-              {isCombat ? ">> DEPLOY NOW" : "Download Gratuito"}
+              {isCombat ? ">> BAIXAR AGORA" : "Download Gratuito"}
             </Button>
             <Button
               size="lg"
@@ -134,7 +134,7 @@ const HeroSection = () => {
               className={`text-lg px-8 py-6 hover:scale-105 transition-transform ${isCombat ? "corner-cut font-mono uppercase tracking-wider border border-primary/30" : ""}`}
             >
               <Play className="w-5 h-5 mr-2" />
-              {isCombat ? ">> BRIEFING" : "Assistir Trailer"}
+              {isCombat ? ">> VER TRAILER" : "Assistir Trailer"}
             </Button>
           </div>
         </div>

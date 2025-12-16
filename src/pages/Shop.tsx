@@ -54,7 +54,7 @@ const Shop = () => {
   };
 
   const handlePurchase = (plan: ShopPlan) => {
-    toast.info(isCombat ? "// SISTEMA DE PAGAMENTO EM BREVE" : "Sistema de pagamento em desenvolvimento", {
+    toast.info("Sistema de pagamento em desenvolvimento", {
       description: `Plano selecionado: ${plan.name}`,
     });
   };
@@ -88,7 +88,7 @@ const Shop = () => {
           <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
             <ShoppingCart className={`w-8 h-8 text-primary ${isCombat ? "animate-pulse" : ""}`} />
             <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"}`}>
-              {isCombat ? "ARMORY STORE" : "Loja de Cash"}
+              {isCombat ? "LOJA DE CASH" : "Loja de Cash"}
             </h1>
           </div>
           <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
@@ -130,7 +130,7 @@ const Shop = () => {
                       className={`absolute -top-3 left-1/2 -translate-x-1/2 ${isCombat ? "font-mono" : ""}`}
                       variant="default"
                     >
-                      {isCombat ? "MELHOR VALOR" : "Melhor Valor"}
+                      Melhor Valor
                     </Badge>
                   )}
 
@@ -156,7 +156,7 @@ const Shop = () => {
                       </span>
                     </div>
                     <span className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                      {isCombat ? "CRÉDITOS" : "Cash"}
+                      Cash
                     </span>
                   </div>
 
@@ -172,7 +172,7 @@ const Shop = () => {
                     onClick={() => handlePurchase(plan)}
                   >
                     <ShoppingCart className="w-4 h-4" />
-                    {isCombat ? "COMPRAR" : "Comprar Agora"}
+                    Comprar Agora
                   </Button>
                 </div>
               );
@@ -188,15 +188,15 @@ const Shop = () => {
           <ul className={`space-y-2 text-muted-foreground ${isCombat ? "font-mono text-sm" : ""}`}>
             <li className="flex items-start gap-2">
               <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              {isCombat ? "Cash é creditado instantaneamente após confirmação do pagamento" : "O cash é creditado instantaneamente após a confirmação do pagamento"}
+              Cash é creditado instantaneamente após confirmação do pagamento
             </li>
             <li className="flex items-start gap-2">
               <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              {isCombat ? "Pagamentos processados via PIX, cartão e boleto" : "Aceitamos PIX, cartão de crédito e boleto bancário"}
+              Aceitamos PIX, cartão de crédito e boleto bancário
             </li>
             <li className="flex items-start gap-2">
               <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              {isCombat ? "Suporte 24/7 para questões de pagamento" : "Em caso de problemas, entre em contato com o suporte"}
+              Em caso de problemas, entre em contato com o suporte
             </li>
           </ul>
         </div>

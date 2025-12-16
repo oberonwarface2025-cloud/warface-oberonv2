@@ -1,4 +1,5 @@
 import { Facebook, Twitter, Instagram, Youtube, Terminal, Signal } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
 
 const Footer = () => {
@@ -18,7 +19,7 @@ const Footer = () => {
               {isCombat ? (
                 <span className="flex items-center gap-2">
                   <Terminal className="w-5 h-5" />
-                  COMBAT ZONE
+                  WARFACE OBERON
                 </span>
               ) : (
                 "WARFACE OBERON"
@@ -33,14 +34,14 @@ const Footer = () => {
 
           <div>
             <h4 className={`font-semibold mb-4 ${isCombat ? "font-mono text-primary" : ""}`}>
-              {isCombat ? "// NAVIGATION" : "Jogo"}
+              {isCombat ? "// NAVEGAÇÃO" : "Jogo"}
             </h4>
             <ul className={`space-y-2 text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
               {[
-                { href: "#download", label: isCombat ? "DEPLOY" : "Download" },
-                { href: "#news", label: isCombat ? "INTEL" : "Notícias" },
-                { href: "#updates", label: isCombat ? "CHANGELOG" : "Atualizações" },
-                { href: "#community", label: isCombat ? "SQUAD" : "Comunidade" },
+                { href: "#download", label: "Download" },
+                { href: "#news", label: "Notícias" },
+                { href: "#updates", label: "Atualizações" },
+                { href: "#community", label: "Comunidade" },
               ].map((link) => (
                 <li key={link.href}>
                   <a href={link.href} className="hover:text-primary transition-colors">
@@ -54,29 +55,40 @@ const Footer = () => {
 
           <div>
             <h4 className={`font-semibold mb-4 ${isCombat ? "font-mono text-primary" : ""}`}>
-              {isCombat ? "// SUPPORT" : "Suporte"}
+              {isCombat ? "// PÁGINAS" : "Páginas"}
             </h4>
             <ul className={`space-y-2 text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
-              {[
-                { label: "FAQ" },
-                { label: isCombat ? "GUIDES" : "Guias" },
-                { label: isCombat ? "CONTACT" : "Contato" },
-                { label: isCombat ? "REPORT_BUG" : "Relatar Bug" },
-              ].map((link) => (
-                <li key={link.label}>
-                  <a href="#" className="hover:text-primary transition-colors">
-                    {isCombat && <span className="text-primary mr-1">&gt;</span>}
-                    {link.label}
-                  </a>
-                </li>
-              ))}
+              <li>
+                <Link to="/shop" className="hover:text-primary transition-colors">
+                  {isCombat && <span className="text-primary mr-1">&gt;</span>}
+                  Loja
+                </Link>
+              </li>
+              <li>
+                <Link to="/bans" className="hover:text-primary transition-colors">
+                  {isCombat && <span className="text-primary mr-1">&gt;</span>}
+                  Lista de Banidos
+                </Link>
+              </li>
+              <li>
+                <Link to="/eula" className="hover:text-primary transition-colors">
+                  {isCombat && <span className="text-primary mr-1">&gt;</span>}
+                  Regras
+                </Link>
+              </li>
+              <li>
+                <a href="#" className="hover:text-primary transition-colors">
+                  {isCombat && <span className="text-primary mr-1">&gt;</span>}
+                  Suporte
+                </a>
+              </li>
             </ul>
           </div>
 
           <div>
             <h4 className={`font-semibold mb-4 ${isCombat ? "font-mono text-primary flex items-center gap-2" : ""}`}>
               {isCombat && <Signal className="w-4 h-4 animate-pulse" />}
-              {isCombat ? "// SOCIAL" : "Redes Sociais"}
+              {isCombat ? "// REDES SOCIAIS" : "Redes Sociais"}
             </h4>
             <div className="flex gap-4">
               {[Facebook, Twitter, Instagram, Youtube].map((Icon, i) => (
@@ -98,22 +110,20 @@ const Footer = () => {
 
         <div className={`border-t border-border/50 pt-8 text-center text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
           <p>
-            {isCombat 
-              ? "// © 2025 COMBAT ZONE. ALL RIGHTS RESERVED." 
-              : "© 2025 Warface Oberon. Todos os direitos reservados."}
+            © 2025 Warface Oberon. Todos os direitos reservados.
           </p>
           <p className="mt-2">
-            <a href="#" className="hover:text-primary transition-colors">
-              {isCombat ? "TERMS" : "Termos de Uso"}
-            </a>
+            <Link to="/eula" className="hover:text-primary transition-colors">
+              Termos de Uso
+            </Link>
             {" • "}
             <a href="#" className="hover:text-primary transition-colors">
-              {isCombat ? "PRIVACY" : "Política de Privacidade"}
+              Política de Privacidade
             </a>
             {" • "}
-            <a href="#" className="hover:text-primary transition-colors">
-              EULA
-            </a>
+            <Link to="/eula" className="hover:text-primary transition-colors">
+              Regras
+            </Link>
           </p>
         </div>
       </div>

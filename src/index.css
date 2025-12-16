@@ -41,41 +41,41 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
-  /* Theme Combat (New FPS - Cyber/Neon) */
+  /* Theme Combat (Tactical Red/Black FPS) */
   [data-theme="combat"] {
-    --background: 220 20% 4%;
-    --foreground: 180 100% 95%;
-    --card: 220 25% 8%;
-    --card-foreground: 180 100% 95%;
-    --popover: 220 25% 8%;
-    --popover-foreground: 180 100% 95%;
-    --primary: 180 100% 50%;
-    --primary-foreground: 220 20% 4%;
-    --secondary: 220 20% 12%;
-    --secondary-foreground: 180 100% 95%;
-    --muted: 220 15% 18%;
-    --muted-foreground: 180 30% 60%;
-    --accent: 35 100% 50%;
-    --accent-foreground: 220 20% 4%;
+    --background: 0 0% 3%;
+    --foreground: 0 0% 95%;
+    --card: 0 0% 6%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 6%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 0 85% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 55%;
+    --accent: 25 100% 50%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 90% 60%;
-    --destructive-foreground: 180 100% 95%;
-    --border: 180 50% 20%;
-    --input: 220 20% 12%;
-    --ring: 180 100% 50%;
+    --destructive-foreground: 0 0% 95%;
+    --border: 0 50% 20%;
+    --input: 0 0% 10%;
+    --ring: 0 85% 55%;
     --radius: 0.25rem;
-    --gradient-hero: linear-gradient(135deg, hsl(180 100% 50% / 0.15), hsl(220 20% 4% / 0.98));
-    --gradient-card: linear-gradient(180deg, hsl(220 25% 10% / 0.95), hsl(220 20% 4% / 0.98));
-    --shadow-glow: 0 0 60px hsl(180 100% 50% / 0.25), 0 0 100px hsl(180 100% 50% / 0.1);
-    --shadow-intense: 0 0 80px hsl(180 100% 50% / 0.4);
+    --gradient-hero: linear-gradient(135deg, hsl(0 85% 55% / 0.2), hsl(0 0% 3% / 0.98));
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 8% / 0.95), hsl(0 0% 3% / 0.98));
+    --shadow-glow: 0 0 60px hsl(0 85% 55% / 0.3), 0 0 100px hsl(0 85% 55% / 0.15);
+    --shadow-intense: 0 0 80px hsl(0 85% 55% / 0.5);
     --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    --sidebar-background: 220 25% 8%;
-    --sidebar-foreground: 180 100% 95%;
-    --sidebar-primary: 180 100% 50%;
-    --sidebar-primary-foreground: 220 20% 4%;
-    --sidebar-accent: 220 20% 12%;
-    --sidebar-accent-foreground: 180 100% 95%;
-    --sidebar-border: 180 50% 20%;
-    --sidebar-ring: 180 100% 50%;
+    --sidebar-background: 0 0% 6%;
+    --sidebar-foreground: 0 0% 95%;
+    --sidebar-primary: 0 85% 55%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 0 50% 20%;
+    --sidebar-ring: 0 85% 55%;
   }
 
   .dark {
@@ -129,8 +129,8 @@
       0deg,
       transparent,
       transparent 2px,
-      hsl(180 100% 50% / 0.03) 2px,
-      hsl(180 100% 50% / 0.03) 4px
+      hsl(0 85% 55% / 0.03) 2px,
+      hsl(0 85% 55% / 0.03) 4px
     );
     pointer-events: none;
     z-index: 1;

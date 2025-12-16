@@ -39,8 +39,8 @@ const DownloadSection = () => {
       {isCombat && (
         <div className="absolute inset-0 opacity-5" style={{
           backgroundImage: `
-            linear-gradient(90deg, hsl(180 100% 50% / 0.1) 1px, transparent 1px),
-            linear-gradient(hsl(180 100% 50% / 0.1) 1px, transparent 1px)
+            linear-gradient(90deg, hsl(0 85% 55% / 0.1) 1px, transparent 1px),
+            linear-gradient(hsl(0 85% 55% / 0.1) 1px, transparent 1px)
           `,
           backgroundSize: "30px 30px"
         }} />
@@ -51,12 +51,12 @@ const DownloadSection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
               <Terminal className="w-4 h-4" />
-              <span>// DOWNLOAD_SYSTEM</span>
+              <span>// SISTEMA DE DOWNLOAD</span>
             </div>
           )}
           <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
             {isCombat ? (
-              <span className="text-primary cyber-glow">DEPLOY CLIENT</span>
+              <span className="text-primary cyber-glow">BAIXAR CLIENTE</span>
             ) : (
               <>Baixe <span className="text-primary">Warface Oberon</span></>
             )}
@@ -73,10 +73,10 @@ const DownloadSection = () => {
             <CardHeader>
               <CardTitle className={`text-2xl ${isCombat ? "font-mono flex items-center gap-2" : ""}`}>
                 {isCombat && <Shield className="w-5 h-5 text-primary" />}
-                {downloadData?.title || (isCombat ? "COMBAT_CLIENT.exe" : "Warface Oberon Client")}
+                {downloadData?.title || (isCombat ? "WARFACE_OBERON.exe" : "Warface Oberon Client")}
               </CardTitle>
               <CardDescription className={isCombat ? "font-mono" : ""}>
-                {isCombat ? `// BUILD ${downloadData?.version || "2.1.5"}` : `Versão ${downloadData?.version || "2.1.5"}`}
+                {isCombat ? `// VERSÃO ${downloadData?.version || "2.1.5"}` : `Versão ${downloadData?.version || "2.1.5"}`}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -84,7 +84,7 @@ const DownloadSection = () => {
                 <div>
                   <h4 className={`font-semibold mb-3 ${isCombat ? "font-mono text-primary flex items-center gap-2" : ""}`}>
                     {isCombat && <Check className="w-4 h-4" />}
-                    {isCombat ? "PACKAGE_CONTENTS:" : "Recursos Inclusos"}
+                    {isCombat ? "CONTEÚDO INCLUSO:" : "Recursos Inclusos"}
                   </h4>
                   <ul className="space-y-2">
                     {["Todos os mapas e modos", "Conteúdo exclusivo", "Suporte para mods", "Multiplayer e offline"].map((item, i) => (
@@ -99,12 +99,12 @@ const DownloadSection = () => {
                 <div>
                   <h4 className={`font-semibold mb-3 ${isCombat ? "font-mono text-primary flex items-center gap-2" : ""}`}>
                     {isCombat && <Cpu className="w-4 h-4" />}
-                    {isCombat ? "MIN_REQUIREMENTS:" : "Requisitos Mínimos"}
+                    {isCombat ? "REQUISITOS MÍNIMOS:" : "Requisitos Mínimos"}
                   </h4>
                   <ul className={`space-y-2 text-sm ${isCombat ? "font-mono" : "text-muted-foreground"}`}>
                     <li className={isCombat ? "flex items-center gap-2" : ""}>
                       {isCombat && <HardDrive className="w-3 h-3 text-primary" />}
-                      {isCombat ? "OS: WINDOWS_10_X64" : "• Windows 10 64-bit"}
+                      {isCombat ? "SO: WINDOWS_10_X64" : "• Windows 10 64-bit"}
                     </li>
                     <li className={isCombat ? "flex items-center gap-2" : ""}>
                       {isCombat && <Cpu className="w-3 h-3 text-primary" />}
@@ -124,7 +124,7 @@ const DownloadSection = () => {
               >
                 <Download className="w-5 h-5 mr-2" />
                 {isCombat 
-                  ? `>> INITIATE DOWNLOAD [${downloadData?.file_size || "4.2 GB"}]` 
+                  ? `>> INICIAR DOWNLOAD [${downloadData?.file_size || "4.2 GB"}]` 
                   : `Baixar Warface Oberon (${downloadData?.file_size || "4.2 GB"})`}
               </Button>
             </CardContent>

@@ -51,12 +51,12 @@ const CommunitySection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
               <LucideIcons.Radio className="w-4 h-4 animate-pulse" />
-              <span>// COMMS_CHANNEL</span>
+              <span>// COMUNIDADE</span>
             </div>
           )}
           <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
             {isCombat ? (
-              <span className="text-primary cyber-glow">JOIN THE SQUAD</span>
+              <span className="text-primary cyber-glow">JUNTE-SE AO ESQUADRÃO</span>
             ) : (
               <>Junte-se à <span className="text-primary">Comunidade</span></>
             )}
@@ -104,7 +104,7 @@ const CommunitySection = () => {
             <CardContent className="p-8">
               <h3 className={`text-2xl font-bold mb-3 ${isCombat ? "font-mono" : ""}`}>
                 {isCombat ? (
-                  <span className="text-primary cyber-glow">// RECRUITMENT OPEN</span>
+                  <span className="text-primary cyber-glow">// RECRUTAMENTO ABERTO</span>
                 ) : (
                   "Quer fazer parte da equipe?"
                 )}
@@ -116,7 +116,7 @@ const CommunitySection = () => {
               </p>
               <Button size="lg" className={`shadow-glow ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}>
                 <LucideIcons.Users className="w-5 h-5 mr-2" />
-                {isCombat ? ">> APPLY NOW" : "Candidate-se Agora"}
+                {isCombat ? ">> CANDIDATAR-SE" : "Candidate-se Agora"}
               </Button>
             </CardContent>
           </Card>

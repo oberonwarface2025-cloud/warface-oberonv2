@@ -21,17 +21,17 @@ const Header = () => {
   const isCombat = theme === "combat";
 
   const navLinks = [
-    { id: "home", label: isCombat ? "Base" : "Início" },
+    { id: "home", label: "Início" },
     { id: "download", label: "Download" },
-    { id: "news", label: isCombat ? "Intel" : "Notícias" },
-    { id: "updates", label: "Updates" },
-    { id: "community", label: "Squad" },
+    { id: "news", label: "Notícias" },
+    { id: "updates", label: "Atualizações" },
+    { id: "community", label: "Comunidade" },
   ];
 
   const pageLinks = [
-    { to: "/shop", label: isCombat ? "Armory" : "Loja", icon: ShoppingCart },
-    { to: "/bans", label: isCombat ? "Blacklist" : "Banidos", icon: Ban },
-    { to: "/eula", label: isCombat ? "Protocol" : "Regras", icon: FileText },
+    { to: "/shop", label: "Loja", icon: ShoppingCart },
+    { to: "/bans", label: "Banidos", icon: Ban },
+    { to: "/eula", label: "Regras", icon: FileText },
   ];
 
   return (
@@ -40,11 +40,11 @@ const Header = () => {
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-2">
             {isCombat && <Target className="w-6 h-6 text-primary animate-pulse" />}
-            <div className={`text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent ${isCombat ? "tracking-widest font-mono" : ""}`}>
-              {isCombat ? "COMBAT" : "WARFACE"}
+            <div className={`text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent ${isCombat ? "tracking-wider font-mono" : ""}`}>
+              WARFACE
             </div>
             <span className={`text-xs font-semibold ${isCombat ? "text-primary font-mono tracking-wider" : "text-muted-foreground"}`}>
-              {isCombat ? "// ZONE" : "OBERON"}
+              OBERON
             </span>
           </Link>
 
@@ -81,7 +81,7 @@ const Header = () => {
             
             <Button size="sm" className={`shadow-glow ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}>
               <Download className="w-4 h-4 mr-2" />
-              {isCombat ? "Deploy" : "Baixar"}
+              Baixar
             </Button>
             
             {user ? (
@@ -94,7 +94,7 @@ const Header = () => {
                     className={`gap-2 ${isCombat ? "corner-cut" : ""}`}
                   >
                     <Shield className="w-4 h-4" />
-                    {isCombat ? "HQ" : "Admin"}
+                    Admin
                   </Button>
                 )}
                 <Button
@@ -104,7 +104,7 @@ const Header = () => {
                   className="gap-2"
                 >
                   <LogOut className="w-4 h-4" />
-                  {isCombat ? "Exfil" : "Sair"}
+                  Sair
                 </Button>
               </>
             ) : (
@@ -115,7 +115,7 @@ const Header = () => {
                 className={`gap-2 ${isCombat ? "corner-cut" : ""}`}
               >
                 <User className="w-4 h-4" />
-                {isCombat ? "Access" : "Login"}
+                Entrar
               </Button>
             )}
           </div>
@@ -168,7 +168,7 @@ const Header = () => {
             
             <Button size="sm" className={`w-full shadow-glow ${isCombat ? "corner-cut font-mono uppercase" : ""}`}>
               <Download className="w-4 h-4 mr-2" />
-              {isCombat ? "Deploy" : "Baixar Agora"}
+              Baixar Agora
             </Button>
             
             {user ? (
@@ -184,7 +184,7 @@ const Header = () => {
                     className={`w-full gap-2 ${isCombat ? "corner-cut" : ""}`}
                   >
                     <Shield className="w-4 h-4" />
-                    {isCombat ? "HQ" : "Admin"}
+                    Admin
                   </Button>
                 )}
                 <Button
@@ -197,7 +197,7 @@ const Header = () => {
                   className="w-full gap-2"
                 >
                   <LogOut className="w-4 h-4" />
-                  {isCombat ? "Exfil" : "Sair"}
+                  Sair
                 </Button>
               </>
             ) : (
@@ -211,7 +211,7 @@ const Header = () => {
                 className={`w-full gap-2 ${isCombat ? "corner-cut" : ""}`}
               >
                 <User className="w-4 h-4" />
-                {isCombat ? "Access" : "Login"}
+                Entrar
               </Button>
             )}
           </div>

@@ -80,7 +80,7 @@ const Bans = () => {
           <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
             <Ban className={`w-8 h-8 ${isCombat ? "text-primary" : "text-destructive"}`} />
             <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-destructive bg-clip-text text-transparent"}`}>
-              {isCombat ? "BLACKLIST" : "Lista de Banidos"}
+              {isCombat ? "LISTA DE BANIDOS" : "Lista de Banidos"}
             </h1>
           </div>
           <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
@@ -146,9 +146,8 @@ const Bans = () => {
                       {new Date(ban.banned_at).toLocaleDateString("pt-BR")}
                     </div>
                     <Badge variant={getStatusColor(ban.status)} className={isCombat ? "font-mono uppercase" : ""}>
-                      {ban.status === "active" ? (isCombat ? "ATIVO" : "Ativo") :
-                       ban.status === "expired" ? (isCombat ? "EXPIRADO" : "Expirado") :
-                       (isCombat ? "APELADO" : "Apelado")}
+                      {ban.status === "active" ? "Ativo" :
+                       ban.status === "expired" ? "Expirado" : "Apelado"}
                     </Badge>
                   </div>
                 </div>
@@ -165,7 +164,7 @@ const Bans = () => {
                 {bans.length}
               </div>
               <div className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                {isCombat ? "TOTAL DE BANS" : "Total de Banimentos"}
+                Total de Banimentos
               </div>
             </div>
             <div>
@@ -173,7 +172,7 @@ const Bans = () => {
                 {bans.filter(b => b.status === "active").length}
               </div>
               <div className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                {isCombat ? "ATIVOS" : "Bans Ativos"}
+                Bans Ativos
               </div>
             </div>
             <div>
@@ -181,7 +180,7 @@ const Bans = () => {
                 {bans.filter(b => b.status === "expired").length}
               </div>
               <div className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                {isCombat ? "EXPIRADOS" : "Expirados"}
+                Expirados
               </div>
             </div>
           </div>

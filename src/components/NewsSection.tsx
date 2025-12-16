@@ -46,12 +46,12 @@ const NewsSection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
               <Radio className="w-4 h-4 animate-pulse" />
-              <span>// INTEL_FEED</span>
+              <span>// NOTÍCIAS</span>
             </div>
           )}
           <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
             {isCombat ? (
-              <span className="text-primary cyber-glow">INCOMING INTEL</span>
+              <span className="text-primary cyber-glow">ÚLTIMAS NOTÍCIAS</span>
             ) : (
               <>Últimas <span className="text-primary">Notícias</span></>
             )}
@@ -91,7 +91,7 @@ const NewsSection = () => {
               <CardContent>
                 <div className={`flex items-center gap-2 text-sm ${isCombat ? "font-mono text-primary/70" : "text-muted-foreground"}`}>
                   <Calendar className="w-4 h-4" />
-                  {isCombat && "TIMESTAMP: "}
+                  {isCombat && "DATA: "}
                   {new Date(item.published_at).toLocaleDateString("pt-BR")}
                 </div>
               </CardContent>
