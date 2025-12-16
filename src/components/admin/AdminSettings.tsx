@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3, Upload, Loader2 } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2, Server } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 interface SiteSettings {
   hero_wallpaper: string;
@@ -13,6 +14,7 @@ interface SiteSettings {
   stat_players: string;
   stat_battles: string;
   stat_years: string;
+  server_status: string;
 }
 
 const AdminSettings = () => {
@@ -22,6 +24,7 @@ const AdminSettings = () => {
     stat_players: "50K+",
     stat_battles: "1M+",
     stat_years: "10+",
+    server_status: "online",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,6 +50,7 @@ const AdminSettings = () => {
         stat_players: "50K+",
         stat_battles: "1M+",
         stat_years: "10+",
+        server_status: "online",
       };
 
       data?.forEach((item) => {
@@ -169,6 +173,41 @@ const AdminSettings = () => {
 
   return (
     <div className="space-y-6">
+      {/* Server Status Card - First! */}
+      <Card className="border-primary/50 bg-primary/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Server className="w-5 h-5" />
+            Status do Servidor
+          </CardTitle>
+          <CardDescription>
+            Defina se o servidor está online ou offline
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${settings.server_status === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+              <span className="font-medium">
+                {settings.server_status === "online" ? "Servidor Online" : "Servidor Offline"}
+              </span>
+            </div>
+            <Switch
+              checked={settings.server_status === "online"}
+              onCheckedChange={async (checked) => {
+                const newStatus = checked ? "online" : "offline";
+                setSettings({ ...settings, server_status: newStatus });
+                await saveSetting("server_status", newStatus);
+                toast({
+                  title: "Status atualizado!",
+                  description: `Servidor agora está ${checked ? "online" : "offline"}.`,
+                });
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

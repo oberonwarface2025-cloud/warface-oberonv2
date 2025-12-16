@@ -81,6 +81,18 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  // Show loading screen to prevent flash
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <span className="text-white/50 text-sm">Carregando...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ThemeContext.Provider value={{ theme, setTheme, loading }}>
       {children}
