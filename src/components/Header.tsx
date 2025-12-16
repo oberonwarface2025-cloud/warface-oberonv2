@@ -1,16 +1,51 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText, Crown } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
   const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const isHomePage = location.pathname === "/";
+
+  useEffect(() => {
+    const fetchServerStatus = async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "server_status")
+        .maybeSingle();
+      
+      if (data?.value) {
+        setServerStatus(data.value as "online" | "offline");
+      }
+    };
+    fetchServerStatus();
+
+    // Subscribe to realtime updates
+    const channel = supabase
+      .channel('server-status')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'site_settings', filter: 'key=eq.server_status' },
+        (payload: any) => {
+          if (payload.new?.value) {
+            setServerStatus(payload.new.value as "online" | "offline");
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const handleNavClick = (id: string) => {
     if (isHomePage) {
@@ -50,9 +85,11 @@ const Header = () => {
             
             {/* Server Status */}
             <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-full border border-border/50">
-              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
               <span className="text-xs text-muted-foreground">Servidor</span>
-              <span className="text-xs text-green-500 font-medium">Online</span>
+              <span className={`text-xs font-medium ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
+                {serverStatus === "online" ? "Online" : "Offline"}
+              </span>
             </div>
           </div>
 
