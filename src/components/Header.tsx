@@ -3,10 +3,13 @@ import { Menu, X, Download, Shield, LogOut, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import ThemeSwitcher from "./ThemeSwitcher";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
 
   const scrollToSection = (id: string) => {
@@ -15,15 +18,18 @@ const Header = () => {
     setIsMenuOpen(false);
   };
 
+  const siteName = theme === "oberon" ? "WARFACE" : "TACTICAL OPS";
+  const siteSubtitle = theme === "oberon" ? "OBERON" : "RECON";
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/50 backdrop-blur-md bg-background/80">
       <nav className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <div className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              WARFACE
+              {siteName}
             </div>
-            <span className="text-xs text-muted-foreground font-semibold">OBERON</span>
+            <span className="text-xs text-muted-foreground font-semibold">{siteSubtitle}</span>
           </div>
 
           {/* Desktop Navigation */}
@@ -58,6 +64,7 @@ const Header = () => {
             >
               Comunidade
             </button>
+            <ThemeSwitcher />
             <Button size="sm" className="shadow-glow">
               <Download className="w-4 h-4 mr-2" />
               Baixar Agora
@@ -140,6 +147,7 @@ const Header = () => {
             >
               Comunidade
             </button>
+            <ThemeSwitcher />
             <Button size="sm" className="w-full shadow-glow">
               <Download className="w-4 h-4 mr-2" />
               Baixar Agora
