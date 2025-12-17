@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { Trophy, Users, Crown, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 interface Clan {
   id: string;
   position: number;
   name: string;
-  tag: string;
+  tag: string | null;
   leader: string;
   members: number;
   wins: number;
@@ -58,15 +59,6 @@ const ClanRankingSection = () => {
     }
   };
 
-  const getRowStyle = (position: number) => {
-    switch (position) {
-      case 1: return "bg-yellow-500/10 border-yellow-500/30";
-      case 2: return "bg-gray-400/10 border-gray-400/30";
-      case 3: return "bg-amber-600/10 border-amber-600/30";
-      default: return "bg-muted/30 border-border/30";
-    }
-  };
-
   if (loading) {
     return (
       <section id="clans" className="py-16 bg-background">
@@ -104,81 +96,62 @@ const ClanRankingSection = () => {
         </div>
 
         {/* Ranking Table */}
-        <div className="max-w-5xl mx-auto">
-          {/* Table Header */}
-          <div className="grid grid-cols-12 gap-2 px-4 py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider border-b border-border/50 bg-muted/20 rounded-t-lg">
-            <div className="col-span-1 text-center">
-              <span className="hidden sm:inline">Placar</span>
-              <span className="sm:hidden">#</span>
-            </div>
-            <div className="col-span-4 sm:col-span-3">Clã</div>
-            <div className="col-span-3 sm:col-span-3">
-              <Crown className="w-4 h-4 inline-block mr-1" />
-              <span className="hidden sm:inline">Líder</span>
-            </div>
-            <div className="col-span-2 text-center">Pontos</div>
-            <div className="col-span-2 sm:col-span-3 text-center">
-              <Users className="w-4 h-4 inline-block mr-1" />
-              <span className="hidden sm:inline">Membros</span>
-            </div>
-          </div>
-
-          {/* Clan Rows */}
-          <div className="space-y-2 mt-2">
-            {clans.map((clan) => (
-              <div
-                key={clan.id}
-                className={`grid grid-cols-12 gap-2 px-4 py-4 rounded-lg border transition-all duration-300 hover:scale-[1.01] ${getRowStyle(clan.position)}`}
-              >
-                {/* Position - Placar Global */}
-                <div className={`col-span-1 text-center font-black text-xl flex items-center justify-center ${getMedalColor(clan.position)}`}>
-                  {clan.position <= 3 ? (
-                    <div className="relative">
-                      <Trophy className={`w-6 h-6 ${getMedalColor(clan.position)}`} />
-                      <span className="absolute -bottom-1 -right-1 text-[10px] bg-background rounded-full w-4 h-4 flex items-center justify-center">
-                        {clan.position}
-                      </span>
-                    </div>
-                  ) : (
-                    <span>{clan.position}º</span>
-                  )}
-                </div>
-
-                {/* Clan Name & Tag */}
-                <div className="col-span-4 sm:col-span-3 flex items-center">
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-primary hidden sm:block" />
-                    <div>
-                      {clan.tag && <span className="text-primary font-bold">{clan.tag} </span>}
-                      <span className="text-white font-semibold text-sm">{clan.name}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Leader */}
-                <div className="col-span-3 sm:col-span-3 flex items-center">
-                  <div className="flex items-center gap-1">
-                    <Crown className="w-4 h-4 text-yellow-500 hidden sm:block" />
-                    <span className="text-muted-foreground text-sm truncate">{clan.leader}</span>
-                  </div>
-                </div>
-
-                {/* Score/Pontos */}
-                <div className="col-span-2 text-center flex items-center justify-center">
-                  <span className={`font-black text-lg ${clan.position <= 3 ? "text-primary" : "text-white"}`}>
-                    {clan.score.toLocaleString()}
-                  </span>
-                </div>
-
-                {/* Members */}
-                <div className="col-span-2 sm:col-span-3 text-center flex items-center justify-center">
-                  <div className="flex items-center gap-1">
-                    <Users className="w-4 h-4 text-muted-foreground hidden sm:block" />
-                    <span className="text-muted-foreground font-medium">{clan.members}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-card/50 backdrop-blur-sm rounded-lg border border-border/50 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50 hover:bg-muted/50 border-border/50">
+                  <TableHead className="w-24 text-center font-bold text-foreground">Posição</TableHead>
+                  <TableHead className="min-w-[180px] font-bold text-foreground">Clã</TableHead>
+                  <TableHead className="min-w-[140px] font-bold text-foreground">Líder</TableHead>
+                  <TableHead className="w-28 text-center font-bold text-foreground">Pontos</TableHead>
+                  <TableHead className="w-28 text-center font-bold text-foreground">Membros</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {clans.map((clan) => (
+                  <TableRow key={clan.id} className="hover:bg-muted/30 transition-colors border-border/30">
+                    <TableCell className="text-center">
+                      <div className={`flex items-center justify-center gap-1 font-bold ${getMedalColor(clan.position)}`}>
+                        {clan.position <= 3 ? (
+                          <Trophy className={`w-5 h-5 ${getMedalColor(clan.position)}`} />
+                        ) : (
+                          <span className="text-lg">{clan.position}º</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Shield className="w-5 h-5 text-primary flex-shrink-0 hidden sm:block" />
+                        <div className="flex items-center gap-2">
+                          {clan.tag && (
+                            <span className="text-primary font-bold bg-primary/10 px-2 py-0.5 rounded text-sm">
+                              {clan.tag}
+                            </span>
+                          )}
+                          <span className="font-semibold text-foreground">{clan.name}</span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Crown className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+                        <span className="text-muted-foreground truncate">{clan.leader}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <span className="font-bold text-primary">{clan.score.toLocaleString()}</span>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <Users className="w-4 h-4 text-muted-foreground hidden sm:block" />
+                        <span className="text-muted-foreground">{clan.members}</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </div>
 
