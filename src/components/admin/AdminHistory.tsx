@@ -4,10 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ShoppingCart, Download, RefreshCw } from "lucide-react";
+import { Loader2, ShoppingCart, Download, RefreshCw, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import jsPDF from "jspdf";
+import { toast } from "sonner";
 
 interface PurchaseHistory {
   id: string;
@@ -101,6 +103,110 @@ export const AdminHistory = () => {
     }
   };
 
+  const exportSalesReport = () => {
+    const approvedPurchases = purchases.filter(p => p.payment_status === "approved");
+    
+    if (approvedPurchases.length === 0) {
+      toast.error("Nenhuma venda aprovada para exportar");
+      return;
+    }
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setFont("helvetica", "bold");
+    doc.text("RELATÓRIO DE VENDAS", pageWidth / 2, 20, { align: "center" });
+    
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Gerado em: ${format(new Date(), "dd/MM/yyyy HH:mm", { locale: ptBR })}`, pageWidth / 2, 28, { align: "center" });
+    
+    // Calculate totals
+    const totalRevenue = approvedPurchases.reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
+    const totalCash = approvedPurchases.reduce((sum, p) => sum + (p.shop_plans?.cash_amount || 0), 0);
+    
+    // Summary box
+    doc.setFillColor(240, 240, 240);
+    doc.rect(14, 35, pageWidth - 28, 25, "F");
+    
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
+    doc.text("RESUMO", 20, 45);
+    
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Total de Vendas: ${approvedPurchases.length}`, 20, 52);
+    doc.text(`Total Cash Vendido: ${totalCash.toLocaleString('pt-BR')}`, 80, 52);
+    
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(0, 128, 0);
+    doc.text(`SALDO TOTAL: R$ ${totalRevenue.toFixed(2)}`, pageWidth - 20, 52, { align: "right" });
+    doc.setTextColor(0, 0, 0);
+    
+    // Table header
+    let yPos = 70;
+    doc.setFillColor(50, 50, 50);
+    doc.rect(14, yPos - 5, pageWidth - 28, 8, "F");
+    
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(255, 255, 255);
+    doc.text("DATA", 16, yPos);
+    doc.text("USUÁRIO", 45, yPos);
+    doc.text("PACOTE", 100, yPos);
+    doc.text("CASH", 145, yPos);
+    doc.text("VALOR", 175, yPos);
+    doc.setTextColor(0, 0, 0);
+    
+    yPos += 8;
+    
+    // Table rows
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    
+    approvedPurchases.forEach((purchase, index) => {
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      
+      if (index % 2 === 0) {
+        doc.setFillColor(248, 248, 248);
+        doc.rect(14, yPos - 4, pageWidth - 28, 7, "F");
+      }
+      
+      const dateStr = format(new Date(purchase.created_at), "dd/MM/yy HH:mm", { locale: ptBR });
+      const userStr = purchase.profiles?.nick || purchase.profiles?.email?.split("@")[0] || "—";
+      const planStr = purchase.shop_plans?.name || "—";
+      const cashStr = purchase.shop_plans?.cash_amount?.toLocaleString('pt-BR') || "—";
+      const priceStr = purchase.shop_plans ? `R$ ${purchase.shop_plans.price.toFixed(2)}` : "—";
+      
+      doc.text(dateStr, 16, yPos);
+      doc.text(userStr.substring(0, 20), 45, yPos);
+      doc.text(planStr.substring(0, 18), 100, yPos);
+      doc.text(cashStr, 145, yPos);
+      doc.text(priceStr, 175, yPos);
+      
+      yPos += 7;
+    });
+    
+    // Footer
+    yPos += 10;
+    doc.setDrawColor(200, 200, 200);
+    doc.line(14, yPos, pageWidth - 14, yPos);
+    
+    yPos += 10;
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
+    doc.text(`TOTAL ARRECADADO: R$ ${totalRevenue.toFixed(2)}`, pageWidth / 2, yPos, { align: "center" });
+    
+    doc.save(`relatorio-vendas-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    toast.success("Relatório de vendas exportado com sucesso!");
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -113,10 +219,16 @@ export const AdminHistory = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Histórico</h2>
-        <Button variant="outline" onClick={fetchData}>
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Atualizar
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportSalesReport}>
+            <FileText className="h-4 w-4 mr-2" />
+            Exportar Vendas PDF
+          </Button>
+          <Button variant="outline" onClick={fetchData}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Atualizar
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="purchases" className="w-full">
