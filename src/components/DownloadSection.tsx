@@ -16,6 +16,8 @@ interface DownloadData {
 
 const DownloadSection = () => {
   const [downloadData, setDownloadData] = useState<DownloadData | null>(null);
+  const [features, setFeatures] = useState<string[]>(["Todos os mapas e modos", "Conteúdo exclusivo", "Suporte para mods", "Multiplayer e offline"]);
+  const [requirements, setRequirements] = useState<string[]>(["Windows 10 64-bit", "Intel Core i5-6600K", "8 GB RAM", "NVIDIA GTX 1060 6GB"]);
   const { theme } = useTheme();
   const { user } = useAuth();
   const isCombat = theme === "combat";
@@ -33,7 +35,26 @@ const DownloadSection = () => {
       if (data) setDownloadData(data);
     };
 
+    const fetchSettings = async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("key, value")
+        .in("key", ["download_features", "download_requirements"]);
+
+      if (data) {
+        data.forEach((item) => {
+          if (item.key === "download_features" && item.value) {
+            setFeatures(item.value.split("\n").filter(Boolean));
+          }
+          if (item.key === "download_requirements" && item.value) {
+            setRequirements(item.value.split("\n").filter(Boolean));
+          }
+        });
+      }
+    };
+
     fetchDownload();
+    fetchSettings();
   }, []);
 
   const handleDownload = async () => {
@@ -108,7 +129,7 @@ const DownloadSection = () => {
                     {isCombat ? "CONTEÚDO INCLUSO:" : "Recursos Inclusos"}
                   </h4>
                   <ul className="space-y-2">
-                    {["Todos os mapas e modos", "Conteúdo exclusivo", "Suporte para mods", "Multiplayer e offline"].map((item, i) => (
+                    {features.map((item, i) => (
                       <li key={i} className={`flex items-center gap-2 text-sm ${isCombat ? "font-mono" : ""}`}>
                         <Check className={`w-4 h-4 ${isCombat ? "text-accent" : "text-primary"}`} />
                         <span>{isCombat ? item.toUpperCase() : item}</span>
@@ -123,16 +144,13 @@ const DownloadSection = () => {
                     {isCombat ? "REQUISITOS MÍNIMOS:" : "Requisitos Mínimos"}
                   </h4>
                   <ul className={`space-y-2 text-sm ${isCombat ? "font-mono" : "text-muted-foreground"}`}>
-                    <li className={isCombat ? "flex items-center gap-2" : ""}>
-                      {isCombat && <HardDrive className="w-3 h-3 text-primary" />}
-                      {isCombat ? "SO: WINDOWS_10_X64" : "• Windows 10 64-bit"}
-                    </li>
-                    <li className={isCombat ? "flex items-center gap-2" : ""}>
-                      {isCombat && <Cpu className="w-3 h-3 text-primary" />}
-                      {isCombat ? "CPU: i5-6600K" : "• Intel Core i5-6600K"}
-                    </li>
-                    <li>{isCombat ? "RAM: 8192MB" : "• 8 GB RAM"}</li>
-                    <li>{isCombat ? "GPU: GTX_1060_6GB" : "• NVIDIA GTX 1060 6GB"}</li>
+                    {requirements.map((item, i) => (
+                      <li key={i} className={isCombat ? "flex items-center gap-2" : ""}>
+                        {isCombat && i === 0 && <HardDrive className="w-3 h-3 text-primary" />}
+                        {isCombat && i === 1 && <Cpu className="w-3 h-3 text-primary" />}
+                        {isCombat ? item.toUpperCase().replace(/ /g, "_") : `• ${item}`}
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>
