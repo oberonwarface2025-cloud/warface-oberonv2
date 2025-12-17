@@ -1,7 +1,10 @@
+import { useState, useEffect } from "react";
 import { Trophy, Users, Target, Shield } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Clan {
+  id: string;
   position: number;
   name: string;
   tag: string;
@@ -12,21 +15,41 @@ interface Clan {
 
 const ClanRankingSection = () => {
   const { theme } = useTheme();
-  const isCombat = theme === "combat";
+  const [clans, setClans] = useState<Clan[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Top 10 clãs - você pode editar esses dados
-  const clans: Clan[] = [
-    { position: 1, name: "Elite Warriors", tag: "[EW]", members: 50, wins: 1250, score: 98500 },
-    { position: 2, name: "Shadow Strike", tag: "[SS]", members: 45, wins: 1180, score: 92300 },
-    { position: 3, name: "Death Squad", tag: "[DS]", members: 48, wins: 1100, score: 88700 },
-    { position: 4, name: "Iron Legion", tag: "[IL]", members: 42, wins: 980, score: 81200 },
-    { position: 5, name: "Night Hunters", tag: "[NH]", members: 40, wins: 920, score: 76500 },
-    { position: 6, name: "Alpha Team", tag: "[AT]", members: 38, wins: 870, score: 71800 },
-    { position: 7, name: "Phoenix Rising", tag: "[PR]", members: 35, wins: 810, score: 67200 },
-    { position: 8, name: "Steel Wolves", tag: "[SW]", members: 33, wins: 760, score: 62500 },
-    { position: 9, name: "Thunder Force", tag: "[TF]", members: 30, wins: 700, score: 58100 },
-    { position: 10, name: "Venom Squad", tag: "[VS]", members: 28, wins: 650, score: 53800 },
-  ];
+  useEffect(() => {
+    const fetchClans = async () => {
+      const { data, error } = await supabase
+        .from("clans")
+        .select("*")
+        .order("position", { ascending: true })
+        .limit(10);
+
+      if (!error && data) {
+        setClans(data);
+      }
+      setLoading(false);
+    };
+
+    fetchClans();
+
+    // Realtime subscription
+    const channel = supabase
+      .channel("clans-changes")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "clans" },
+        () => {
+          fetchClans();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const getMedalColor = (position: number) => {
     switch (position) {
@@ -45,6 +68,20 @@ const ClanRankingSection = () => {
       default: return "bg-muted/30 border-border/30";
     }
   };
+
+  if (loading) {
+    return (
+      <section id="clans" className="py-16 bg-background">
+        <div className="container mx-auto px-4 text-center">
+          <div className="animate-pulse text-muted-foreground">Carregando ranking...</div>
+        </div>
+      </section>
+    );
+  }
+
+  if (clans.length === 0) {
+    return null;
+  }
 
   return (
     <section id="clans" className="py-16 bg-background relative overflow-hidden">
@@ -87,7 +124,7 @@ const ClanRankingSection = () => {
           <div className="space-y-2 mt-4">
             {clans.map((clan) => (
               <div
-                key={clan.position}
+                key={clan.id}
                 className={`grid grid-cols-12 gap-2 px-4 py-3 rounded-lg border transition-all duration-300 hover:scale-[1.02] ${getRowStyle(clan.position)}`}
               >
                 {/* Position */}
