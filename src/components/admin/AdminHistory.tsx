@@ -4,12 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ShoppingCart, Download, RefreshCw, FileText } from "lucide-react";
+import { Loader2, ShoppingCart, Download, RefreshCw, FileText, CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
+import { format, startOfMonth, endOfMonth, setMonth, setYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import jsPDF from "jspdf";
 import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface PurchaseHistory {
   id: string;
@@ -29,10 +36,17 @@ interface DownloadLog {
   downloads: { title: string; version: string } | null;
 }
 
+const MONTHS = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+];
+
 export const AdminHistory = () => {
   const [purchases, setPurchases] = useState<PurchaseHistory[]>([]);
   const [downloadLogs, setDownloadLogs] = useState<DownloadLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedMonth, setSelectedMonth] = useState<string>(String(new Date().getMonth()));
+  const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
 
   const fetchData = async () => {
     setLoading(true);
@@ -104,10 +118,17 @@ export const AdminHistory = () => {
   };
 
   const exportSalesReport = () => {
-    const approvedPurchases = purchases.filter(p => p.payment_status === "approved");
+    // Filter by selected month and year
+    const monthStart = startOfMonth(setYear(setMonth(new Date(), parseInt(selectedMonth)), parseInt(selectedYear)));
+    const monthEnd = endOfMonth(monthStart);
     
-    if (approvedPurchases.length === 0) {
-      toast.error("Nenhuma venda aprovada para exportar");
+    const filteredPurchases = purchases.filter(p => {
+      const purchaseDate = new Date(p.created_at);
+      return p.payment_status === "approved" && purchaseDate >= monthStart && purchaseDate <= monthEnd;
+    });
+    
+    if (filteredPurchases.length === 0) {
+      toast.error(`Nenhuma venda aprovada em ${MONTHS[parseInt(selectedMonth)]}/${selectedYear}`);
       return;
     }
 
@@ -119,26 +140,29 @@ export const AdminHistory = () => {
     doc.setFont("helvetica", "bold");
     doc.text("RELATÓRIO DE VENDAS", pageWidth / 2, 20, { align: "center" });
     
-    doc.setFontSize(10);
+    doc.setFontSize(12);
     doc.setFont("helvetica", "normal");
-    doc.text(`Gerado em: ${format(new Date(), "dd/MM/yyyy HH:mm", { locale: ptBR })}`, pageWidth / 2, 28, { align: "center" });
+    doc.text(`${MONTHS[parseInt(selectedMonth)]} de ${selectedYear}`, pageWidth / 2, 28, { align: "center" });
+    
+    doc.setFontSize(9);
+    doc.text(`Gerado em: ${format(new Date(), "dd/MM/yyyy HH:mm", { locale: ptBR })}`, pageWidth / 2, 34, { align: "center" });
     
     // Calculate totals
-    const totalRevenue = approvedPurchases.reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
-    const totalCash = approvedPurchases.reduce((sum, p) => sum + (p.shop_plans?.cash_amount || 0), 0);
+    const totalRevenue = filteredPurchases.reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
+    const totalCash = filteredPurchases.reduce((sum, p) => sum + (p.shop_plans?.cash_amount || 0), 0);
     
     // Summary box
     doc.setFillColor(240, 240, 240);
-    doc.rect(14, 35, pageWidth - 28, 25, "F");
+    doc.rect(14, 40, pageWidth - 28, 25, "F");
     
     doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
-    doc.text("RESUMO", 20, 45);
+    doc.text("RESUMO", 20, 50);
     
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text(`Total de Vendas: ${approvedPurchases.length}`, 20, 52);
-    doc.text(`Total Cash Vendido: ${totalCash.toLocaleString('pt-BR')}`, 80, 52);
+    doc.text(`Total de Vendas: ${filteredPurchases.length}`, 20, 57);
+    doc.text(`Total Cash Vendido: ${totalCash.toLocaleString('pt-BR')}`, 80, 57);
     
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
@@ -167,7 +191,7 @@ export const AdminHistory = () => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     
-    approvedPurchases.forEach((purchase, index) => {
+    filteredPurchases.forEach((purchase, index) => {
       if (yPos > 270) {
         doc.addPage();
         yPos = 20;
@@ -203,7 +227,7 @@ export const AdminHistory = () => {
     doc.setFont("helvetica", "bold");
     doc.text(`TOTAL ARRECADADO: R$ ${totalRevenue.toFixed(2)}`, pageWidth / 2, yPos, { align: "center" });
     
-    doc.save(`relatorio-vendas-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    doc.save(`relatorio-vendas-${MONTHS[parseInt(selectedMonth)].toLowerCase()}-${selectedYear}.pdf`);
     toast.success("Relatório de vendas exportado com sucesso!");
   };
 
@@ -217,12 +241,39 @@ export const AdminHistory = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h2 className="text-2xl font-bold">Histórico</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-[130px]">
+                <SelectValue placeholder="Mês" />
+              </SelectTrigger>
+              <SelectContent>
+                {MONTHS.map((month, index) => (
+                  <SelectItem key={index} value={String(index)}>
+                    {month}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-[90px]">
+                <SelectValue placeholder="Ano" />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((year) => (
+                  <SelectItem key={year} value={String(year)}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <Button variant="outline" onClick={exportSalesReport}>
             <FileText className="h-4 w-4 mr-2" />
-            Exportar Vendas PDF
+            Exportar PDF
           </Button>
           <Button variant="outline" onClick={fetchData}>
             <RefreshCw className="h-4 w-4 mr-2" />
