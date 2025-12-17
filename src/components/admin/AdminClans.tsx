@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, Trophy, Save } from "lucide-react";
+import { Plus, Pencil, Trash2, Trophy, Save, Crown } from "lucide-react";
 
 interface Clan {
   id: string;
   position: number;
   name: string;
   tag: string;
+  leader: string;
   members: number;
   wins: number;
   score: number;
@@ -28,6 +29,7 @@ const AdminClans = () => {
     position: 1,
     name: "",
     tag: "",
+    leader: "",
     members: 0,
     wins: 0,
     score: 0,
@@ -57,6 +59,7 @@ const AdminClans = () => {
       position: clans.length + 1,
       name: "",
       tag: "",
+      leader: "",
       members: 0,
       wins: 0,
       score: 0,
@@ -70,6 +73,7 @@ const AdminClans = () => {
       position: clan.position,
       name: clan.name,
       tag: clan.tag,
+      leader: clan.leader || "",
       members: clan.members,
       wins: clan.wins,
       score: clan.score,
@@ -92,6 +96,7 @@ const AdminClans = () => {
           position: formData.position,
           name: formData.name.trim(),
           tag: formData.tag.trim(),
+          leader: formData.leader.trim() || "Sem líder",
           members: formData.members,
           wins: formData.wins,
           score: formData.score,
@@ -110,6 +115,7 @@ const AdminClans = () => {
         position: formData.position,
         name: formData.name.trim(),
         tag: formData.tag.trim(),
+        leader: formData.leader.trim() || "Sem líder",
         members: formData.members,
         wins: formData.wins,
         score: formData.score,
@@ -168,7 +174,7 @@ const AdminClans = () => {
               <Trophy className="w-5 h-5 text-primary" />
               Ranking de Clãs
             </CardTitle>
-            <CardDescription>Gerencie o Top 10 clãs do jogo</CardDescription>
+            <CardDescription>Gerencie o ranking global dos clãs</CardDescription>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={(open) => {
             setIsDialogOpen(open);
@@ -189,7 +195,7 @@ const AdminClans = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>Posição</Label>
+                    <Label>Posição (Placar Global)</Label>
                     <Input
                       type="number"
                       min={1}
@@ -217,25 +223,19 @@ const AdminClans = () => {
                     maxLength={50}
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <Label>Membros</Label>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={formData.members}
-                      onChange={(e) => setFormData({ ...formData, members: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <Label>Vitórias</Label>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={formData.wins}
-                      onChange={(e) => setFormData({ ...formData, wins: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
+                <div>
+                  <Label className="flex items-center gap-1">
+                    <Crown className="w-4 h-4 text-yellow-500" />
+                    Líder do Clã
+                  </Label>
+                  <Input
+                    placeholder="Nick do líder"
+                    value={formData.leader}
+                    onChange={(e) => setFormData({ ...formData, leader: e.target.value })}
+                    maxLength={30}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Pontos</Label>
                     <Input
@@ -243,6 +243,15 @@ const AdminClans = () => {
                       min={0}
                       value={formData.score}
                       onChange={(e) => setFormData({ ...formData, score: parseInt(e.target.value) || 0 })}
+                    />
+                  </div>
+                  <div>
+                    <Label>Membros</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      value={formData.members}
+                      onChange={(e) => setFormData({ ...formData, members: parseInt(e.target.value) || 0 })}
                     />
                   </div>
                 </div>
@@ -259,11 +268,11 @@ const AdminClans = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-16">#</TableHead>
+              <TableHead className="w-16">Placar</TableHead>
               <TableHead>Clã</TableHead>
-              <TableHead className="text-center">Membros</TableHead>
-              <TableHead className="text-center">Vitórias</TableHead>
+              <TableHead>Líder</TableHead>
               <TableHead className="text-center">Pontos</TableHead>
+              <TableHead className="text-center">Membros</TableHead>
               <TableHead className="text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
@@ -274,16 +283,21 @@ const AdminClans = () => {
                   {clan.position <= 3 ? (
                     <Trophy className={`w-5 h-5 ${getMedalColor(clan.position)}`} />
                   ) : (
-                    clan.position
+                    `${clan.position}º`
                   )}
                 </TableCell>
                 <TableCell>
                   <span className="text-primary font-bold">{clan.tag}</span>
                   <span className="ml-2 font-semibold">{clan.name}</span>
                 </TableCell>
-                <TableCell className="text-center">{clan.members}</TableCell>
-                <TableCell className="text-center text-green-400">{clan.wins.toLocaleString()}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1">
+                    <Crown className="w-4 h-4 text-yellow-500" />
+                    <span className="text-muted-foreground">{clan.leader}</span>
+                  </div>
+                </TableCell>
                 <TableCell className="text-center font-bold">{clan.score.toLocaleString()}</TableCell>
+                <TableCell className="text-center">{clan.members}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Button size="sm" variant="outline" onClick={() => handleEdit(clan)}>
