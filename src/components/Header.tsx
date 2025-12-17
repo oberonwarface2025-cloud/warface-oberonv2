@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText, Crown } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText, Crown, Smartphone } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -69,6 +69,7 @@ const Header = () => {
     { id: "community", label: "Comunidade", isSection: true },
     { to: "/bans", label: "Banidos", icon: Ban },
     { to: "/eula", label: "EULA", icon: FileText },
+    { to: "/install", label: "App Mobile", icon: Smartphone },
   ];
 
   return (
