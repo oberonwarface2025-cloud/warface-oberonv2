@@ -5,7 +5,8 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 const HeroSection = () => {
-  const [wallpaper, setWallpaper] = useState<string | null>(null);
+  const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     players: "1.450+",
     weapons: "4.500+",
@@ -29,6 +30,7 @@ const HeroSection = () => {
           if (item.key === "stat_years") setStats(s => ({ ...s, maps: item.value }));
         });
       }
+      setLoading(false);
     };
     fetchSettings();
   }, []);
@@ -52,8 +54,8 @@ const HeroSection = () => {
     >
       {/* Background */}
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${wallpaper || heroImage})` }}
+        className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-300 ${loading ? 'opacity-0' : 'opacity-100'}`}
+        style={{ backgroundImage: `url(${wallpaper})` }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/40" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/50" />
