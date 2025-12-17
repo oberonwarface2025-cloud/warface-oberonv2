@@ -76,18 +76,26 @@ const Header = () => {
       <nav className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <Link to="/" className="flex items-center gap-2">
-              <Target className="w-7 h-7 text-primary" />
-              <span className="text-2xl font-black tracking-tight text-white">WARFACE</span>
-              <span className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded">OBERON</span>
+              <Target className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
+              <span className="text-xl sm:text-2xl font-black tracking-tight text-white">WARFACE</span>
+              <span className="bg-primary text-primary-foreground text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">OBERON</span>
             </Link>
             
-            {/* Server Status */}
+            {/* Server Status - Desktop */}
             <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-full border border-border/50">
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
               <span className="text-xs text-muted-foreground">Servidor</span>
               <span className={`text-xs font-medium ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
+                {serverStatus === "online" ? "Online" : "Offline"}
+              </span>
+            </div>
+            
+            {/* Server Status - Mobile */}
+            <div className="flex md:hidden items-center gap-1.5 bg-muted/50 px-2 py-1 rounded-full border border-border/50">
+              <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+              <span className={`text-[10px] font-medium ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
                 {serverStatus === "online" ? "Online" : "Offline"}
               </span>
             </div>
