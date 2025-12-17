@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Key, Plus, Trash2, Package } from "lucide-react";
+import { Key, Plus, Trash2, Package, Wand2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -58,6 +58,12 @@ const AdminPins = () => {
   const [newPins, setNewPins] = useState("");
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
+  
+  // Generator state
+  const [generatorPlan, setGeneratorPlan] = useState<string>("");
+  const [generatorQuantity, setGeneratorQuantity] = useState<string>("10");
+  const [generating, setGenerating] = useState(false);
+  
   const { toast } = useToast();
 
   useEffect(() => {
@@ -90,6 +96,105 @@ const AdminPins = () => {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Generate a random 9-character alphanumeric PIN
+  const generateRandomPin = (): string => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let pin = "";
+    for (let i = 0; i < 9; i++) {
+      pin += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return pin;
+  };
+
+  // Generate unique PINs that don't exist in the database
+  const generateUniquePins = async (quantity: number): Promise<string[]> => {
+    const existingPinCodes = new Set(pins.map(p => p.pin_code));
+    const newPinCodes: string[] = [];
+    let attempts = 0;
+    const maxAttempts = quantity * 10; // Prevent infinite loops
+
+    while (newPinCodes.length < quantity && attempts < maxAttempts) {
+      const pin = generateRandomPin();
+      if (!existingPinCodes.has(pin) && !newPinCodes.includes(pin)) {
+        newPinCodes.push(pin);
+      }
+      attempts++;
+    }
+
+    return newPinCodes;
+  };
+
+  const handleGeneratePins = async () => {
+    if (!generatorPlan) {
+      toast({
+        title: "Erro",
+        description: "Selecione um pacote para gerar os PINs.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const quantity = parseInt(generatorQuantity) || 0;
+    if (quantity < 1 || quantity > 100) {
+      toast({
+        title: "Erro",
+        description: "A quantidade deve ser entre 1 e 100.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setGenerating(true);
+    try {
+      const generatedPins = await generateUniquePins(quantity);
+
+      if (generatedPins.length < quantity) {
+        toast({
+          title: "Aviso",
+          description: `Só foi possível gerar ${generatedPins.length} PINs únicos.`,
+          variant: "destructive",
+        });
+      }
+
+      if (generatedPins.length === 0) {
+        toast({
+          title: "Erro",
+          description: "Não foi possível gerar PINs únicos.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const pinsToInsert = generatedPins.map((pin_code) => ({
+        shop_plan_id: generatorPlan,
+        pin_code,
+        is_used: false,
+      }));
+
+      const { data, error } = await supabase
+        .from("cash_pins")
+        .insert(pinsToInsert)
+        .select();
+
+      if (error) throw error;
+
+      setPins([...(data || []), ...pins]);
+
+      toast({
+        title: "Sucesso!",
+        description: `${generatedPins.length} PIN(s) gerado(s) automaticamente.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível gerar os PINs.",
+        variant: "destructive",
+      });
+    } finally {
+      setGenerating(false);
     }
   };
 
@@ -189,15 +294,71 @@ const AdminPins = () => {
 
   return (
     <div className="space-y-6">
-      {/* Add PINs Card */}
+      {/* PIN Generator Card */}
+      <Card className="border-primary/50 bg-primary/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-primary">
+            <Wand2 className="w-5 h-5" />
+            Gerador de PINs
+          </CardTitle>
+          <CardDescription>
+            Gere PINs automaticamente com 9 caracteres alfanuméricos únicos
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label>Selecionar Pacote</Label>
+              <Select value={generatorPlan} onValueChange={setGeneratorPlan}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Escolha um pacote" />
+                </SelectTrigger>
+                <SelectContent>
+                  {shopPlans.map((plan) => (
+                    <SelectItem key={plan.id} value={plan.id}>
+                      {plan.name} ({plan.cash_amount} Cash)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Quantidade (1-100)</Label>
+              <Input
+                type="number"
+                min="1"
+                max="100"
+                value={generatorQuantity}
+                onChange={(e) => setGeneratorQuantity(e.target.value)}
+                placeholder="10"
+              />
+            </div>
+            <div className="flex items-end">
+              <Button 
+                onClick={handleGeneratePins} 
+                disabled={generating}
+                className="w-full"
+              >
+                <Wand2 className="w-4 h-4 mr-2" />
+                {generating ? "Gerando..." : "Gerar PINs"}
+              </Button>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Os PINs gerados são únicos e não se repetem com os existentes no sistema.
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Add PINs Manually Card */}
       <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plus className="w-5 h-5" />
-            Adicionar PINs
+            Adicionar PINs Manualmente
           </CardTitle>
           <CardDescription>
-            Adicione novos PINs de cash para os pacotes da loja
+            Cole PINs existentes para adicionar ao sistema
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -230,7 +391,7 @@ const AdminPins = () => {
             />
           </div>
 
-          <Button onClick={addPins} disabled={adding}>
+          <Button onClick={addPins} disabled={adding} variant="secondary">
             {adding ? "Adicionando..." : "Adicionar PINs"}
           </Button>
         </CardContent>
