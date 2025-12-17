@@ -53,6 +53,44 @@ export type Database = {
         }
         Relationships: []
       }
+      cash_pins: {
+        Row: {
+          created_at: string
+          id: string
+          is_used: boolean
+          pin_code: string
+          purchased_at: string | null
+          purchased_by: string | null
+          shop_plan_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_used?: boolean
+          pin_code: string
+          purchased_at?: string | null
+          purchased_by?: string | null
+          shop_plan_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_used?: boolean
+          pin_code?: string
+          purchased_at?: string | null
+          purchased_by?: string | null
+          shop_plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_pins_shop_plan_id_fkey"
+            columns: ["shop_plan_id"]
+            isOneToOne: false
+            referencedRelation: "shop_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_links: {
         Row: {
           created_at: string
@@ -202,6 +240,60 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      purchases: {
+        Row: {
+          cash_pin_id: string | null
+          created_at: string
+          id: string
+          payment_id: string | null
+          payment_status: string
+          qr_code: string | null
+          qr_code_base64: string | null
+          shop_plan_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cash_pin_id?: string | null
+          created_at?: string
+          id?: string
+          payment_id?: string | null
+          payment_status?: string
+          qr_code?: string | null
+          qr_code_base64?: string | null
+          shop_plan_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cash_pin_id?: string | null
+          created_at?: string
+          id?: string
+          payment_id?: string | null
+          payment_status?: string
+          qr_code?: string | null
+          qr_code_base64?: string | null
+          shop_plan_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchases_cash_pin_id_fkey"
+            columns: ["cash_pin_id"]
+            isOneToOne: false
+            referencedRelation: "cash_pins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_shop_plan_id_fkey"
+            columns: ["shop_plan_id"]
+            isOneToOne: false
+            referencedRelation: "shop_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shop_plans: {
         Row: {

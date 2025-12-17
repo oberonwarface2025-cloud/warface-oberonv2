@@ -1,0 +1,366 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { Key, Plus, Trash2, Package } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+interface ShopPlan {
+  id: string;
+  name: string;
+  cash_amount: number;
+}
+
+interface CashPin {
+  id: string;
+  shop_plan_id: string;
+  pin_code: string;
+  is_used: boolean;
+  purchased_by: string | null;
+  purchased_at: string | null;
+  created_at: string;
+}
+
+const AdminPins = () => {
+  const [shopPlans, setShopPlans] = useState<ShopPlan[]>([]);
+  const [pins, setPins] = useState<CashPin[]>([]);
+  const [selectedPlan, setSelectedPlan] = useState<string>("");
+  const [newPins, setNewPins] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const { data: plans, error: plansError } = await supabase
+        .from("shop_plans")
+        .select("id, name, cash_amount")
+        .order("order_index");
+
+      if (plansError) throw plansError;
+      setShopPlans(plans || []);
+
+      const { data: pinsData, error: pinsError } = await supabase
+        .from("cash_pins")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (pinsError) throw pinsError;
+      setPins(pinsData || []);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível carregar os dados.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addPins = async () => {
+    if (!selectedPlan || !newPins.trim()) {
+      toast({
+        title: "Erro",
+        description: "Selecione um pacote e insira os PINs.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setAdding(true);
+    try {
+      const pinCodes = newPins
+        .split("\n")
+        .map((p) => p.trim())
+        .filter((p) => p.length > 0);
+
+      if (pinCodes.length === 0) {
+        toast({
+          title: "Erro",
+          description: "Nenhum PIN válido encontrado.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const pinsToInsert = pinCodes.map((pin_code) => ({
+        shop_plan_id: selectedPlan,
+        pin_code,
+        is_used: false,
+      }));
+
+      const { data, error } = await supabase
+        .from("cash_pins")
+        .insert(pinsToInsert)
+        .select();
+
+      if (error) throw error;
+
+      setPins([...(data || []), ...pins]);
+      setNewPins("");
+
+      toast({
+        title: "Sucesso!",
+        description: `${pinCodes.length} PIN(s) adicionado(s).`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível adicionar os PINs.",
+        variant: "destructive",
+      });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const deletePin = async (pinId: string) => {
+    try {
+      const { error } = await supabase
+        .from("cash_pins")
+        .delete()
+        .eq("id", pinId);
+
+      if (error) throw error;
+
+      setPins(pins.filter((p) => p.id !== pinId));
+
+      toast({
+        title: "PIN excluído",
+        description: "O PIN foi removido com sucesso.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível excluir o PIN.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getPlanName = (planId: string) => {
+    const plan = shopPlans.find((p) => p.id === planId);
+    return plan ? plan.name : "Desconhecido";
+  };
+
+  const getAvailableCount = (planId: string) => {
+    return pins.filter((p) => p.shop_plan_id === planId && !p.is_used).length;
+  };
+
+  if (loading) {
+    return <div className="animate-pulse text-center py-8">Carregando...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Add PINs Card */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Plus className="w-5 h-5" />
+            Adicionar PINs
+          </CardTitle>
+          <CardDescription>
+            Adicione novos PINs de cash para os pacotes da loja
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Selecionar Pacote</Label>
+              <Select value={selectedPlan} onValueChange={setSelectedPlan}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Escolha um pacote" />
+                </SelectTrigger>
+                <SelectContent>
+                  {shopPlans.map((plan) => (
+                    <SelectItem key={plan.id} value={plan.id}>
+                      {plan.name} ({plan.cash_amount} Cash) - {getAvailableCount(plan.id)} disponíveis
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>PINs (um por linha)</Label>
+            <Textarea
+              placeholder="Cole os PINs aqui, um por linha..."
+              value={newPins}
+              onChange={(e) => setNewPins(e.target.value)}
+              rows={6}
+              className="font-mono"
+            />
+          </div>
+
+          <Button onClick={addPins} disabled={adding}>
+            {adding ? "Adicionando..." : "Adicionar PINs"}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* PINs Overview by Package */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Package className="w-5 h-5" />
+            Resumo por Pacote
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {shopPlans.map((plan) => {
+              const total = pins.filter((p) => p.shop_plan_id === plan.id).length;
+              const available = getAvailableCount(plan.id);
+              const used = total - available;
+              
+              return (
+                <Card key={plan.id} className="bg-muted/50">
+                  <CardContent className="pt-4">
+                    <h4 className="font-semibold">{plan.name}</h4>
+                    <p className="text-sm text-muted-foreground">{plan.cash_amount} Cash</p>
+                    <div className="mt-2 space-y-1 text-sm">
+                      <div className="flex justify-between">
+                        <span>Total:</span>
+                        <span>{total}</span>
+                      </div>
+                      <div className="flex justify-between text-green-500">
+                        <span>Disponíveis:</span>
+                        <span>{available}</span>
+                      </div>
+                      <div className="flex justify-between text-orange-500">
+                        <span>Usados:</span>
+                        <span>{used}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* PINs List */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Key className="w-5 h-5" />
+            Lista de PINs ({pins.length})
+          </CardTitle>
+          <CardDescription>
+            Todos os PINs cadastrados no sistema
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border border-border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Pacote</TableHead>
+                  <TableHead>PIN</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Data de Criação</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pins.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      Nenhum PIN cadastrado
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  pins.slice(0, 50).map((pin) => (
+                    <TableRow key={pin.id}>
+                      <TableCell>{getPlanName(pin.shop_plan_id)}</TableCell>
+                      <TableCell className="font-mono">{pin.pin_code}</TableCell>
+                      <TableCell>
+                        <Badge variant={pin.is_used ? "secondary" : "default"}>
+                          {pin.is_used ? "Usado" : "Disponível"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {new Date(pin.created_at).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {!pin.is_used && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="ghost" className="text-destructive">
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir PIN?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Esta ação não pode ser desfeita. O PIN será removido permanentemente.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deletePin(pin.id)}>
+                                  Excluir
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+            {pins.length > 50 && (
+              <div className="p-4 text-center text-sm text-muted-foreground">
+                Mostrando os primeiros 50 de {pins.length} PINs
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default AdminPins;
