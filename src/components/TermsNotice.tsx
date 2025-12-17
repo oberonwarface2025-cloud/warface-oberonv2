@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Dialog,
@@ -11,26 +11,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Shield } from "lucide-react";
 
-const TERMS_ACCEPTED_KEY = "warface_terms_accepted";
-
 export const TermsNotice = () => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const accepted = localStorage.getItem(TERMS_ACCEPTED_KEY);
-    if (!accepted) {
-      setOpen(true);
-    }
-  }, []);
-
   const handleAccept = () => {
-    localStorage.setItem(TERMS_ACCEPTED_KEY, "true");
     setOpen(false);
   };
 
   const handleViewTerms = () => {
-    localStorage.setItem(TERMS_ACCEPTED_KEY, "true");
     setOpen(false);
     navigate("/eula");
   };
