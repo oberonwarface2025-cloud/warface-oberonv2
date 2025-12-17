@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import ImageUpload from "./ImageUpload";
 
 interface StaffMember {
   id: string;
@@ -226,11 +227,11 @@ const AdminStaff = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>URL do Avatar</Label>
-                <Input
+                <Label>Avatar</Label>
+                <ImageUpload
                   value={formData.avatar_url}
-                  onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
-                  placeholder="https://..."
+                  onChange={(url) => setFormData({ ...formData, avatar_url: url })}
+                  folder="staff"
                 />
               </div>
 
