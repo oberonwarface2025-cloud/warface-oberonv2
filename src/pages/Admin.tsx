@@ -100,7 +100,7 @@ const Admin = () => {
             </TabsTrigger>
             <TabsTrigger value="community" className="gap-2">
               <Users className="w-4 h-4 hidden sm:inline" />
-              Squad
+              Comunidade
             </TabsTrigger>
           </TabsList>
 
