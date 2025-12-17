@@ -91,6 +91,42 @@ export type Database = {
           },
         ]
       }
+      clans: {
+        Row: {
+          created_at: string
+          id: string
+          members: number
+          name: string
+          position: number
+          score: number
+          tag: string
+          updated_at: string
+          wins: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          members?: number
+          name: string
+          position: number
+          score?: number
+          tag: string
+          updated_at?: string
+          wins?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          members?: number
+          name?: string
+          position?: number
+          score?: number
+          tag?: string
+          updated_at?: string
+          wins?: number
+        }
+        Relationships: []
+      }
       community_links: {
         Row: {
           created_at: string

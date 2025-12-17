@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History } from "lucide-react";
+import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy } from "lucide-react";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
@@ -16,6 +16,7 @@ import AdminSettings from "@/components/admin/AdminSettings";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminPins from "@/components/admin/AdminPins";
 import { AdminHistory } from "@/components/admin/AdminHistory";
+import AdminClans from "@/components/admin/AdminClans";
 
 const Admin = () => {
   const { isAdmin, loading } = useAuth();
@@ -58,7 +59,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="settings" className="w-full">
-          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12 mb-8">
+          <TabsList className="grid w-full grid-cols-7 lg:grid-cols-13 mb-8">
             <TabsTrigger value="settings" className="gap-2">
               <Settings className="w-4 h-4 hidden sm:inline" />
               Config
@@ -78,6 +79,10 @@ const Admin = () => {
             <TabsTrigger value="bans" className="gap-2">
               <Ban className="w-4 h-4 hidden sm:inline" />
               Bans
+            </TabsTrigger>
+            <TabsTrigger value="clans" className="gap-2">
+              <Trophy className="w-4 h-4 hidden sm:inline" />
+              Clãs
             </TabsTrigger>
             <TabsTrigger value="shop" className="gap-2">
               <ShoppingCart className="w-4 h-4 hidden sm:inline" />
@@ -127,6 +132,10 @@ const Admin = () => {
 
           <TabsContent value="bans">
             <AdminBans />
+          </TabsContent>
+
+          <TabsContent value="clans">
+            <AdminClans />
           </TabsContent>
 
           <TabsContent value="shop">
