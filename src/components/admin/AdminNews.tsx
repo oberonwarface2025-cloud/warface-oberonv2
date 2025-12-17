@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash2 } from "lucide-react";
+import ImageUpload from "./ImageUpload";
 
 interface News {
   id: string;
@@ -125,10 +126,11 @@ const AdminNews = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label>URL da Imagem (opcional)</Label>
-              <Input
+              <Label>Imagem</Label>
+              <ImageUpload
                 value={formData.image_url}
-                onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                onChange={(url) => setFormData({ ...formData, image_url: url })}
+                folder="news"
               />
             </div>
             <div className="space-y-2">
