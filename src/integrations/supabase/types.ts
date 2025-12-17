@@ -124,6 +124,41 @@ export type Database = {
         }
         Relationships: []
       }
+      download_logs: {
+        Row: {
+          download_id: string
+          downloaded_at: string
+          id: string
+          user_email: string | null
+          user_id: string | null
+          user_nick: string | null
+        }
+        Insert: {
+          download_id: string
+          downloaded_at?: string
+          id?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_nick?: string | null
+        }
+        Update: {
+          download_id?: string
+          downloaded_at?: string
+          id?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_nick?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "download_logs_download_id_fkey"
+            columns: ["download_id"]
+            isOneToOne: false
+            referencedRelation: "downloads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       downloads: {
         Row: {
           created_at: string

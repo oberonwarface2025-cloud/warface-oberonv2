@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/hooks/useAuth";
 
 interface DownloadData {
   id: string;
@@ -16,6 +17,7 @@ interface DownloadData {
 const DownloadSection = () => {
   const [downloadData, setDownloadData] = useState<DownloadData | null>(null);
   const { theme } = useTheme();
+  const { user } = useAuth();
   const isCombat = theme === "combat";
 
   useEffect(() => {
@@ -33,6 +35,25 @@ const DownloadSection = () => {
 
     fetchDownload();
   }, []);
+
+  const handleDownload = async () => {
+    if (!downloadData) return;
+
+    // Log the download
+    const { data: profile } = user 
+      ? await supabase.from("profiles").select("email, nick").eq("id", user.id).maybeSingle()
+      : { data: null };
+
+    await supabase.from("download_logs").insert({
+      download_id: downloadData.id,
+      user_id: user?.id || null,
+      user_email: profile?.email || null,
+      user_nick: profile?.nick || null,
+    });
+
+    // Open download URL
+    window.open(downloadData.download_url, "_blank");
+  };
 
   return (
     <section id="download" className={`py-20 relative ${isCombat ? "scanlines" : ""}`}>
@@ -119,7 +140,7 @@ const DownloadSection = () => {
               <Button
                 size="lg"
                 className={`w-full shadow-glow hover:scale-105 transition-transform ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
-                onClick={() => downloadData?.download_url && window.open(downloadData.download_url, "_blank")}
+                onClick={handleDownload}
                 disabled={!downloadData}
               >
                 <Download className="w-5 h-5 mr-2" />
