@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3, Upload, Loader2, Server } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
 interface SiteSettings {
@@ -15,6 +15,7 @@ interface SiteSettings {
   stat_battles: string;
   stat_years: string;
   server_status: string;
+  mercadopago_access_token: string;
 }
 
 const AdminSettings = () => {
@@ -25,10 +26,12 @@ const AdminSettings = () => {
     stat_battles: "1M+",
     stat_years: "10+",
     server_status: "online",
+    mercadopago_access_token: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showToken, setShowToken] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -51,6 +54,7 @@ const AdminSettings = () => {
         stat_battles: "1M+",
         stat_years: "10+",
         server_status: "online",
+        mercadopago_access_token: "",
       };
 
       data?.forEach((item) => {
@@ -322,6 +326,49 @@ const AdminSettings = () => {
                 placeholder="10+"
               />
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-yellow-500/50 bg-yellow-500/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="w-5 h-5" />
+            Mercado Pago - Credenciais
+          </CardTitle>
+          <CardDescription>
+            Token de acesso para pagamentos PIX. Altere aqui para mudar a conta do QR Code.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="mp_token">Access Token</Label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Input
+                  id="mp_token"
+                  type={showToken ? "text" : "password"}
+                  value={settings.mercadopago_access_token}
+                  onChange={(e) =>
+                    setSettings({ ...settings, mercadopago_access_token: e.target.value })
+                  }
+                  placeholder="APP_USR-xxxx..."
+                  className="pr-10"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                  onClick={() => setShowToken(!showToken)}
+                >
+                  {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Obtenha o Access Token em: Mercado Pago → Seu negócio → Configurações → Credenciais
+            </p>
           </div>
         </CardContent>
       </Card>
