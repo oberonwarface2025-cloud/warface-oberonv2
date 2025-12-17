@@ -84,8 +84,8 @@ const AdminClans = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name.trim() || !formData.tag.trim()) {
-      toast.error("Nome e tag são obrigatórios");
+    if (!formData.name.trim()) {
+      toast.error("Nome é obrigatório");
       return;
     }
 
@@ -95,7 +95,7 @@ const AdminClans = () => {
         .update({
           position: formData.position,
           name: formData.name.trim(),
-          tag: formData.tag.trim(),
+          tag: formData.tag.trim() || null,
           leader: formData.leader.trim() || "Sem líder",
           members: formData.members,
           wins: formData.wins,
@@ -114,7 +114,7 @@ const AdminClans = () => {
       const { error } = await supabase.from("clans").insert({
         position: formData.position,
         name: formData.name.trim(),
-        tag: formData.tag.trim(),
+        tag: formData.tag.trim() || null,
         leader: formData.leader.trim() || "Sem líder",
         members: formData.members,
         wins: formData.wins,
