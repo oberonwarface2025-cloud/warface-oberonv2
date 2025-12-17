@@ -353,8 +353,10 @@ const AdminSettings = () => {
           {!settings.mercadopago_access_token && (
             <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-sm">
               <p className="text-yellow-200">
-                <strong>Atenção:</strong> O token atual está configurado como variável de ambiente do sistema. 
-                Para gerenciar pelo painel, cole o token abaixo e clique em "Salvar Token".
+                <strong>Atenção:</strong> O token que está funcionando na loja está configurado como <strong>credencial do sistema</strong>.
+                Por segurança, esse valor <strong>não pode ser exibido</strong> no painel.
+                <br />
+                Para passar a gerenciar por aqui, cole o token abaixo e clique em <strong>“Salvar Token”</strong>.
               </p>
             </div>
           )}
