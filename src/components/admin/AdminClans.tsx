@@ -287,8 +287,8 @@ const AdminClans = () => {
                   )}
                 </TableCell>
                 <TableCell>
-                  <span className="text-primary font-bold">{clan.tag}</span>
-                  <span className="ml-2 font-semibold">{clan.name}</span>
+                  {clan.tag && <span className="text-primary font-bold">{clan.tag} </span>}
+                  <span className="font-semibold">{clan.name}</span>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">

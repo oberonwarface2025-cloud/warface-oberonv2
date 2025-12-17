@@ -100,7 +100,7 @@ export type Database = {
           name: string
           position: number
           score: number
-          tag: string
+          tag: string | null
           updated_at: string
           wins: number
         }
@@ -112,7 +112,7 @@ export type Database = {
           name: string
           position: number
           score?: number
-          tag: string
+          tag?: string | null
           updated_at?: string
           wins?: number
         }
@@ -124,7 +124,7 @@ export type Database = {
           name?: string
           position?: number
           score?: number
-          tag?: string
+          tag?: string | null
           updated_at?: string
           wins?: number
         }
