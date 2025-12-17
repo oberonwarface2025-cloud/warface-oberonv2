@@ -107,8 +107,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'global' });
+      
+      if (error) {
+        // Even if server-side logout fails, clear local state
+        console.log('Server logout error, clearing local session:', error.message);
+      }
+    } catch (e) {
+      console.log('Logout exception, clearing local session');
+    }
+    
+    // Always clear local state regardless of server response
+    setUser(null);
+    setSession(null);
     setIsAdmin(false);
+    
     toast({
       title: "Logout realizado",
       description: "Até logo!",
