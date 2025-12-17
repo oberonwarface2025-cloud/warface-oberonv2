@@ -5,8 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface SiteSettings {
   hero_wallpaper: string;
@@ -32,8 +33,29 @@ const AdminSettings = () => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showToken, setShowToken] = useState(false);
+  const [credentialsUnlocked, setCredentialsUnlocked] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
+  const [passwordError, setPasswordError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const CREDENTIALS_PASSWORD = "oberonpatricknavyk";
+
+  const handleUnlockCredentials = () => {
+    if (passwordInput === CREDENTIALS_PASSWORD) {
+      setCredentialsUnlocked(true);
+      setShowPasswordModal(false);
+      setPasswordInput("");
+      setPasswordError(false);
+      toast({
+        title: "Acesso Liberado",
+        description: "Você pode visualizar e editar as credenciais.",
+      });
+    } else {
+      setPasswordError(true);
+    }
+  };
 
   useEffect(() => {
     fetchSettings();
@@ -335,98 +357,164 @@ const AdminSettings = () => {
           <CardTitle className="flex items-center gap-2">
             <CreditCard className="w-5 h-5" />
             Mercado Pago - Credenciais
-            {settings.mercadopago_access_token ? (
-              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-500 font-normal">
-                Configurado no Painel
+            {credentialsUnlocked ? (
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-500 font-normal flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" />
+                Acesso Liberado
               </span>
             ) : (
-              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-yellow-500/20 text-yellow-500 font-normal">
-                Usando variável de ambiente
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-500 font-normal flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                Bloqueado
               </span>
             )}
           </CardTitle>
           <CardDescription>
-            Token de acesso para pagamentos PIX. Configure aqui para gerenciar pelo painel.
+            Token de acesso para pagamentos PIX. Requer senha para acessar.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {!settings.mercadopago_access_token && (
-            <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-sm">
-              <p className="text-yellow-200">
-                <strong>Atenção:</strong> O token que está funcionando na loja está configurado como <strong>credencial do sistema</strong>.
-                Por segurança, esse valor <strong>não pode ser exibido</strong> no painel.
-                <br />
-                Para passar a gerenciar por aqui, cole o token abaixo e clique em <strong>“Salvar Token”</strong>.
-              </p>
-            </div>
-          )}
-          <div className="space-y-2">
-            <Label htmlFor="mp_token">
-              {settings.mercadopago_access_token ? "Access Token Atual" : "Novo Access Token"}
-            </Label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Input
-                  id="mp_token"
-                  type={showToken ? "text" : "password"}
-                  value={settings.mercadopago_access_token}
-                  onChange={(e) =>
-                    setSettings({ ...settings, mercadopago_access_token: e.target.value })
-                  }
-                  placeholder="APP_USR-xxxx..."
-                  className="pr-10 font-mono text-sm"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                  onClick={() => setShowToken(!showToken)}
+          {!credentialsUnlocked ? (
+            <div className="text-center py-8 space-y-4">
+              <Lock className="w-16 h-16 mx-auto text-yellow-500/50" />
+              <div>
+                <h3 className="text-lg font-semibold mb-2">Área Protegida</h3>
+                <p className="text-muted-foreground text-sm mb-4">
+                  Por segurança, as credenciais de pagamento estão protegidas por senha.
+                </p>
+                <Button 
+                  variant="outline" 
+                  className="border-yellow-500/50 hover:bg-yellow-500/10"
+                  onClick={() => setShowPasswordModal(true)}
                 >
-                  {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <Lock className="w-4 h-4 mr-2" />
+                  Desbloquear Credenciais
                 </Button>
               </div>
-              <Button 
-                variant="outline" 
-                className="border-yellow-500/50 hover:bg-yellow-500/10"
-                onClick={async () => {
-                  if (!settings.mercadopago_access_token) {
-                    toast({
-                      title: "Erro",
-                      description: "Digite um Access Token válido.",
-                      variant: "destructive",
-                    });
-                    return;
-                  }
-                  setSaving(true);
-                  try {
-                    await saveSetting("mercadopago_access_token", settings.mercadopago_access_token);
-                    toast({
-                      title: "Sucesso!",
-                      description: "Token do Mercado Pago salvo. Os pagamentos agora usarão este token.",
-                    });
-                  } catch (error) {
-                    toast({
-                      title: "Erro",
-                      description: "Não foi possível salvar o token.",
-                      variant: "destructive",
-                    });
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-                disabled={saving}
-              >
-                <Save className="w-4 h-4 mr-2" />
-                Salvar Token
-              </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Obtenha o Access Token em: Mercado Pago → Seu negócio → Configurações → Credenciais
-            </p>
-          </div>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="mp_token">Access Token</Label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Input
+                      id="mp_token"
+                      type={showToken ? "text" : "password"}
+                      value={settings.mercadopago_access_token}
+                      onChange={(e) =>
+                        setSettings({ ...settings, mercadopago_access_token: e.target.value })
+                      }
+                      placeholder="APP_USR-xxxx..."
+                      className="pr-10 font-mono text-sm"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      onClick={() => setShowToken(!showToken)}
+                    >
+                      {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="border-yellow-500/50 hover:bg-yellow-500/10"
+                    onClick={async () => {
+                      if (!settings.mercadopago_access_token) {
+                        toast({
+                          title: "Erro",
+                          description: "Digite um Access Token válido.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      setSaving(true);
+                      try {
+                        await saveSetting("mercadopago_access_token", settings.mercadopago_access_token);
+                        toast({
+                          title: "Sucesso!",
+                          description: "Token do Mercado Pago salvo. Os pagamentos agora usarão este token.",
+                        });
+                      } catch (error) {
+                        toast({
+                          title: "Erro",
+                          description: "Não foi possível salvar o token.",
+                          variant: "destructive",
+                        });
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                    disabled={saving}
+                  >
+                    <Save className="w-4 h-4 mr-2" />
+                    Salvar Token
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Obtenha o Access Token em: Mercado Pago → Seu negócio → Configurações → Credenciais
+                </p>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
+
+      {/* Password Modal */}
+      <Dialog open={showPasswordModal} onOpenChange={(open) => {
+        setShowPasswordModal(open);
+        if (!open) {
+          setPasswordInput("");
+          setPasswordError(false);
+        }
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lock className="w-5 h-5 text-yellow-500" />
+              Acesso às Credenciais
+            </DialogTitle>
+            <DialogDescription>
+              Digite a senha para acessar as configurações de pagamento.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="credentials_password">Senha</Label>
+              <Input
+                id="credentials_password"
+                type="password"
+                value={passwordInput}
+                onChange={(e) => {
+                  setPasswordInput(e.target.value);
+                  setPasswordError(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    handleUnlockCredentials();
+                  }
+                }}
+                placeholder="Digite a senha..."
+                className={passwordError ? "border-red-500" : ""}
+              />
+              {passwordError && (
+                <p className="text-sm text-red-500">Senha incorreta. Tente novamente.</p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowPasswordModal(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleUnlockCredentials}>
+                <ShieldCheck className="w-4 h-4 mr-2" />
+                Desbloquear
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex justify-end">
         <Button onClick={saveAllSettings} disabled={saving} className="gap-2">
