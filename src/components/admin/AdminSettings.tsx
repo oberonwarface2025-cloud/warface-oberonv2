@@ -335,6 +335,15 @@ const AdminSettings = () => {
           <CardTitle className="flex items-center gap-2">
             <CreditCard className="w-5 h-5" />
             Mercado Pago - Credenciais
+            {settings.mercadopago_access_token ? (
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-500 font-normal">
+                Configurado
+              </span>
+            ) : (
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-500 font-normal">
+                Não configurado
+              </span>
+            )}
           </CardTitle>
           <CardDescription>
             Token de acesso para pagamentos PIX. Altere aqui para mudar a conta do QR Code.
@@ -342,7 +351,7 @@ const AdminSettings = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="mp_token">Access Token</Label>
+            <Label htmlFor="mp_token">Access Token Atual</Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Input
@@ -352,8 +361,8 @@ const AdminSettings = () => {
                   onChange={(e) =>
                     setSettings({ ...settings, mercadopago_access_token: e.target.value })
                   }
-                  placeholder="APP_USR-xxxx..."
-                  className="pr-10"
+                  placeholder={settings.mercadopago_access_token ? "••••••••••••••••" : "APP_USR-xxxx..."}
+                  className="pr-10 font-mono text-sm"
                 />
                 <Button
                   type="button"
@@ -365,6 +374,40 @@ const AdminSettings = () => {
                   {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </Button>
               </div>
+              <Button 
+                variant="outline" 
+                className="border-yellow-500/50 hover:bg-yellow-500/10"
+                onClick={async () => {
+                  if (!settings.mercadopago_access_token) {
+                    toast({
+                      title: "Erro",
+                      description: "Digite um Access Token válido.",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+                  setSaving(true);
+                  try {
+                    await saveSetting("mercadopago_access_token", settings.mercadopago_access_token);
+                    toast({
+                      title: "Sucesso!",
+                      description: "Token do Mercado Pago atualizado.",
+                    });
+                  } catch (error) {
+                    toast({
+                      title: "Erro",
+                      description: "Não foi possível salvar o token.",
+                      variant: "destructive",
+                    });
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                disabled={saving}
+              >
+                <Save className="w-4 h-4 mr-2" />
+                Salvar Token
+              </Button>
             </div>
             <p className="text-xs text-muted-foreground">
               Obtenha o Access Token em: Mercado Pago → Seu negócio → Configurações → Credenciais
