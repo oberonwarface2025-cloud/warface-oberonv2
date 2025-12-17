@@ -5,7 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, X } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
@@ -25,16 +25,6 @@ interface ShopPlan {
   description: string | null;
   is_active: boolean;
   order_index: number;
-}
-
-interface Purchase {
-  id: string;
-  shop_plan_id: string;
-  payment_status: string;
-  qr_code: string | null;
-  qr_code_base64: string | null;
-  cash_pin_id: string | null;
-  created_at: string;
 }
 
 const Shop = () => {
@@ -63,7 +53,6 @@ const Shop = () => {
     fetchAvailablePins();
   }, []);
 
-  // Poll for payment status when dialog is open
   useEffect(() => {
     if (!currentPurchase) return;
 
@@ -123,9 +112,20 @@ const Shop = () => {
   };
 
   const getPlanIcon = (index: number) => {
-    const icons = [Coins, Zap, Crown, Star, Sparkles];
+    const icons = [Coins, Gem, Crown, Trophy, Flame];
     const Icon = icons[index % icons.length];
-    return <Icon className={`w-8 h-8 ${isCombat ? "text-primary" : "text-primary"}`} />;
+    return Icon;
+  };
+
+  const getPlanColor = (index: number) => {
+    const colors = [
+      "from-yellow-500 to-orange-500",
+      "from-cyan-500 to-blue-500", 
+      "from-purple-500 to-pink-500",
+      "from-emerald-500 to-teal-500",
+      "from-red-500 to-orange-500"
+    ];
+    return colors[index % colors.length];
   };
 
   const handlePurchase = async (plan: ShopPlan) => {
@@ -207,168 +207,231 @@ const Shop = () => {
     <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
       <Header />
       
-      <main className="container mx-auto px-4 pt-24 pb-12">
-        <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <Button
-              variant="ghost"
-              onClick={() => navigate("/")}
-              className={`mb-4 gap-2 ${isCombat ? "font-mono" : ""}`}
-            >
-              <ArrowLeft className="w-4 h-4" />
-              {isCombat ? "// VOLTAR" : "Voltar"}
-            </Button>
+      <main className="pt-24 pb-12">
+        {/* Hero Section */}
+        <div className="relative overflow-hidden mb-12">
+          <div className="absolute inset-0 bg-gradient-to-b from-primary/20 via-primary/5 to-transparent" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
+          
+          <div className="container mx-auto px-4 py-12 relative">
+            <div className="flex items-center justify-between flex-wrap gap-6">
+              <div>
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate("/")}
+                  className="mb-6 gap-2 hover:bg-primary/10"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Voltar
+                </Button>
 
-            <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
-              <ShoppingCart className={`w-8 h-8 text-primary ${isCombat ? "animate-pulse" : ""}`} />
-              <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"}`}>
-                {isCombat ? "LOJA DE CASH" : "Loja de Cash"}
-              </h1>
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="relative">
+                    <div className="absolute inset-0 bg-primary/50 blur-xl rounded-full" />
+                    <div className="relative p-4 bg-gradient-to-br from-primary to-primary/50 rounded-2xl">
+                      <ShoppingCart className="w-10 h-10 text-primary-foreground" />
+                    </div>
+                  </div>
+                  <div>
+                    <h1 className="text-4xl md:text-5xl font-black tracking-tight">
+                      <span className="text-foreground">LOJA DE</span>{" "}
+                      <span className="text-primary">CASH</span>
+                    </h1>
+                    <p className="text-muted-foreground mt-1">
+                      Potencialize sua experiência com itens premium
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {user && (
+                <Button
+                  variant="outline"
+                  onClick={() => navigate("/my-purchases")}
+                  className="gap-2 border-primary/50 hover:bg-primary/10 hover:border-primary"
+                >
+                  <Package className="w-4 h-4" />
+                  Minhas Compras
+                </Button>
+              )}
             </div>
-            <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-              {isCombat ? "// Adquira créditos para equipamentos premium" : "Adquira cash para comprar itens exclusivos no jogo"}
-            </p>
           </div>
-
-          {user && (
-            <Button
-              variant="outline"
-              onClick={() => navigate("/my-purchases")}
-              className={`gap-2 ${isCombat ? "corner-cut font-mono" : ""}`}
-            >
-              <Package className="w-4 h-4" />
-              Minhas Compras
-            </Button>
-          )}
         </div>
 
-        {/* Plans Grid */}
-        {loading ? (
-          <div className="text-center py-12">
-            <div className={`animate-pulse ${isCombat ? "font-mono text-primary" : ""}`}>
-              {isCombat ? "CARREGANDO INVENTÁRIO..." : "Carregando..."}
-            </div>
-          </div>
-        ) : plans.length === 0 ? (
-          <div className={`text-center py-12 ${isCombat ? "border border-primary/30 corner-cut" : "border border-border rounded-lg"}`}>
-            <Coins className={`w-12 h-12 mx-auto mb-4 ${isCombat ? "text-primary" : "text-muted-foreground"}`} />
-            <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-              {isCombat ? "// NENHUM PLANO DISPONÍVEL" : "Nenhum plano disponível no momento"}
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {plans.map((plan, index) => {
-              const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
-              const available = availablePins[plan.id] || 0;
-              const isOutOfStock = available === 0;
-              
-              return (
-                <div
-                  key={plan.id}
-                  className={`relative p-6 transition-all duration-300 ${
-                    isCombat
-                      ? `bg-card/50 border ${isBestValue ? "border-primary shadow-glow" : "border-primary/30"} corner-cut hover:border-primary hover:shadow-glow`
-                      : `bg-card border ${isBestValue ? "border-primary ring-2 ring-primary/20" : "border-border"} rounded-xl hover:shadow-xl`
-                  } ${isOutOfStock ? "opacity-60" : ""}`}
-                  style={{ animationDelay: `${index * 100}ms` }}
-                >
-                  {isBestValue && !isOutOfStock && (
-                    <Badge 
-                      className={`absolute -top-3 left-1/2 -translate-x-1/2 ${isCombat ? "font-mono" : ""}`}
-                      variant="default"
-                    >
-                      Melhor Valor
-                    </Badge>
-                  )}
-
-                  {isOutOfStock && (
-                    <Badge 
-                      className={`absolute -top-3 left-1/2 -translate-x-1/2 ${isCombat ? "font-mono" : ""}`}
-                      variant="destructive"
-                    >
-                      Esgotado
-                    </Badge>
-                  )}
-
-                  <div className="text-center mb-6">
-                    <div className={`inline-flex p-4 rounded-full mb-4 ${isCombat ? "bg-primary/20" : "bg-primary/10"}`}>
-                      {getPlanIcon(index)}
-                    </div>
-                    <h3 className={`text-2xl font-bold mb-2 ${isCombat ? "font-mono text-primary" : ""}`}>
-                      {plan.name}
-                    </h3>
-                    {plan.description && (
-                      <p className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                        {plan.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className={`text-center mb-6 p-4 rounded-lg ${isCombat ? "bg-background/50 border border-primary/20" : "bg-muted/50"}`}>
-                    <div className={`flex items-center justify-center gap-2 mb-2`}>
-                      <Coins className={`w-6 h-6 ${isCombat ? "text-primary" : "text-yellow-500"}`} />
-                      <span className={`text-3xl font-bold ${isCombat ? "font-mono text-primary" : ""}`}>
-                        {plan.cash_amount.toLocaleString()}
-                      </span>
-                    </div>
-                    <span className={`text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                      Cash
-                    </span>
-                  </div>
-
-                  <div className="text-center mb-6">
-                    <span className={`text-4xl font-bold ${isCombat ? "font-mono" : ""}`}>
-                      R$ {Number(plan.price).toFixed(2)}
-                    </span>
-                  </div>
-
-                  <Button
-                    className={`w-full gap-2 ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
-                    size="lg"
-                    onClick={() => handlePurchase(plan)}
-                    disabled={purchasing === plan.id || isOutOfStock}
-                  >
-                    {purchasing === plan.id ? (
-                      "Processando..."
-                    ) : isOutOfStock ? (
-                      "Esgotado"
-                    ) : (
-                      <>
-                        <QrCode className="w-4 h-4" />
-                        Pagar com PIX
-                      </>
-                    )}
-                  </Button>
-
-                  <p className={`text-xs text-center mt-2 text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                    {available} disponível{available !== 1 ? "is" : ""}
-                  </p>
+        <div className="container mx-auto px-4">
+          {/* Plans Grid */}
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="relative">
+                <div className="absolute inset-0 bg-primary/30 blur-xl rounded-full animate-pulse" />
+                <div className="relative flex flex-col items-center gap-4">
+                  <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span className="text-muted-foreground">Carregando ofertas...</span>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            </div>
+          ) : plans.length === 0 ? (
+            <div className="text-center py-20">
+              <div className="inline-flex p-6 bg-card rounded-2xl border border-border mb-6">
+                <Coins className="w-16 h-16 text-muted-foreground" />
+              </div>
+              <h3 className="text-xl font-bold mb-2">Nenhum plano disponível</h3>
+              <p className="text-muted-foreground">
+                Volte em breve para conferir novas ofertas
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {plans.map((plan, index) => {
+                const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
+                const available = availablePins[plan.id] || 0;
+                const isOutOfStock = available === 0;
+                const Icon = getPlanIcon(index);
+                const gradientColor = getPlanColor(index);
+                
+                return (
+                  <div
+                    key={plan.id}
+                    className={`group relative transition-all duration-500 ${
+                      isOutOfStock ? "opacity-50 grayscale" : "hover:-translate-y-2"
+                    }`}
+                    style={{ animationDelay: `${index * 100}ms` }}
+                  >
+                    {/* Glow Effect */}
+                    {!isOutOfStock && (
+                      <div className={`absolute inset-0 bg-gradient-to-r ${gradientColor} opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 rounded-2xl`} />
+                    )}
+                    
+                    {/* Card */}
+                    <div className={`relative h-full bg-card border rounded-2xl overflow-hidden transition-all duration-300 ${
+                      isBestValue 
+                        ? "border-primary shadow-[0_0_30px_rgba(var(--primary),0.3)]" 
+                        : "border-border group-hover:border-primary/50"
+                    }`}>
+                      
+                      {/* Best Value Badge */}
+                      {isBestValue && !isOutOfStock && (
+                        <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
+                          <div className="flex items-center justify-center gap-1">
+                            <Star className="w-3 h-3 fill-current" />
+                            Melhor Valor
+                            <Star className="w-3 h-3 fill-current" />
+                          </div>
+                        </div>
+                      )}
 
-        {/* Info Section */}
-        <div className={`mt-12 p-6 ${isCombat ? "border border-primary/30 corner-cut bg-card/30" : "border border-border rounded-lg bg-card"}`}>
-          <h3 className={`text-xl font-bold mb-4 ${isCombat ? "font-mono text-primary" : ""}`}>
-            {isCombat ? "// INFORMAÇÕES" : "Informações Importantes"}
-          </h3>
-          <ul className={`space-y-2 text-muted-foreground ${isCombat ? "font-mono text-sm" : ""}`}>
-            <li className="flex items-start gap-2">
-              <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              O PIN do Cash é exibido imediatamente após a confirmação do pagamento PIX
-            </li>
-            <li className="flex items-start gap-2">
-              <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              Você pode ver seus PINs comprados na página "Minhas Compras"
-            </li>
-            <li className="flex items-start gap-2">
-              <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              Em caso de problemas, entre em contato com o suporte
-            </li>
-          </ul>
+                      {/* Out of Stock Badge */}
+                      {isOutOfStock && (
+                        <div className="absolute top-0 left-0 right-0 bg-destructive text-destructive-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
+                          Esgotado
+                        </div>
+                      )}
+
+                      <div className={`p-6 ${isBestValue || isOutOfStock ? "pt-10" : ""}`}>
+                        {/* Icon */}
+                        <div className="flex justify-center mb-6">
+                          <div className={`relative p-5 rounded-2xl bg-gradient-to-br ${gradientColor}`}>
+                            <Icon className="w-10 h-10 text-white" />
+                            {!isOutOfStock && (
+                              <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradientColor} blur-lg opacity-50 -z-10`} />
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Name & Description */}
+                        <div className="text-center mb-6">
+                          <h3 className="text-xl font-bold mb-2">{plan.name}</h3>
+                          {plan.description && (
+                            <p className="text-sm text-muted-foreground line-clamp-2">
+                              {plan.description}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Cash Amount */}
+                        <div className="relative mb-6">
+                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent" />
+                          <div className="relative py-4 text-center">
+                            <div className="flex items-center justify-center gap-2 mb-1">
+                              <Coins className="w-6 h-6 text-yellow-500" />
+                              <span className="text-4xl font-black bg-gradient-to-r from-yellow-500 to-orange-500 bg-clip-text text-transparent">
+                                {plan.cash_amount.toLocaleString()}
+                              </span>
+                            </div>
+                            <span className="text-xs text-muted-foreground uppercase tracking-wider">
+                              Cash Points
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Price */}
+                        <div className="text-center mb-6">
+                          <div className="text-sm text-muted-foreground mb-1">Por apenas</div>
+                          <div className="text-3xl font-black">
+                            <span className="text-muted-foreground text-lg">R$</span>{" "}
+                            <span className="text-foreground">{Number(plan.price).toFixed(2)}</span>
+                          </div>
+                        </div>
+
+                        {/* Button */}
+                        <Button
+                          className={`w-full gap-2 h-12 text-base font-bold transition-all duration-300 ${
+                            isBestValue && !isOutOfStock
+                              ? "bg-primary hover:bg-primary/90 shadow-lg shadow-primary/30"
+                              : ""
+                          }`}
+                          variant={isBestValue && !isOutOfStock ? "default" : "outline"}
+                          onClick={() => handlePurchase(plan)}
+                          disabled={purchasing === plan.id || isOutOfStock}
+                        >
+                          {purchasing === plan.id ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                              Processando...
+                            </>
+                          ) : isOutOfStock ? (
+                            "Indisponível"
+                          ) : (
+                            <>
+                              <QrCode className="w-5 h-5" />
+                              Comprar com PIX
+                            </>
+                          )}
+                        </Button>
+
+                        {/* Stock */}
+                        <div className="flex items-center justify-center gap-2 mt-4">
+                          <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
+                          <span className="text-xs text-muted-foreground">
+                            {available > 0 ? `${available} em estoque` : "Sem estoque"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Features Section */}
+          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { icon: Shield, title: "Pagamento Seguro", desc: "Transações via PIX com confirmação instantânea" },
+              { icon: Zap, title: "Entrega Imediata", desc: "PIN disponível assim que o pagamento for confirmado" },
+              { icon: Sparkles, title: "Suporte 24/7", desc: "Equipe pronta para ajudar em qualquer problema" },
+            ].map((feature, i) => (
+              <div key={i} className="flex items-start gap-4 p-6 bg-card/50 rounded-xl border border-border">
+                <div className="p-3 bg-primary/10 rounded-lg">
+                  <feature.icon className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <h4 className="font-bold mb-1">{feature.title}</h4>
+                  <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </main>
 
@@ -376,41 +439,43 @@ const Shop = () => {
       <Dialog open={pixDialog} onOpenChange={setPixDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className={isCombat ? "font-mono" : ""}>
-              Pagamento PIX - {currentPurchase?.planName}
+            <DialogTitle className="flex items-center gap-2">
+              <QrCode className="w-5 h-5 text-primary" />
+              Pagamento PIX
             </DialogTitle>
             <DialogDescription>
-              Escaneie o QR Code ou copie o código PIX
+              {currentPurchase?.planName} - Escaneie ou copie o código
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex flex-col items-center gap-4 py-4">
+          <div className="flex flex-col items-center gap-6 py-4">
             {currentPurchase?.qrCodeBase64 && (
-              <div className="p-4 bg-white rounded-lg">
+              <div className="relative p-2 bg-white rounded-2xl shadow-lg">
                 <img 
                   src={`data:image/png;base64,${currentPurchase.qrCodeBase64}`}
                   alt="QR Code PIX"
-                  className="w-48 h-48"
+                  className="w-56 h-56 rounded-lg"
                 />
               </div>
             )}
 
-            <div className="w-full">
-              <p className="text-sm text-muted-foreground mb-2 text-center">
+            <div className="w-full space-y-3">
+              <p className="text-sm text-muted-foreground text-center">
                 Ou copie o código PIX:
               </p>
               <div className="flex gap-2">
-                <code className="flex-1 p-2 text-xs bg-muted rounded overflow-hidden text-ellipsis">
+                <code className="flex-1 p-3 text-xs bg-muted rounded-lg overflow-hidden text-ellipsis border">
                   {currentPurchase?.qrCode?.substring(0, 50)}...
                 </code>
-                <Button size="sm" variant="outline" onClick={copyToClipboard}>
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <Button size="icon" variant="outline" onClick={copyToClipboard} className="shrink-0">
+                  {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
                 </Button>
               </div>
             </div>
 
-            <div className="text-center text-sm text-muted-foreground animate-pulse">
-              Aguardando pagamento...
+            <div className="flex items-center gap-2 text-primary animate-pulse">
+              <div className="w-2 h-2 bg-primary rounded-full animate-ping" />
+              <span className="text-sm font-medium">Aguardando pagamento...</span>
             </div>
           </div>
         </DialogContent>
@@ -420,29 +485,30 @@ const Shop = () => {
       <Dialog open={pinDialog} onOpenChange={setPinDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className={`text-green-500 ${isCombat ? "font-mono" : ""}`}>
-              🎉 Pagamento Confirmado!
+            <DialogTitle className="flex items-center gap-2 text-green-500">
+              <Sparkles className="w-5 h-5" />
+              Pagamento Confirmado!
             </DialogTitle>
             <DialogDescription>
-              Seu PIN de Cash está pronto. Copie e use no jogo.
+              Seu PIN de Cash está pronto para uso
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex flex-col items-center gap-4 py-4">
-            <div className={`w-full p-6 text-center rounded-lg ${isCombat ? "bg-primary/20 border border-primary" : "bg-green-500/10 border border-green-500"}`}>
-              <p className="text-sm text-muted-foreground mb-2">Seu PIN:</p>
-              <code className={`text-2xl font-bold ${isCombat ? "font-mono text-primary" : "text-green-500"}`}>
+          <div className="flex flex-col items-center gap-6 py-4">
+            <div className="w-full p-6 text-center rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50">
+              <p className="text-sm text-muted-foreground mb-3">Seu PIN:</p>
+              <code className="text-3xl font-black text-green-500 tracking-wider">
                 {purchasedPin}
               </code>
             </div>
 
-            <Button onClick={copyPin} className="w-full gap-2">
+            <Button onClick={copyPin} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
               <Copy className="w-4 h-4" />
               Copiar PIN
             </Button>
 
             <p className="text-xs text-muted-foreground text-center">
-              Você também pode ver este PIN em "Minhas Compras"
+              Este PIN também está salvo em "Minhas Compras"
             </p>
           </div>
         </DialogContent>
