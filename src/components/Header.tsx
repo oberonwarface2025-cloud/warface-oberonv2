@@ -67,8 +67,8 @@ const Header = () => {
     { id: "news", label: "Notícias", isSection: true },
     { id: "updates", label: "Atualizações", isSection: true },
     { id: "community", label: "Comunidade", isSection: true },
+    { id: "clans", label: "Ranking Clãs", isSection: true },
     { to: "/bans", label: "Banidos", icon: Ban },
-    { to: "/eula", label: "EULA", icon: FileText },
     { to: "/install", label: "App Mobile", icon: Smartphone },
   ];
 
