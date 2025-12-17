@@ -337,21 +337,31 @@ const AdminSettings = () => {
             Mercado Pago - Credenciais
             {settings.mercadopago_access_token ? (
               <span className="ml-2 px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-500 font-normal">
-                Configurado
+                Configurado no Painel
               </span>
             ) : (
-              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-500 font-normal">
-                Não configurado
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-yellow-500/20 text-yellow-500 font-normal">
+                Usando variável de ambiente
               </span>
             )}
           </CardTitle>
           <CardDescription>
-            Token de acesso para pagamentos PIX. Altere aqui para mudar a conta do QR Code.
+            Token de acesso para pagamentos PIX. Configure aqui para gerenciar pelo painel.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {!settings.mercadopago_access_token && (
+            <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-sm">
+              <p className="text-yellow-200">
+                <strong>Atenção:</strong> O token atual está configurado como variável de ambiente do sistema. 
+                Para gerenciar pelo painel, cole o token abaixo e clique em "Salvar Token".
+              </p>
+            </div>
+          )}
           <div className="space-y-2">
-            <Label htmlFor="mp_token">Access Token Atual</Label>
+            <Label htmlFor="mp_token">
+              {settings.mercadopago_access_token ? "Access Token Atual" : "Novo Access Token"}
+            </Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Input
@@ -361,7 +371,7 @@ const AdminSettings = () => {
                   onChange={(e) =>
                     setSettings({ ...settings, mercadopago_access_token: e.target.value })
                   }
-                  placeholder={settings.mercadopago_access_token ? "••••••••••••••••" : "APP_USR-xxxx..."}
+                  placeholder="APP_USR-xxxx..."
                   className="pr-10 font-mono text-sm"
                 />
                 <Button
@@ -391,7 +401,7 @@ const AdminSettings = () => {
                     await saveSetting("mercadopago_access_token", settings.mercadopago_access_token);
                     toast({
                       title: "Sucesso!",
-                      description: "Token do Mercado Pago atualizado.",
+                      description: "Token do Mercado Pago salvo. Os pagamentos agora usarão este token.",
                     });
                   } catch (error) {
                     toast({
