@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Search, Shield, User, Trash2, Crown } from "lucide-react";
+import { Users, Search, Shield, User, Trash2, Crown, Ban } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -25,6 +25,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { MoreHorizontal } from "lucide-react";
 
 interface UserProfile {
   id: string;
@@ -38,6 +45,7 @@ const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -107,6 +115,64 @@ const AdminUsers = () => {
         description: "Não foi possível alterar o papel do usuário.",
         variant: "destructive",
       });
+    }
+  };
+
+  const deleteUser = async (userId: string, userEmail: string) => {
+    setActionLoading(userId);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      const response = await supabase.functions.invoke('delete-user', {
+        body: { userId },
+      });
+
+      if (response.error) throw response.error;
+
+      setUsers(users.filter((user) => user.id !== userId));
+
+      toast({
+        title: "Conta excluída!",
+        description: `A conta de ${userEmail} foi removida permanentemente.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível excluir a conta.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const banUser = async (userId: string, userNick: string | null, userEmail: string) => {
+    setActionLoading(userId);
+    try {
+      const displayName = userNick || userEmail;
+      
+      const { error } = await supabase.from("bans").insert({
+        nick: displayName,
+        reason: "BANIMENTO PERMANENTE DO SITE",
+        status: "active",
+        is_permanent: true,
+        expires_at: null,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Usuário banido!",
+        description: `${displayName} foi banido permanentemente do site.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível banir o usuário.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -203,6 +269,7 @@ const AdminUsers = () => {
                       <TableCell>{formatDate(user.created_at)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
+                          {/* Toggle Admin Button */}
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button
@@ -237,6 +304,84 @@ const AdminUsers = () => {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
+
+                          {/* More Actions Dropdown */}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={actionLoading === user.id}
+                              >
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="bg-popover">
+                              {/* Ban User */}
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <DropdownMenuItem
+                                    onSelect={(e) => e.preventDefault()}
+                                    className="text-orange-500 cursor-pointer"
+                                  >
+                                    <Ban className="w-4 h-4 mr-2" />
+                                    Banir Permanentemente
+                                  </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Banir usuário permanentemente?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Você está prestes a banir <strong>{user.nick || user.email}</strong> permanentemente do site. 
+                                      Isso adicionará o usuário à lista de banidos.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-orange-600 hover:bg-orange-700"
+                                      onClick={() => banUser(user.id, user.nick, user.email)}
+                                    >
+                                      Banir
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+
+                              {/* Delete Account */}
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <DropdownMenuItem
+                                    onSelect={(e) => e.preventDefault()}
+                                    className="text-destructive cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Excluir Conta
+                                  </DropdownMenuItem>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Excluir conta permanentemente?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      <span className="text-destructive font-semibold">ATENÇÃO: Esta ação é irreversível!</span>
+                                      <br /><br />
+                                      Você está prestes a excluir permanentemente a conta de <strong>{user.nick || user.email}</strong>. 
+                                      Todos os dados do usuário serão removidos.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-destructive hover:bg-destructive/90"
+                                      onClick={() => deleteUser(user.id, user.email)}
+                                    >
+                                      Excluir Permanentemente
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </TableCell>
                     </TableRow>
