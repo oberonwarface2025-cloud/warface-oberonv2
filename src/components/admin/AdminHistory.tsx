@@ -43,12 +43,28 @@ export const AdminHistory = () => {
         created_at,
         payment_status,
         user_id,
-        profiles!purchases_user_id_fkey(email, nick),
         shop_plans(name, cash_amount, price),
         cash_pins(pin_code)
       `)
       .order("created_at", { ascending: false })
       .limit(100);
+
+    // Fetch profiles separately to get user info
+    let purchasesWithProfiles: PurchaseHistory[] = [];
+    if (purchasesData && purchasesData.length > 0) {
+      const userIds = [...new Set(purchasesData.map(p => p.user_id))];
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("id, email, nick")
+        .in("id", userIds);
+
+      const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+      
+      purchasesWithProfiles = purchasesData.map(purchase => ({
+        ...purchase,
+        profiles: profilesMap.get(purchase.user_id) || null
+      })) as unknown as PurchaseHistory[];
+    }
 
     // Fetch download logs
     const { data: logsData } = await supabase
@@ -63,7 +79,7 @@ export const AdminHistory = () => {
       .order("downloaded_at", { ascending: false })
       .limit(100);
 
-    if (purchasesData) setPurchases(purchasesData as unknown as PurchaseHistory[]);
+    setPurchases(purchasesWithProfiles);
     if (logsData) setDownloadLogs(logsData as unknown as DownloadLog[]);
     setLoading(false);
   };
