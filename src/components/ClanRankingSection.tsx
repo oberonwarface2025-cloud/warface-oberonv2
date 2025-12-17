@@ -149,8 +149,8 @@ const ClanRankingSection = () => {
                   <div className="flex items-center gap-2">
                     <Shield className="w-5 h-5 text-primary hidden sm:block" />
                     <div>
-                      <span className="text-primary font-bold">{clan.tag}</span>
-                      <span className="text-white font-semibold ml-1 text-sm">{clan.name}</span>
+                      {clan.tag && <span className="text-primary font-bold">{clan.tag} </span>}
+                      <span className="text-white font-semibold text-sm">{clan.name}</span>
                     </div>
                   </div>
                 </div>
