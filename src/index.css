@@ -3,45 +3,8 @@
 @tailwind utilities;
 
 @layer base {
-  /* Theme Oberon (Current - Red/Dark) */
+  /* Theme Combat (Tactical Red/Black FPS) - Default */
   :root,
-  [data-theme="oberon"] {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 348 83% 47%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 20%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 348 83% 47%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 20%;
-    --input: 0 0% 15%;
-    --ring: 348 83% 47%;
-    --radius: 0.5rem;
-    --gradient-hero: linear-gradient(135deg, hsl(348 83% 47% / 0.9), hsl(0 0% 4% / 0.95));
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 8% / 0.8), hsl(0 0% 4% / 0.9));
-    --shadow-glow: 0 0 40px hsl(348 83% 47% / 0.3);
-    --shadow-intense: 0 10px 50px -10px hsl(348 83% 47% / 0.5);
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-
-  /* Theme Combat (Tactical Red/Black FPS) */
   [data-theme="combat"] {
     --background: 0 0% 3%;
     --foreground: 0 0% 95%;
@@ -76,6 +39,43 @@
     --sidebar-accent-foreground: 0 0% 95%;
     --sidebar-border: 0 50% 20%;
     --sidebar-ring: 0 85% 55%;
+  }
+
+  /* Theme Oberon (Classic - Red/Dark) */
+  [data-theme="oberon"] {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 348 83% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 348 83% 47%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 20%;
+    --input: 0 0% 15%;
+    --ring: 348 83% 47%;
+    --radius: 0.5rem;
+    --gradient-hero: linear-gradient(135deg, hsl(348 83% 47% / 0.9), hsl(0 0% 4% / 0.95));
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 8% / 0.8), hsl(0 0% 4% / 0.9));
+    --shadow-glow: 0 0 40px hsl(348 83% 47% / 0.3);
+    --shadow-intense: 0 10px 50px -10px hsl(348 83% 47% / 0.5);
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
