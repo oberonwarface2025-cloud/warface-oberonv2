@@ -10,6 +10,7 @@ import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import Bans from "./pages/Bans";
 import Shop from "./pages/Shop";
+import MyPurchases from "./pages/MyPurchases";
 import Eula from "./pages/Eula";
 import NotFound from "./pages/NotFound";
 
@@ -29,6 +30,7 @@ const App = () => (
               <Route path="/admin" element={<Admin />} />
               <Route path="/bans" element={<Bans />} />
               <Route path="/shop" element={<Shop />} />
+              <Route path="/my-purchases" element={<MyPurchases />} />
               <Route path="/eula" element={<Eula />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

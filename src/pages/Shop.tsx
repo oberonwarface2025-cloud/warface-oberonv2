@@ -2,12 +2,20 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, X } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface ShopPlan {
   id: string;
@@ -19,16 +27,64 @@ interface ShopPlan {
   order_index: number;
 }
 
+interface Purchase {
+  id: string;
+  shop_plan_id: string;
+  payment_status: string;
+  qr_code: string | null;
+  qr_code_base64: string | null;
+  cash_pin_id: string | null;
+  created_at: string;
+}
+
 const Shop = () => {
   const [plans, setPlans] = useState<ShopPlan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [purchasing, setPurchasing] = useState<string | null>(null);
+  const [pixDialog, setPixDialog] = useState(false);
+  const [currentPurchase, setCurrentPurchase] = useState<{
+    qrCode: string;
+    qrCodeBase64: string;
+    purchaseId: string;
+    planName: string;
+  } | null>(null);
+  const [pinDialog, setPinDialog] = useState(false);
+  const [purchasedPin, setPurchasedPin] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [availablePins, setAvailablePins] = useState<Record<string, number>>({});
+  
   const { theme } = useTheme();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
 
   useEffect(() => {
     fetchPlans();
+    fetchAvailablePins();
   }, []);
+
+  // Poll for payment status when dialog is open
+  useEffect(() => {
+    if (!currentPurchase) return;
+
+    const interval = setInterval(async () => {
+      const { data: purchase } = await supabase
+        .from("purchases")
+        .select("*, cash_pins(pin_code)")
+        .eq("id", currentPurchase.purchaseId)
+        .single();
+
+      if (purchase?.payment_status === "approved" && purchase.cash_pin_id) {
+        setPixDialog(false);
+        setPurchasedPin((purchase as any).cash_pins?.pin_code || "PIN não encontrado");
+        setPinDialog(true);
+        setCurrentPurchase(null);
+        fetchAvailablePins();
+      }
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [currentPurchase]);
 
   const fetchPlans = async () => {
     try {
@@ -47,16 +103,93 @@ const Shop = () => {
     }
   };
 
+  const fetchAvailablePins = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("cash_pins")
+        .select("shop_plan_id")
+        .eq("is_used", false);
+
+      if (error) throw error;
+
+      const counts: Record<string, number> = {};
+      data?.forEach((pin) => {
+        counts[pin.shop_plan_id] = (counts[pin.shop_plan_id] || 0) + 1;
+      });
+      setAvailablePins(counts);
+    } catch (error) {
+      console.error("Error fetching available pins:", error);
+    }
+  };
+
   const getPlanIcon = (index: number) => {
     const icons = [Coins, Zap, Crown, Star, Sparkles];
     const Icon = icons[index % icons.length];
     return <Icon className={`w-8 h-8 ${isCombat ? "text-primary" : "text-primary"}`} />;
   };
 
-  const handlePurchase = (plan: ShopPlan) => {
-    toast.info("Sistema de pagamento em desenvolvimento", {
-      description: `Plano selecionado: ${plan.name}`,
-    });
+  const handlePurchase = async (plan: ShopPlan) => {
+    if (!user) {
+      toast.error("Faça login para comprar");
+      navigate("/auth");
+      return;
+    }
+
+    if (!availablePins[plan.id] || availablePins[plan.id] === 0) {
+      toast.error("Pacote esgotado no momento");
+      return;
+    }
+
+    setPurchasing(plan.id);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("create-pix-payment", {
+        body: { shopPlanId: plan.id },
+      });
+
+      if (error) throw error;
+
+      if (data.qrCode && data.qrCodeBase64) {
+        setCurrentPurchase({
+          qrCode: data.qrCode,
+          qrCodeBase64: data.qrCodeBase64,
+          purchaseId: data.purchaseId,
+          planName: plan.name,
+        });
+        setPixDialog(true);
+      } else {
+        toast.error("Erro ao gerar QR code");
+      }
+    } catch (error: any) {
+      console.error("Error creating payment:", error);
+      toast.error(error.message || "Erro ao criar pagamento");
+    } finally {
+      setPurchasing(null);
+    }
+  };
+
+  const copyToClipboard = async () => {
+    if (!currentPurchase?.qrCode) return;
+    
+    try {
+      await navigator.clipboard.writeText(currentPurchase.qrCode);
+      setCopied(true);
+      toast.success("Código PIX copiado!");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      toast.error("Erro ao copiar");
+    }
+  };
+
+  const copyPin = async () => {
+    if (!purchasedPin) return;
+    
+    try {
+      await navigator.clipboard.writeText(purchasedPin);
+      toast.success("PIN copiado!");
+    } catch (error) {
+      toast.error("Erro ao copiar");
+    }
   };
 
   const getBestValue = () => {
@@ -75,25 +208,38 @@ const Shop = () => {
       <Header />
       
       <main className="container mx-auto px-4 pt-24 pb-12">
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/")}
-            className={`mb-4 gap-2 ${isCombat ? "font-mono" : ""}`}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {isCombat ? "// VOLTAR" : "Voltar"}
-          </Button>
+        <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/")}
+              className={`mb-4 gap-2 ${isCombat ? "font-mono" : ""}`}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              {isCombat ? "// VOLTAR" : "Voltar"}
+            </Button>
 
-          <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
-            <ShoppingCart className={`w-8 h-8 text-primary ${isCombat ? "animate-pulse" : ""}`} />
-            <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"}`}>
-              {isCombat ? "LOJA DE CASH" : "Loja de Cash"}
-            </h1>
+            <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
+              <ShoppingCart className={`w-8 h-8 text-primary ${isCombat ? "animate-pulse" : ""}`} />
+              <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"}`}>
+                {isCombat ? "LOJA DE CASH" : "Loja de Cash"}
+              </h1>
+            </div>
+            <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+              {isCombat ? "// Adquira créditos para equipamentos premium" : "Adquira cash para comprar itens exclusivos no jogo"}
+            </p>
           </div>
-          <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-            {isCombat ? "// Adquira créditos para equipamentos premium" : "Adquira cash para comprar itens exclusivos no jogo"}
-          </p>
+
+          {user && (
+            <Button
+              variant="outline"
+              onClick={() => navigate("/my-purchases")}
+              className={`gap-2 ${isCombat ? "corner-cut font-mono" : ""}`}
+            >
+              <Package className="w-4 h-4" />
+              Minhas Compras
+            </Button>
+          )}
         </div>
 
         {/* Plans Grid */}
@@ -114,6 +260,8 @@ const Shop = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {plans.map((plan, index) => {
               const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
+              const available = availablePins[plan.id] || 0;
+              const isOutOfStock = available === 0;
               
               return (
                 <div
@@ -122,15 +270,24 @@ const Shop = () => {
                     isCombat
                       ? `bg-card/50 border ${isBestValue ? "border-primary shadow-glow" : "border-primary/30"} corner-cut hover:border-primary hover:shadow-glow`
                       : `bg-card border ${isBestValue ? "border-primary ring-2 ring-primary/20" : "border-border"} rounded-xl hover:shadow-xl`
-                  }`}
+                  } ${isOutOfStock ? "opacity-60" : ""}`}
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  {isBestValue && (
+                  {isBestValue && !isOutOfStock && (
                     <Badge 
                       className={`absolute -top-3 left-1/2 -translate-x-1/2 ${isCombat ? "font-mono" : ""}`}
                       variant="default"
                     >
                       Melhor Valor
+                    </Badge>
+                  )}
+
+                  {isOutOfStock && (
+                    <Badge 
+                      className={`absolute -top-3 left-1/2 -translate-x-1/2 ${isCombat ? "font-mono" : ""}`}
+                      variant="destructive"
+                    >
+                      Esgotado
                     </Badge>
                   )}
 
@@ -170,10 +327,23 @@ const Shop = () => {
                     className={`w-full gap-2 ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
                     size="lg"
                     onClick={() => handlePurchase(plan)}
+                    disabled={purchasing === plan.id || isOutOfStock}
                   >
-                    <ShoppingCart className="w-4 h-4" />
-                    Comprar Agora
+                    {purchasing === plan.id ? (
+                      "Processando..."
+                    ) : isOutOfStock ? (
+                      "Esgotado"
+                    ) : (
+                      <>
+                        <QrCode className="w-4 h-4" />
+                        Pagar com PIX
+                      </>
+                    )}
                   </Button>
+
+                  <p className={`text-xs text-center mt-2 text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+                    {available} disponível{available !== 1 ? "is" : ""}
+                  </p>
                 </div>
               );
             })}
@@ -188,11 +358,11 @@ const Shop = () => {
           <ul className={`space-y-2 text-muted-foreground ${isCombat ? "font-mono text-sm" : ""}`}>
             <li className="flex items-start gap-2">
               <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              Cash é creditado instantaneamente após confirmação do pagamento
+              O PIN do Cash é exibido imediatamente após a confirmação do pagamento PIX
             </li>
             <li className="flex items-start gap-2">
               <Sparkles className="w-4 h-4 mt-1 text-primary" />
-              Aceitamos PIX, cartão de crédito e boleto bancário
+              Você pode ver seus PINs comprados na página "Minhas Compras"
             </li>
             <li className="flex items-start gap-2">
               <Sparkles className="w-4 h-4 mt-1 text-primary" />
@@ -201,6 +371,82 @@ const Shop = () => {
           </ul>
         </div>
       </main>
+
+      {/* PIX Payment Dialog */}
+      <Dialog open={pixDialog} onOpenChange={setPixDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className={isCombat ? "font-mono" : ""}>
+              Pagamento PIX - {currentPurchase?.planName}
+            </DialogTitle>
+            <DialogDescription>
+              Escaneie o QR Code ou copie o código PIX
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex flex-col items-center gap-4 py-4">
+            {currentPurchase?.qrCodeBase64 && (
+              <div className="p-4 bg-white rounded-lg">
+                <img 
+                  src={`data:image/png;base64,${currentPurchase.qrCodeBase64}`}
+                  alt="QR Code PIX"
+                  className="w-48 h-48"
+                />
+              </div>
+            )}
+
+            <div className="w-full">
+              <p className="text-sm text-muted-foreground mb-2 text-center">
+                Ou copie o código PIX:
+              </p>
+              <div className="flex gap-2">
+                <code className="flex-1 p-2 text-xs bg-muted rounded overflow-hidden text-ellipsis">
+                  {currentPurchase?.qrCode?.substring(0, 50)}...
+                </code>
+                <Button size="sm" variant="outline" onClick={copyToClipboard}>
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+
+            <div className="text-center text-sm text-muted-foreground animate-pulse">
+              Aguardando pagamento...
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* PIN Result Dialog */}
+      <Dialog open={pinDialog} onOpenChange={setPinDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className={`text-green-500 ${isCombat ? "font-mono" : ""}`}>
+              🎉 Pagamento Confirmado!
+            </DialogTitle>
+            <DialogDescription>
+              Seu PIN de Cash está pronto. Copie e use no jogo.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex flex-col items-center gap-4 py-4">
+            <div className={`w-full p-6 text-center rounded-lg ${isCombat ? "bg-primary/20 border border-primary" : "bg-green-500/10 border border-green-500"}`}>
+              <p className="text-sm text-muted-foreground mb-2">Seu PIN:</p>
+              <code className={`text-2xl font-bold ${isCombat ? "font-mono text-primary" : "text-green-500"}`}>
+                {purchasedPin}
+              </code>
+            </div>
+
+            <Button onClick={copyPin} className="w-full gap-2">
+              <Copy className="w-4 h-4" />
+              Copiar PIN
+            </Button>
+
+            <p className="text-xs text-muted-foreground text-center">
+              Você também pode ver este PIN em "Minhas Compras"
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>
