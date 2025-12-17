@@ -5,6 +5,7 @@ import NewsSection from "@/components/NewsSection";
 import UpdatesSection from "@/components/UpdatesSection";
 import CommunitySection from "@/components/CommunitySection";
 import ClanRankingSection from "@/components/ClanRankingSection";
+import StaffSection from "@/components/StaffSection";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -16,6 +17,7 @@ const Index = () => {
         <DownloadSection />
         <NewsSection />
         <UpdatesSection />
+        <StaffSection />
         <CommunitySection />
         <ClanRankingSection />
       </main>
