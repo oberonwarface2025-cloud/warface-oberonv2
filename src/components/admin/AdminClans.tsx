@@ -264,61 +264,88 @@ const AdminClans = () => {
           </Dialog>
         </div>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-16">Placar</TableHead>
-              <TableHead>Clã</TableHead>
-              <TableHead>Líder</TableHead>
-              <TableHead className="text-center">Pontos</TableHead>
-              <TableHead className="text-center">Membros</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {clans.map((clan) => (
-              <TableRow key={clan.id}>
-                <TableCell className={`font-bold ${getMedalColor(clan.position)}`}>
-                  {clan.position <= 3 ? (
-                    <Trophy className={`w-5 h-5 ${getMedalColor(clan.position)}`} />
-                  ) : (
-                    `${clan.position}º`
-                  )}
-                </TableCell>
-                <TableCell>
-                  {clan.tag && <span className="text-primary font-bold">{clan.tag} </span>}
-                  <span className="font-semibold">{clan.name}</span>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <Crown className="w-4 h-4 text-yellow-500" />
-                    <span className="text-muted-foreground">{clan.leader}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-center font-bold">{clan.score.toLocaleString()}</TableCell>
-                <TableCell className="text-center">{clan.members}</TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button size="sm" variant="outline" onClick={() => handleEdit(clan)}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button size="sm" variant="destructive" onClick={() => handleDelete(clan.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </TableCell>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className="w-20 text-center font-bold">Posição</TableHead>
+                <TableHead className="min-w-[200px] font-bold">Clã</TableHead>
+                <TableHead className="min-w-[150px] font-bold">Líder</TableHead>
+                <TableHead className="w-28 text-center font-bold">Pontos</TableHead>
+                <TableHead className="w-28 text-center font-bold">Membros</TableHead>
+                <TableHead className="w-28 text-center font-bold">Ações</TableHead>
               </TableRow>
-            ))}
-            {clans.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                  Nenhum clã cadastrado
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {clans.map((clan) => (
+                <TableRow key={clan.id} className="hover:bg-muted/30 transition-colors">
+                  <TableCell className="text-center">
+                    <div className={`flex items-center justify-center gap-1 font-bold ${getMedalColor(clan.position)}`}>
+                      {clan.position <= 3 ? (
+                        <Trophy className={`w-5 h-5 ${getMedalColor(clan.position)}`} />
+                      ) : (
+                        <span className="text-lg">{clan.position}º</span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        {clan.tag && (
+                          <span className="text-primary font-bold bg-primary/10 px-2 py-0.5 rounded text-sm">
+                            {clan.tag}
+                          </span>
+                        )}
+                        <span className="font-semibold text-foreground">{clan.name}</span>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Crown className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+                      <span className="text-muted-foreground truncate">{clan.leader}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="font-bold text-primary">{clan.score.toLocaleString()}</span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="text-muted-foreground">{clan.members}</span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button 
+                        size="icon" 
+                        variant="ghost" 
+                        onClick={() => handleEdit(clan)}
+                        className="h-8 w-8 hover:bg-primary/20"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button 
+                        size="icon" 
+                        variant="ghost" 
+                        onClick={() => handleDelete(clan.id)}
+                        className="h-8 w-8 hover:bg-destructive/20 text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {clans.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground py-12">
+                    <Trophy className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    Nenhum clã cadastrado
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </CardContent>
     </Card>
   );
