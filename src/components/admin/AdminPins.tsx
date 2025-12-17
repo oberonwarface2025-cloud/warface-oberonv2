@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Key, Plus, Trash2, Package, Wand2 } from "lucide-react";
+import { Key, Plus, Trash2, Package, Wand2, Download } from "lucide-react";
+import jsPDF from "jspdf";
 import {
   Table,
   TableBody,
@@ -288,6 +289,134 @@ const AdminPins = () => {
     return pins.filter((p) => p.shop_plan_id === planId && !p.is_used).length;
   };
 
+  const exportPinsToPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    let yPosition = 20;
+    const lineHeight = 6;
+    const marginLeft = 20;
+    const columnWidth = 45;
+
+    // Title
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.text("Relatório de PINs - Warface Oberon", pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 10;
+
+    // Date
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 15;
+
+    // Group pins by package
+    shopPlans.forEach((plan) => {
+      const planPins = pins.filter((p) => p.shop_plan_id === plan.id);
+      const availablePins = planPins.filter((p) => !p.is_used);
+      const usedPins = planPins.filter((p) => p.is_used);
+
+      if (planPins.length === 0) return;
+
+      // Check if we need a new page
+      if (yPosition > 250) {
+        doc.addPage();
+        yPosition = 20;
+      }
+
+      // Package header
+      doc.setFillColor(220, 38, 38);
+      doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(255, 255, 255);
+      doc.text(`${plan.name} (${plan.cash_amount} Cash)`, marginLeft, yPosition + 2);
+      doc.setTextColor(0, 0, 0);
+      yPosition += 12;
+
+      // Stats
+      doc.setFontSize(9);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Total: ${planPins.length} | Disponíveis: ${availablePins.length} | Usados: ${usedPins.length}`, marginLeft, yPosition);
+      yPosition += 8;
+
+      // Available PINs section
+      if (availablePins.length > 0) {
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(34, 197, 94);
+        doc.text("PINs Disponíveis:", marginLeft, yPosition);
+        doc.setTextColor(0, 0, 0);
+        yPosition += lineHeight;
+
+        doc.setFontSize(9);
+        doc.setFont("courier", "normal");
+        
+        // Display PINs in columns
+        let colIndex = 0;
+        availablePins.forEach((pin, index) => {
+          if (yPosition > 280) {
+            doc.addPage();
+            yPosition = 20;
+          }
+          
+          const xPos = marginLeft + (colIndex * columnWidth);
+          doc.text(pin.pin_code, xPos, yPosition);
+          colIndex++;
+          
+          if (colIndex >= 4) {
+            colIndex = 0;
+            yPosition += lineHeight;
+          }
+        });
+        
+        if (colIndex !== 0) yPosition += lineHeight;
+        yPosition += 5;
+      }
+
+      // Used PINs section
+      if (usedPins.length > 0) {
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(249, 115, 22);
+        doc.text("PINs Usados:", marginLeft, yPosition);
+        doc.setTextColor(0, 0, 0);
+        yPosition += lineHeight;
+
+        doc.setFontSize(9);
+        doc.setFont("courier", "normal");
+        
+        let colIndex = 0;
+        usedPins.forEach((pin) => {
+          if (yPosition > 280) {
+            doc.addPage();
+            yPosition = 20;
+          }
+          
+          const xPos = marginLeft + (colIndex * columnWidth);
+          doc.text(pin.pin_code, xPos, yPosition);
+          colIndex++;
+          
+          if (colIndex >= 4) {
+            colIndex = 0;
+            yPosition += lineHeight;
+          }
+        });
+        
+        if (colIndex !== 0) yPosition += lineHeight;
+      }
+
+      yPosition += 15;
+    });
+
+    // Save the PDF
+    doc.save(`pins-warface-oberon-${new Date().toISOString().split("T")[0]}.pdf`);
+
+    toast({
+      title: "PDF Exportado!",
+      description: "O relatório de PINs foi baixado com sucesso.",
+    });
+  };
+
   if (loading) {
     return <div className="animate-pulse text-center py-8">Carregando...</div>;
   }
@@ -399,11 +528,17 @@ const AdminPins = () => {
 
       {/* PINs Overview by Package */}
       <Card className="border-border/50">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Package className="w-5 h-5" />
-            Resumo por Pacote
-          </CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Package className="w-5 h-5" />
+              Resumo por Pacote
+            </CardTitle>
+          </div>
+          <Button onClick={exportPinsToPDF} variant="outline" className="gap-2">
+            <Download className="w-4 h-4" />
+            Exportar PDF
+          </Button>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
