@@ -116,53 +116,64 @@ const Install = () => {
                 </div>
               </CardContent>
             </Card>
-          ) : deferredPrompt ? (
+          ) : (
             <Card className="bg-card/50 border-border/50">
               <CardContent className="p-8">
                 <Smartphone className="w-12 h-12 text-primary mx-auto mb-6" />
                 <h2 className="text-xl font-bold text-foreground mb-4">
                   Instalar no Android
                 </h2>
-                <p className="text-muted-foreground mb-6">
-                  Clique no botão abaixo para instalar o app diretamente no seu celular.
-                </p>
-                <Button 
-                  size="lg" 
-                  onClick={handleInstall}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
-                >
-                  <Download className="w-5 h-5" />
-                  INSTALAR AGORA
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="bg-card/50 border-border/50">
-              <CardContent className="p-8">
-                <Smartphone className="w-12 h-12 text-muted-foreground mx-auto mb-6" />
-                <h2 className="text-xl font-bold text-foreground mb-4">
-                  Instalar no Android
-                </h2>
-                <div className="text-left space-y-4 text-muted-foreground">
-                  <div className="flex items-start gap-3">
-                    <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0">
-                      1
-                    </span>
-                    <p>Abra o menu do navegador (três pontos no canto superior)</p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0">
-                      2
-                    </span>
-                    <p>Toque em <strong className="text-foreground">"Instalar aplicativo"</strong> ou <strong className="text-foreground">"Adicionar à tela inicial"</strong></p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0">
-                      3
-                    </span>
-                    <p>Confirme tocando em <strong className="text-foreground">"Instalar"</strong></p>
-                  </div>
-                </div>
+                
+                {deferredPrompt ? (
+                  <>
+                    <p className="text-muted-foreground mb-6">
+                      Clique no botão abaixo para instalar o app diretamente no seu celular.
+                    </p>
+                    <Button 
+                      size="lg" 
+                      onClick={handleInstall}
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 w-full sm:w-auto"
+                    >
+                      <Download className="w-5 h-5" />
+                      INSTALAR AGORA
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-muted-foreground mb-6">
+                      Siga os passos abaixo para instalar o app:
+                    </p>
+                    <div className="text-left space-y-4 text-muted-foreground mb-6">
+                      <div className="flex items-start gap-3">
+                        <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0">
+                          1
+                        </span>
+                        <p>Abra o menu do navegador (três pontos no canto superior)</p>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0">
+                          2
+                        </span>
+                        <p>Toque em <strong className="text-foreground">"Instalar aplicativo"</strong> ou <strong className="text-foreground">"Adicionar à tela inicial"</strong></p>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0">
+                          3
+                        </span>
+                        <p>Confirme tocando em <strong className="text-foreground">"Instalar"</strong></p>
+                      </div>
+                    </div>
+                    <Button 
+                      size="lg" 
+                      variant="outline"
+                      onClick={() => window.location.reload()}
+                      className="gap-2 border-primary/50 text-primary hover:bg-primary/10"
+                    >
+                      <Download className="w-5 h-5" />
+                      VERIFICAR INSTALAÇÃO
+                    </Button>
+                  </>
+                )}
               </CardContent>
             </Card>
           )}
