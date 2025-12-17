@@ -1,12 +1,19 @@
-import { Download, Play, Target, Crosshair, Map, Server } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const HeroSection = () => {
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
   const [loading, setLoading] = useState(true);
+  const [trailerUrl, setTrailerUrl] = useState<string>("");
+  const [showTrailer, setShowTrailer] = useState(false);
   const [stats, setStats] = useState({
     players: "1.450+",
     weapons: "4.500+",
@@ -25,6 +32,9 @@ const HeroSection = () => {
           if (item.key === "hero_wallpaper" && item.value) {
             setWallpaper(item.value);
           }
+          if (item.key === "trailer_url" && item.value) {
+            setTrailerUrl(item.value);
+          }
           if (item.key === "stat_players") setStats(s => ({ ...s, players: item.value }));
           if (item.key === "stat_battles") setStats(s => ({ ...s, weapons: item.value }));
           if (item.key === "stat_years") setStats(s => ({ ...s, maps: item.value }));
@@ -38,6 +48,16 @@ const HeroSection = () => {
   const scrollToDownload = () => {
     const element = document.getElementById("download");
     element?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const getEmbedUrl = (url: string) => {
+    if (!url) return "";
+    // Convert YouTube watch URL to embed URL
+    const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/);
+    if (youtubeMatch) {
+      return `https://www.youtube.com/embed/${youtubeMatch[1]}?autoplay=1`;
+    }
+    return url;
   };
 
   const statItems = [
@@ -89,6 +109,8 @@ const HeroSection = () => {
                 size="lg"
                 variant="outline"
                 className="border-white/30 bg-white/5 hover:bg-white/10 text-white font-bold text-lg px-8 py-6 gap-2"
+                onClick={() => setShowTrailer(true)}
+                disabled={!trailerUrl}
               >
                 <Play className="w-5 h-5" />
                 VER TRAILER
@@ -136,6 +158,23 @@ const HeroSection = () => {
           </div>
         </div>
       </div>
+
+      {/* Trailer Modal */}
+      <Dialog open={showTrailer} onOpenChange={setShowTrailer}>
+        <DialogContent className="sm:max-w-4xl p-0 bg-black border-primary/50 overflow-hidden">
+          <DialogTitle className="sr-only">Trailer</DialogTitle>
+          <div className="relative aspect-video">
+            {showTrailer && trailerUrl && (
+              <iframe
+                src={getEmbedUrl(trailerUrl)}
+                className="w-full h-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };
