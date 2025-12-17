@@ -95,6 +95,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          leader: string
           members: number
           name: string
           position: number
@@ -106,6 +107,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          leader?: string
           members?: number
           name: string
           position: number
@@ -117,6 +119,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          leader?: string
           members?: number
           name?: string
           position?: number
