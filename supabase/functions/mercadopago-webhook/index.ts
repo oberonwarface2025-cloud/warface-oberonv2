@@ -29,9 +29,20 @@ Deno.serve(async (req) => {
         return new Response('OK', { status: 200, headers: corsHeaders })
       }
 
-      // Get payment details from Mercado Pago
-      const mpAccessToken = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+      // Get Mercado Pago access token from database
+      const { data: mpSetting } = await supabaseAdmin
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'mercadopago_access_token')
+        .single()
+
+      const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
       
+      if (!mpAccessToken) {
+        console.error('Mercado Pago access token not configured')
+        return new Response('Error', { status: 500, headers: corsHeaders })
+      }
+
       const mpResponse = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
         headers: {
           'Authorization': `Bearer ${mpAccessToken}`,

@@ -68,8 +68,21 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Create PIX payment with Mercado Pago
-    const mpAccessToken = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+    // Get Mercado Pago access token from database
+    const { data: mpSetting, error: mpSettingError } = await supabaseAdmin
+      .from('site_settings')
+      .select('value')
+      .eq('key', 'mercadopago_access_token')
+      .single()
+
+    const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+    
+    if (!mpAccessToken) {
+      return new Response(
+        JSON.stringify({ error: 'Mercado Pago access token not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
     
     const paymentData = {
       transaction_amount: Number(shopPlan.price),
