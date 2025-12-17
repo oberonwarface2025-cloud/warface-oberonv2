@@ -5,9 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck, Package, Cpu } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 interface SiteSettings {
   hero_wallpaper: string;
@@ -17,6 +18,8 @@ interface SiteSettings {
   stat_years: string;
   server_status: string;
   mercadopago_access_token: string;
+  download_features: string;
+  download_requirements: string;
 }
 
 const AdminSettings = () => {
@@ -28,6 +31,8 @@ const AdminSettings = () => {
     stat_years: "10+",
     server_status: "online",
     mercadopago_access_token: "",
+    download_features: "Todos os mapas e modos\nConteúdo exclusivo\nSuporte para mods\nMultiplayer e offline",
+    download_requirements: "Windows 10 64-bit\nIntel Core i5-6600K\n8 GB RAM\nNVIDIA GTX 1060 6GB",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,6 +82,8 @@ const AdminSettings = () => {
         stat_years: "10+",
         server_status: "online",
         mercadopago_access_token: "",
+        download_features: "Todos os mapas e modos\nConteúdo exclusivo\nSuporte para mods\nMultiplayer e offline",
+        download_requirements: "Windows 10 64-bit\nIntel Core i5-6600K\n8 GB RAM\nNVIDIA GTX 1060 6GB",
       };
 
       data?.forEach((item) => {
@@ -348,6 +355,64 @@ const AdminSettings = () => {
                 placeholder="10+"
               />
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Package className="w-5 h-5" />
+            Conteúdo Incluso (Download)
+          </CardTitle>
+          <CardDescription>
+            Lista de recursos inclusos no download (um item por linha)
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="download_features">Itens Inclusos</Label>
+            <Textarea
+              id="download_features"
+              value={settings.download_features}
+              onChange={(e) =>
+                setSettings({ ...settings, download_features: e.target.value })
+              }
+              placeholder="Todos os mapas e modos&#10;Conteúdo exclusivo&#10;..."
+              rows={5}
+            />
+            <p className="text-xs text-muted-foreground">
+              Digite um item por linha. Cada linha será exibida como um item na lista.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Cpu className="w-5 h-5" />
+            Requisitos Mínimos (Download)
+          </CardTitle>
+          <CardDescription>
+            Requisitos mínimos do sistema (um item por linha)
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="download_requirements">Requisitos do Sistema</Label>
+            <Textarea
+              id="download_requirements"
+              value={settings.download_requirements}
+              onChange={(e) =>
+                setSettings({ ...settings, download_requirements: e.target.value })
+              }
+              placeholder="Windows 10 64-bit&#10;Intel Core i5-6600K&#10;..."
+              rows={5}
+            />
+            <p className="text-xs text-muted-foreground">
+              Digite um requisito por linha. Cada linha será exibida como um item na lista.
+            </p>
           </div>
         </CardContent>
       </Card>
