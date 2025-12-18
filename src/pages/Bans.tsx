@@ -36,6 +36,9 @@ const Bans = () => {
       const { data, error } = await supabase
         .from("bans")
         .select("*")
+        // Ordena pela criação do registro (último ban cadastrado primeiro)
+        .order("created_at", { ascending: false })
+        // Desempate: data do ban
         .order("banned_at", { ascending: false });
 
       if (error) throw error;
