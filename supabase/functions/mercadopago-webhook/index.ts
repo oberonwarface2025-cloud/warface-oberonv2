@@ -57,14 +57,49 @@ Deno.serve(async (req) => {
       const paymentData = await mpResponse.json()
       console.log('Payment status:', paymentData.status)
 
-      // Find the purchase by payment_id
-      const { data: purchase, error: purchaseError } = await supabaseAdmin
+      // Find the purchase by payment_id or external_reference
+      let purchase = null;
+      let purchaseError = null;
+
+      // First try to find by payment_id (for PIX payments)
+      const { data: pixPurchase, error: pixError } = await supabaseAdmin
         .from('purchases')
         .select('*')
         .eq('payment_id', String(paymentId))
         .single()
 
-      if (purchaseError || !purchase) {
+      if (!pixError && pixPurchase) {
+        purchase = pixPurchase;
+      } else {
+        // For card payments, try to find by external_reference (user_id|shop_plan_id)
+        const externalRef = paymentData.external_reference;
+        if (externalRef) {
+          const [userId, shopPlanId] = externalRef.split('|');
+          if (userId && shopPlanId) {
+            // Find the most recent pending purchase for this user and plan
+            const { data: cardPurchase, error: cardError } = await supabaseAdmin
+              .from('purchases')
+              .select('*')
+              .eq('user_id', userId)
+              .eq('shop_plan_id', shopPlanId)
+              .eq('payment_status', 'pending')
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .single()
+
+            if (!cardError && cardPurchase) {
+              purchase = cardPurchase;
+              // Update the purchase with the actual payment ID
+              await supabaseAdmin
+                .from('purchases')
+                .update({ payment_id: String(paymentId) })
+                .eq('id', cardPurchase.id);
+            }
+          }
+        }
+      }
+
+      if (!purchase) {
         console.log('Purchase not found for payment:', paymentId)
         return new Response('OK', { status: 200, headers: corsHeaders })
       }

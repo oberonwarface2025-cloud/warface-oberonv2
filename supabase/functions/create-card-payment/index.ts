@@ -1,0 +1,180 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders })
+  }
+
+  try {
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    )
+
+    // Get user from token
+    const authHeader = req.headers.get('Authorization')!
+    const token = authHeader.replace('Bearer ', '')
+    
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
+    
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { shopPlanId } = await req.json()
+
+    if (!shopPlanId) {
+      return new Response(
+        JSON.stringify({ error: 'Shop plan ID is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Get shop plan details
+    const { data: shopPlan, error: planError } = await supabaseAdmin
+      .from('shop_plans')
+      .select('*')
+      .eq('id', shopPlanId)
+      .single()
+
+    if (planError || !shopPlan) {
+      return new Response(
+        JSON.stringify({ error: 'Shop plan not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Check if there are available PINs
+    const { data: availablePins, error: pinsError } = await supabaseAdmin
+      .from('cash_pins')
+      .select('id')
+      .eq('shop_plan_id', shopPlanId)
+      .eq('is_used', false)
+      .limit(1)
+
+    if (pinsError || !availablePins || availablePins.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'No PINs available for this package' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Get Mercado Pago access token from database
+    const { data: mpSetting } = await supabaseAdmin
+      .from('site_settings')
+      .select('value')
+      .eq('key', 'mercadopago_access_token')
+      .single()
+
+    const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+    
+    if (!mpAccessToken) {
+      return new Response(
+        JSON.stringify({ error: 'Mercado Pago access token not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Create a preference for credit card checkout
+    const preferenceData = {
+      items: [
+        {
+          id: shopPlanId,
+          title: `${shopPlan.name} - ${shopPlan.cash_amount} Cash`,
+          description: shopPlan.description || `Pacote de ${shopPlan.cash_amount} Cash Points`,
+          quantity: 1,
+          currency_id: 'BRL',
+          unit_price: Number(shopPlan.price),
+        }
+      ],
+      payer: {
+        email: user.email,
+      },
+      external_reference: `${user.id}|${shopPlanId}`,
+      notification_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/mercadopago-webhook`,
+      back_urls: {
+        success: `${Deno.env.get('SUPABASE_URL')?.replace('supabase.co', 'lovable.app').replace(/^https:\/\/[^.]+\./, 'https://')}/my-purchases`,
+        failure: `${Deno.env.get('SUPABASE_URL')?.replace('supabase.co', 'lovable.app').replace(/^https:\/\/[^.]+\./, 'https://')}/shop`,
+        pending: `${Deno.env.get('SUPABASE_URL')?.replace('supabase.co', 'lovable.app').replace(/^https:\/\/[^.]+\./, 'https://')}/my-purchases`,
+      },
+      auto_return: 'approved',
+      payment_methods: {
+        excluded_payment_types: [
+          { id: 'ticket' },
+          { id: 'atm' },
+        ],
+        installments: 12,
+      },
+    }
+
+    console.log('Creating card preference:', preferenceData)
+
+    const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${mpAccessToken}`,
+      },
+      body: JSON.stringify(preferenceData),
+    })
+
+    const mpData = await mpResponse.json()
+
+    if (!mpResponse.ok) {
+      console.error('Mercado Pago error:', mpData)
+      return new Response(
+        JSON.stringify({ error: 'Failed to create payment preference', details: mpData }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    console.log('Card preference created:', mpData.id)
+
+    // Create purchase record with preference ID
+    const { data: purchase, error: purchaseError } = await supabaseAdmin
+      .from('purchases')
+      .insert({
+        user_id: user.id,
+        shop_plan_id: shopPlanId,
+        payment_id: mpData.id, // Preference ID (will be updated to payment ID when payment is made)
+        payment_status: 'pending',
+      })
+      .select()
+      .single()
+
+    if (purchaseError) {
+      console.error('Error creating purchase:', purchaseError)
+      return new Response(
+        JSON.stringify({ error: 'Failed to create purchase record' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        purchaseId: purchase.id,
+        preferenceId: mpData.id,
+        checkoutUrl: mpData.init_point,
+        sandboxUrl: mpData.sandbox_init_point,
+      }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  } catch (error: unknown) {
+    console.error('Error:', error)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+})

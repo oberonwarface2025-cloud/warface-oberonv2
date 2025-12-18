@@ -20,6 +20,7 @@ interface SiteSettings {
   mercadopago_access_token: string;
   download_features: string;
   download_requirements: string;
+  credit_card_enabled: string;
 }
 
 const AdminSettings = () => {
@@ -33,6 +34,7 @@ const AdminSettings = () => {
     mercadopago_access_token: "",
     download_features: "Todos os mapas e modos\nConteúdo exclusivo\nSuporte para mods\nMultiplayer e offline",
     download_requirements: "Windows 10 64-bit\nIntel Core i5-6600K\n8 GB RAM\nNVIDIA GTX 1060 6GB",
+    credit_card_enabled: "false",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -84,6 +86,7 @@ const AdminSettings = () => {
         mercadopago_access_token: "",
         download_features: "Todos os mapas e modos\nConteúdo exclusivo\nSuporte para mods\nMultiplayer e offline",
         download_requirements: "Windows 10 64-bit\nIntel Core i5-6600K\n8 GB RAM\nNVIDIA GTX 1060 6GB",
+        credit_card_enabled: "false",
       };
 
       data?.forEach((item) => {
@@ -524,6 +527,44 @@ const AdminSettings = () => {
               </div>
             </>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Credit Card Payment Toggle */}
+      <Card className="border-green-500/50 bg-green-500/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="w-5 h-5" />
+            Pagamento via Cartão de Crédito
+          </CardTitle>
+          <CardDescription>
+            Habilite ou desabilite vendas por cartão de crédito na loja
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${settings.credit_card_enabled === "true" ? "bg-green-500 animate-pulse" : "bg-gray-500"}`} />
+              <span className="font-medium">
+                {settings.credit_card_enabled === "true" ? "Cartão de Crédito Ativado" : "Cartão de Crédito Desativado"}
+              </span>
+            </div>
+            <Switch
+              checked={settings.credit_card_enabled === "true"}
+              onCheckedChange={async (checked) => {
+                const newValue = checked ? "true" : "false";
+                setSettings({ ...settings, credit_card_enabled: newValue });
+                await saveSetting("credit_card_enabled", newValue);
+                toast({
+                  title: "Configuração atualizada!",
+                  description: `Pagamento via cartão ${checked ? "ativado" : "desativado"}.`,
+                });
+              }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-4">
+            Quando ativado, os usuários poderão escolher entre PIX e Cartão de Crédito na loja.
+          </p>
         </CardContent>
       </Card>
 

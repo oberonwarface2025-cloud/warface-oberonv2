@@ -5,7 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
@@ -42,6 +42,9 @@ const Shop = () => {
   const [purchasedPin, setPurchasedPin] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [availablePins, setAvailablePins] = useState<Record<string, number>>({});
+  const [creditCardEnabled, setCreditCardEnabled] = useState(false);
+  const [paymentMethodDialog, setPaymentMethodDialog] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
   
   const { theme } = useTheme();
   const { user } = useAuth();
@@ -51,6 +54,7 @@ const Shop = () => {
   useEffect(() => {
     fetchPlans();
     fetchAvailablePins();
+    fetchCreditCardSetting();
   }, []);
 
   useEffect(() => {
@@ -111,6 +115,22 @@ const Shop = () => {
     }
   };
 
+  const fetchCreditCardSetting = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "credit_card_enabled")
+        .single();
+
+      if (!error && data) {
+        setCreditCardEnabled(data.value === "true");
+      }
+    } catch (error) {
+      console.error("Error fetching credit card setting:", error);
+    }
+  };
+
   const getPlanIcon = (index: number) => {
     const icons = [Coins, Gem, Crown, Trophy, Flame];
     const Icon = icons[index % icons.length];
@@ -128,7 +148,7 @@ const Shop = () => {
     return colors[index % colors.length];
   };
 
-  const handlePurchase = async (plan: ShopPlan) => {
+  const handlePurchase = (plan: ShopPlan) => {
     if (!user) {
       toast.error("Faça login para comprar");
       navigate("/auth");
@@ -140,6 +160,19 @@ const Shop = () => {
       return;
     }
 
+    setSelectedPlan(plan);
+    
+    // If credit card is enabled, show payment method dialog
+    if (creditCardEnabled) {
+      setPaymentMethodDialog(true);
+    } else {
+      // Only PIX available
+      handlePixPayment(plan);
+    }
+  };
+
+  const handlePixPayment = async (plan: ShopPlan) => {
+    setPaymentMethodDialog(false);
     setPurchasing(plan.id);
 
     try {
@@ -162,6 +195,32 @@ const Shop = () => {
       }
     } catch (error: any) {
       console.error("Error creating payment:", error);
+      toast.error(error.message || "Erro ao criar pagamento");
+    } finally {
+      setPurchasing(null);
+    }
+  };
+
+  const handleCardPayment = async (plan: ShopPlan) => {
+    setPaymentMethodDialog(false);
+    setPurchasing(plan.id);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("create-card-payment", {
+        body: { shopPlanId: plan.id },
+      });
+
+      if (error) throw error;
+
+      if (data.checkoutUrl) {
+        // Redirect to Mercado Pago checkout
+        window.open(data.checkoutUrl, "_blank");
+        toast.success("Redirecionando para o checkout do Mercado Pago...");
+      } else {
+        toast.error("Erro ao gerar link de pagamento");
+      }
+    } catch (error: any) {
+      console.error("Error creating card payment:", error);
       toast.error(error.message || "Erro ao criar pagamento");
     } finally {
       setPurchasing(null);
@@ -510,6 +569,47 @@ const Shop = () => {
             <p className="text-xs text-muted-foreground text-center">
               Este PIN também está salvo em "Minhas Compras"
             </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Payment Method Selection Dialog */}
+      <Dialog open={paymentMethodDialog} onOpenChange={setPaymentMethodDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5 text-primary" />
+              Escolha a forma de pagamento
+            </DialogTitle>
+            <DialogDescription>
+              {selectedPlan?.name} - R$ {selectedPlan?.price.toFixed(2)}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex flex-col gap-4 py-4">
+            <Button
+              variant="outline"
+              className="h-20 flex-col gap-2 hover:bg-primary/10 hover:border-primary"
+              onClick={() => selectedPlan && handlePixPayment(selectedPlan)}
+              disabled={purchasing !== null}
+            >
+              <QrCode className="w-8 h-8 text-primary" />
+              <span className="font-bold">Pagar com PIX</span>
+              <span className="text-xs text-muted-foreground">Pagamento instantâneo via QR Code</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              className="h-20 flex-col gap-2 hover:bg-green-500/10 hover:border-green-500"
+              onClick={() => selectedPlan && handleCardPayment(selectedPlan)}
+              disabled={purchasing !== null}
+            >
+              <CreditCard className="w-8 h-8 text-green-500" />
+              <span className="font-bold">Cartão de Crédito</span>
+              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                Checkout Mercado Pago <ExternalLink className="w-3 h-3" />
+              </span>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
