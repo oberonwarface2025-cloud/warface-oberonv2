@@ -63,6 +63,8 @@ const AdminBans = () => {
       const { data, error } = await supabase
         .from("bans")
         .select("*")
+        // Último registro cadastrado primeiro
+        .order("created_at", { ascending: false })
         .order("banned_at", { ascending: false });
 
       if (error) throw error;
