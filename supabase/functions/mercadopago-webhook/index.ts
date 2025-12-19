@@ -29,18 +29,14 @@ Deno.serve(async (req) => {
         return new Response('OK', { status: 200, headers: corsHeaders })
       }
 
-      // Get Mercado Pago access token (prefer secret env; fallback to DB setting)
-      const { data: mpSetting, error: mpSettingError } = await supabaseAdmin
+      // Get Mercado Pago access token from database
+      const { data: mpSetting } = await supabaseAdmin
         .from('site_settings')
         .select('value')
         .eq('key', 'mercadopago_access_token')
-        .maybeSingle()
+        .single()
 
-      if (mpSettingError) {
-        console.error('Error fetching MP setting:', mpSettingError)
-      }
-
-      const mpAccessToken = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN') || mpSetting?.value
+      const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
       
       if (!mpAccessToken) {
         console.error('Mercado Pago access token not configured')
