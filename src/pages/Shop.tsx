@@ -182,13 +182,7 @@ const Shop = () => {
 
       if (error) throw error;
 
-      if (data?.success === false) {
-        console.error("PIX payment error details:", data?.details);
-        toast.error(data?.error || "Mercado Pago recusou a transação");
-        return;
-      }
-
-      if (data?.qrCode && data?.qrCodeBase64) {
+      if (data.qrCode && data.qrCodeBase64) {
         setCurrentPurchase({
           qrCode: data.qrCode,
           qrCodeBase64: data.qrCodeBase64,
@@ -218,13 +212,7 @@ const Shop = () => {
 
       if (error) throw error;
 
-      if (data?.success === false) {
-        console.error("Card payment error details:", data?.details);
-        toast.error(data?.error || "Mercado Pago recusou a transação");
-        return;
-      }
-
-      if (data?.checkoutUrl) {
+      if (data.checkoutUrl) {
         // Redirect to Mercado Pago checkout
         window.open(data.checkoutUrl, "_blank");
         toast.success("Redirecionando para o checkout do Mercado Pago...");

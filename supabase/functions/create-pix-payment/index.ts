@@ -110,19 +110,13 @@ Deno.serve(async (req) => {
       body: JSON.stringify(paymentData),
     })
 
-
     const mpData = await mpResponse.json()
 
     if (!mpResponse.ok) {
       console.error('Mercado Pago error:', mpData)
-      // Return 200 to avoid FunctionsHttpError on client; the UI will show the error.
       return new Response(
-        JSON.stringify({
-          success: false,
-          error: 'Mercado Pago não autorizou a transação (token/permissões)',
-          details: mpData,
-        }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'Failed to create payment', details: mpData }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
