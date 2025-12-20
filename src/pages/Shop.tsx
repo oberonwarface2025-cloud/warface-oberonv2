@@ -536,6 +536,10 @@ const Shop = () => {
               <div className="w-2 h-2 bg-primary rounded-full animate-ping" />
               <span className="text-sm font-medium">Aguardando pagamento...</span>
             </div>
+
+            <p className="text-xs text-muted-foreground text-center opacity-70">
+              Pagamentos via PIX não são reembolsáveis.
+            </p>
           </div>
         </DialogContent>
       </Dialog>

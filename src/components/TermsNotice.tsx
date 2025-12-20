@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Dialog,
@@ -10,12 +10,72 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Shield } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+
+const TERMS_VERSION = "1.0";
 
 export const TermsNotice = () => {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const handleAccept = () => {
+  useEffect(() => {
+    checkTermsAcceptance();
+  }, [user]);
+
+  const checkTermsAcceptance = async () => {
+    if (!user) {
+      // Check localStorage for non-logged users
+      const localAccepted = localStorage.getItem("terms_accepted_version");
+      if (localAccepted === TERMS_VERSION) {
+        setOpen(false);
+      } else {
+        setOpen(true);
+      }
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("terms_accepted_at, terms_version")
+        .eq("id", user.id)
+        .single();
+
+      if (error) throw error;
+
+      if (data?.terms_version === TERMS_VERSION) {
+        setOpen(false);
+      } else {
+        setOpen(true);
+      }
+    } catch (error) {
+      console.error("Error checking terms:", error);
+      setOpen(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAccept = async () => {
+    if (user) {
+      try {
+        await supabase
+          .from("profiles")
+          .update({
+            terms_accepted_at: new Date().toISOString(),
+            terms_version: TERMS_VERSION,
+          })
+          .eq("id", user.id);
+      } catch (error) {
+        console.error("Error saving terms acceptance:", error);
+      }
+    } else {
+      localStorage.setItem("terms_accepted_version", TERMS_VERSION);
+    }
     setOpen(false);
   };
 
@@ -23,6 +83,8 @@ export const TermsNotice = () => {
     setOpen(false);
     navigate("/eula");
   };
+
+  if (loading) return null;
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>

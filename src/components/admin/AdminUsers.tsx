@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Search, Shield, User, Trash2, Crown, Ban } from "lucide-react";
+import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -39,6 +39,8 @@ interface UserProfile {
   nick: string | null;
   created_at: string;
   role?: string;
+  terms_accepted_at?: string | null;
+  terms_version?: string | null;
 }
 
 const AdminUsers = () => {
@@ -228,6 +230,7 @@ const AdminUsers = () => {
                   <TableHead>Nick</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Papel</TableHead>
+                  <TableHead>Termos</TableHead>
                   <TableHead>Data de Cadastro</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -235,7 +238,7 @@ const AdminUsers = () => {
               <TableBody>
                 {filteredUsers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       Nenhum usuário encontrado
                     </TableCell>
                   </TableRow>
@@ -265,6 +268,19 @@ const AdminUsers = () => {
                             </>
                           )}
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {user.terms_accepted_at ? (
+                          <Badge variant="outline" className="gap-1 text-green-600 border-green-600/50 bg-green-500/10">
+                            <CheckCircle className="w-3 h-3" />
+                            Aceitos
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="gap-1 text-muted-foreground border-muted-foreground/50">
+                            <XCircle className="w-3 h-3" />
+                            Pendente
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell>{formatDate(user.created_at)}</TableCell>
                       <TableCell className="text-right">
