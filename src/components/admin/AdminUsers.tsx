@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -30,6 +31,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
 
@@ -39,9 +41,12 @@ interface UserProfile {
   nick: string | null;
   created_at: string;
   role?: string;
+  financial_access?: boolean;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
 }
+
+const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
 
 const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -49,6 +54,7 @@ const AdminUsers = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user: currentUser, hasFinancialAccess } = useAuth();
 
   useEffect(() => {
     fetchUsers();
@@ -65,7 +71,7 @@ const AdminUsers = () => {
 
       const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
-        .select("user_id, role");
+        .select("user_id, role, financial_access");
 
       if (rolesError) throw rolesError;
 
@@ -74,6 +80,7 @@ const AdminUsers = () => {
         return {
           ...profile,
           role: userRole?.role || "user",
+          financial_access: userRole?.financial_access || false,
         };
       });
 
@@ -115,6 +122,44 @@ const AdminUsers = () => {
       toast({
         title: "Erro",
         description: "Não foi possível alterar o papel do usuário.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const toggleFinancialAccess = async (userId: string, currentAccess: boolean) => {
+    // Only super admin can toggle financial access
+    if (currentUser?.email !== SUPER_ADMIN_EMAIL) {
+      toast({
+        title: "Acesso negado",
+        description: "Apenas o administrador principal pode alterar o acesso financeiro.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("user_roles")
+        .update({ financial_access: !currentAccess })
+        .eq("user_id", userId);
+
+      if (error) throw error;
+
+      setUsers(
+        users.map((user) =>
+          user.id === userId ? { ...user, financial_access: !currentAccess } : user
+        )
+      );
+
+      toast({
+        title: "Sucesso!",
+        description: `Acesso financeiro ${!currentAccess ? "concedido" : "revogado"}.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Não foi possível alterar o acesso financeiro.",
         variant: "destructive",
       });
     }
@@ -252,22 +297,30 @@ const AdminUsers = () => {
                       </TableCell>
                       <TableCell>{user.email}</TableCell>
                       <TableCell>
-                        <Badge
-                          variant={user.role === "admin" ? "default" : "secondary"}
-                          className="gap-1"
-                        >
-                          {user.role === "admin" ? (
-                            <>
-                              <Crown className="w-3 h-3" />
-                              Admin
-                            </>
-                          ) : (
-                            <>
-                              <User className="w-3 h-3" />
-                              Usuário
-                            </>
+                        <div className="flex items-center gap-1">
+                          <Badge
+                            variant={user.role === "admin" ? "default" : "secondary"}
+                            className="gap-1"
+                          >
+                            {user.role === "admin" ? (
+                              <>
+                                <Crown className="w-3 h-3" />
+                                Admin
+                              </>
+                            ) : (
+                              <>
+                                <User className="w-3 h-3" />
+                                Usuário
+                              </>
+                            )}
+                          </Badge>
+                          {user.role === "admin" && user.financial_access && (
+                            <Badge variant="outline" className="gap-1 text-green-600 border-green-600/50 bg-green-500/10">
+                              <DollarSign className="w-3 h-3" />
+                              Financeiro
+                            </Badge>
                           )}
-                        </Badge>
+                        </div>
                       </TableCell>
                       <TableCell>
                         {user.terms_accepted_at ? (
@@ -333,6 +386,20 @@ const AdminUsers = () => {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="bg-popover">
+                              {/* Toggle Financial Access - Only for Super Admin and only for other admins */}
+                              {currentUser?.email === SUPER_ADMIN_EMAIL && user.role === "admin" && user.email !== SUPER_ADMIN_EMAIL && (
+                                <>
+                                  <DropdownMenuItem
+                                    onClick={() => toggleFinancialAccess(user.id, user.financial_access || false)}
+                                    className={user.financial_access ? "text-orange-500 cursor-pointer" : "text-green-500 cursor-pointer"}
+                                  >
+                                    <DollarSign className="w-4 h-4 mr-2" />
+                                    {user.financial_access ? "Revogar Acesso Financeiro" : "Conceder Acesso Financeiro"}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                </>
+                              )}
+
                               {/* Ban User */}
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
