@@ -56,6 +56,7 @@ const MyPurchases = () => {
           shop_plans (name, cash_amount, price),
           cash_pins (pin_code)
         `)
+        .eq("payment_status", "approved")
         .order("created_at", { ascending: false });
 
       if (error) throw error;

@@ -4,12 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ShoppingCart, Download, RefreshCw, FileText, CalendarIcon } from "lucide-react";
+import { Loader2, ShoppingCart, Download, RefreshCw, FileText, CalendarIcon, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format, startOfMonth, endOfMonth, setMonth, setYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import jsPDF from "jspdf";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Select,
   SelectContent,
@@ -47,42 +48,47 @@ export const AdminHistory = () => {
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState<string>(String(new Date().getMonth()));
   const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
+  const { hasFinancialAccess } = useAuth();
 
   const fetchData = async () => {
     setLoading(true);
     
-    // Fetch purchases with related data
-    const { data: purchasesData } = await supabase
-      .from("purchases")
-      .select(`
-        id,
-        created_at,
-        payment_status,
-        user_id,
-        shop_plans(name, cash_amount, price),
-        cash_pins(pin_code)
-      `)
-      .order("created_at", { ascending: false })
-      .limit(100);
+    // Only fetch purchases if user has financial access
+    if (hasFinancialAccess) {
+      // Fetch purchases with related data
+      const { data: purchasesData } = await supabase
+        .from("purchases")
+        .select(`
+          id,
+          created_at,
+          payment_status,
+          user_id,
+          shop_plans(name, cash_amount, price),
+          cash_pins(pin_code)
+        `)
+        .order("created_at", { ascending: false })
+        .limit(100);
 
-    // Fetch profiles separately to get user info
-    let purchasesWithProfiles: PurchaseHistory[] = [];
-    if (purchasesData && purchasesData.length > 0) {
-      const userIds = [...new Set(purchasesData.map(p => p.user_id))];
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, email, nick")
-        .in("id", userIds);
+      // Fetch profiles separately to get user info
+      let purchasesWithProfiles: PurchaseHistory[] = [];
+      if (purchasesData && purchasesData.length > 0) {
+        const userIds = [...new Set(purchasesData.map(p => p.user_id))];
+        const { data: profilesData } = await supabase
+          .from("profiles")
+          .select("id, email, nick")
+          .in("id", userIds);
 
-      const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
-      
-      purchasesWithProfiles = purchasesData.map(purchase => ({
-        ...purchase,
-        profiles: profilesMap.get(purchase.user_id) || null
-      })) as unknown as PurchaseHistory[];
+        const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+        
+        purchasesWithProfiles = purchasesData.map(purchase => ({
+          ...purchase,
+          profiles: profilesMap.get(purchase.user_id) || null
+        })) as unknown as PurchaseHistory[];
+      }
+      setPurchases(purchasesWithProfiles);
     }
 
-    // Fetch download logs
+    // Fetch download logs (available to all admins)
     const { data: logsData } = await supabase
       .from("download_logs")
       .select(`
@@ -95,14 +101,13 @@ export const AdminHistory = () => {
       .order("downloaded_at", { ascending: false })
       .limit(100);
 
-    setPurchases(purchasesWithProfiles);
     if (logsData) setDownloadLogs(logsData as unknown as DownloadLog[]);
     setLoading(false);
   };
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [hasFinancialAccess]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -118,7 +123,12 @@ export const AdminHistory = () => {
   };
 
   const exportSalesReport = () => {
-    // Filter by selected month and year
+    if (!hasFinancialAccess) {
+      toast.error("Você não tem acesso ao painel financeiro");
+      return;
+    }
+
+    // Filter by selected month and year - only approved sales
     const monthStart = startOfMonth(setYear(setMonth(new Date(), parseInt(selectedMonth)), parseInt(selectedYear)));
     const monthEnd = endOfMonth(monthStart);
     
@@ -244,37 +254,41 @@ export const AdminHistory = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h2 className="text-2xl font-bold">Histórico</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="h-4 w-4 text-muted-foreground" />
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-[130px]">
-                <SelectValue placeholder="Mês" />
-              </SelectTrigger>
-              <SelectContent>
-                {MONTHS.map((month, index) => (
-                  <SelectItem key={index} value={String(index)}>
-                    {month}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-[90px]">
-                <SelectValue placeholder="Ano" />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((year) => (
-                  <SelectItem key={year} value={String(year)}>
-                    {year}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button variant="outline" onClick={exportSalesReport}>
-            <FileText className="h-4 w-4 mr-2" />
-            Exportar PDF
-          </Button>
+          {hasFinancialAccess && (
+            <>
+              <div className="flex items-center gap-2">
+                <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <SelectTrigger className="w-[130px]">
+                    <SelectValue placeholder="Mês" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MONTHS.map((month, index) => (
+                      <SelectItem key={index} value={String(index)}>
+                        {month}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={selectedYear} onValueChange={setSelectedYear}>
+                  <SelectTrigger className="w-[90px]">
+                    <SelectValue placeholder="Ano" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((year) => (
+                      <SelectItem key={year} value={String(year)}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button variant="outline" onClick={exportSalesReport}>
+                <FileText className="h-4 w-4 mr-2" />
+                Exportar PDF
+              </Button>
+            </>
+          )}
           <Button variant="outline" onClick={fetchData}>
             <RefreshCw className="h-4 w-4 mr-2" />
             Atualizar
@@ -282,78 +296,82 @@ export const AdminHistory = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="purchases" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="purchases" className="flex items-center gap-2">
-            <ShoppingCart className="h-4 w-4" />
-            Compras ({purchases.length})
-          </TabsTrigger>
+      <Tabs defaultValue={hasFinancialAccess ? "purchases" : "downloads"} className="w-full">
+        <TabsList className={`grid w-full ${hasFinancialAccess ? "grid-cols-2" : "grid-cols-1"}`}>
+          {hasFinancialAccess && (
+            <TabsTrigger value="purchases" className="flex items-center gap-2">
+              <ShoppingCart className="h-4 w-4" />
+              Compras ({purchases.length})
+            </TabsTrigger>
+          )}
           <TabsTrigger value="downloads" className="flex items-center gap-2">
             <Download className="h-4 w-4" />
             Downloads ({downloadLogs.length})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="purchases">
-          <Card>
-            <CardHeader>
-              <CardTitle>Histórico de Compras</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {purchases.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">
-                  Nenhuma compra registrada.
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Data</TableHead>
-                      <TableHead>Usuário</TableHead>
-                      <TableHead>Nick</TableHead>
-                      <TableHead>Pacote</TableHead>
-                      <TableHead>Valor</TableHead>
-                      <TableHead>PIN</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {purchases.map((purchase) => (
-                      <TableRow key={purchase.id}>
-                        <TableCell className="text-sm">
-                          {format(new Date(purchase.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {purchase.profiles?.email || "—"}
-                        </TableCell>
-                        <TableCell className="text-sm font-medium">
-                          {purchase.profiles?.nick || "—"}
-                        </TableCell>
-                        <TableCell>
-                          {purchase.shop_plans?.name || "—"}
-                          {purchase.shop_plans && (
-                            <span className="text-xs text-muted-foreground ml-1">
-                              ({purchase.shop_plans.cash_amount} Cash)
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-medium text-primary">
-                          {purchase.shop_plans ? `R$ ${purchase.shop_plans.price.toFixed(2)}` : "—"}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {purchase.cash_pins?.pin_code || "—"}
-                        </TableCell>
-                        <TableCell>
-                          {getStatusBadge(purchase.payment_status)}
-                        </TableCell>
+        {hasFinancialAccess && (
+          <TabsContent value="purchases">
+            <Card>
+              <CardHeader>
+                <CardTitle>Histórico de Compras</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {purchases.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    Nenhuma compra registrada.
+                  </p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Usuário</TableHead>
+                        <TableHead>Nick</TableHead>
+                        <TableHead>Pacote</TableHead>
+                        <TableHead>Valor</TableHead>
+                        <TableHead>PIN</TableHead>
+                        <TableHead>Status</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+                    </TableHeader>
+                    <TableBody>
+                      {purchases.map((purchase) => (
+                        <TableRow key={purchase.id}>
+                          <TableCell className="text-sm">
+                            {format(new Date(purchase.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {purchase.profiles?.email || "—"}
+                          </TableCell>
+                          <TableCell className="text-sm font-medium">
+                            {purchase.profiles?.nick || "—"}
+                          </TableCell>
+                          <TableCell>
+                            {purchase.shop_plans?.name || "—"}
+                            {purchase.shop_plans && (
+                              <span className="text-xs text-muted-foreground ml-1">
+                                ({purchase.shop_plans.cash_amount} Cash)
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-medium text-primary">
+                            {purchase.shop_plans ? `R$ ${purchase.shop_plans.price.toFixed(2)}` : "—"}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {purchase.cash_pins?.pin_code || "—"}
+                          </TableCell>
+                          <TableCell>
+                            {getStatusBadge(purchase.payment_status)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         <TabsContent value="downloads">
           <Card>
