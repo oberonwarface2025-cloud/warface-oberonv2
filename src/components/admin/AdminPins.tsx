@@ -559,7 +559,7 @@ const AdminPins = () => {
           </div>
           <p className="text-xs text-muted-foreground">
             Os PINs gerados são únicos e não se repetem com os existentes no sistema. 
-            <strong> Pacotes a partir de R$75 dão direito a 3 PINs (1 GP, 1 CASH, 1 CROWN).</strong>
+            <strong> Os pacotes "CASH LENDÁRIO" e "OBERON CASH SUPREMO" dão direito a 3 PINs (1 GP, 1 CASH, 1 CROWN).</strong>
           </p>
         </CardContent>
       </Card>
@@ -673,7 +673,8 @@ const AdminPins = () => {
               const total = pins.filter((p) => p.shop_plan_id === plan.id).length;
               const available = getAvailableCount(plan.id);
               const used = total - available;
-              const isPremium = plan.price >= 75;
+              const planNameUpper = plan.name.toUpperCase();
+              const isPremium = planNameUpper.includes("CASH LENDÁRIO") || planNameUpper.includes("OBERON CASH SUPREMO");
               
               return (
                 <Card key={plan.id} className={`bg-muted/50 ${isPremium ? 'border-yellow-500/50' : ''}`}>
