@@ -11,6 +11,15 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
 
+interface PurchasePin {
+  id: string;
+  cash_pin_id: string;
+  cash_pins: {
+    pin_code: string;
+    currency_type: string;
+  };
+}
+
 interface Purchase {
   id: string;
   shop_plan_id: string;
@@ -24,8 +33,16 @@ interface Purchase {
   };
   cash_pins: {
     pin_code: string;
+    currency_type: string;
   } | null;
+  purchase_pins?: PurchasePin[];
 }
+
+const CURRENCY_COLORS: Record<string, string> = {
+  GP: "bg-yellow-500",
+  CASH: "bg-green-500",
+  CROWN: "bg-purple-500",
+};
 
 const MyPurchases = () => {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
@@ -54,7 +71,12 @@ const MyPurchases = () => {
         .select(`
           *,
           shop_plans (name, cash_amount, price),
-          cash_pins (pin_code)
+          cash_pins (pin_code, currency_type),
+          purchase_pins (
+            id,
+            cash_pin_id,
+            cash_pins (pin_code, currency_type)
+          )
         `)
         .eq("payment_status", "approved")
         .order("created_at", { ascending: false });
@@ -73,6 +95,16 @@ const MyPurchases = () => {
     try {
       await navigator.clipboard.writeText(pin);
       toast.success("PIN copiado!");
+    } catch (error) {
+      toast.error("Erro ao copiar");
+    }
+  };
+
+  const copyAllPins = async (pins: { pin_code: string; currency_type: string }[]) => {
+    try {
+      const allPins = pins.map(p => `${p.currency_type}: ${p.pin_code}`).join("\n");
+      await navigator.clipboard.writeText(allPins);
+      toast.success("Todos os PINs copiados!");
     } catch (error) {
       toast.error("Erro ao copiar");
     }
@@ -126,6 +158,33 @@ const MyPurchases = () => {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  // Get all PINs for a purchase (from purchase_pins or fallback to cash_pins)
+  const getPurchasePins = (purchase: Purchase) => {
+    const pins: { pin_code: string; currency_type: string }[] = [];
+    
+    // First check purchase_pins (new system)
+    if (purchase.purchase_pins && purchase.purchase_pins.length > 0) {
+      purchase.purchase_pins.forEach(pp => {
+        if (pp.cash_pins) {
+          pins.push({
+            pin_code: pp.cash_pins.pin_code,
+            currency_type: pp.cash_pins.currency_type
+          });
+        }
+      });
+    }
+    
+    // Fallback to single cash_pin (old system)
+    if (pins.length === 0 && purchase.cash_pins) {
+      pins.push({
+        pin_code: purchase.cash_pins.pin_code,
+        currency_type: purchase.cash_pins.currency_type || 'CASH'
+      });
+    }
+    
+    return pins;
   };
 
   if (authLoading || loading) {
@@ -185,69 +244,102 @@ const MyPurchases = () => {
           </Card>
         ) : (
           <div className="space-y-4">
-            {purchases.map((purchase) => (
-              <Card 
-                key={purchase.id} 
-                className={`${isCombat ? "border-primary/30 corner-cut bg-card/50" : ""}`}
-              >
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <CardTitle className={`text-lg ${isCombat ? "font-mono text-primary" : ""}`}>
-                      {purchase.shop_plans?.name || "Pacote"}
-                    </CardTitle>
-                    {getStatusBadge(purchase.payment_status)}
-                  </div>
-                  <CardDescription className={isCombat ? "font-mono" : ""}>
-                    {formatDate(purchase.created_at)} • {purchase.shop_plans?.cash_amount.toLocaleString()} Cash • R$ {Number(purchase.shop_plans?.price || 0).toFixed(2)}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {purchase.payment_status === "approved" && purchase.cash_pins?.pin_code ? (
-                    <div className={`flex items-center justify-between p-4 rounded-lg ${isCombat ? "bg-primary/10 border border-primary/30" : "bg-green-500/10 border border-green-500/30"}`}>
-                      <div className="flex items-center gap-3">
-                        <Key className={`w-5 h-5 ${isCombat ? "text-primary" : "text-green-500"}`} />
-                        <div>
-                          <p className="text-sm text-muted-foreground">Seu PIN:</p>
-                          <code className={`text-xl font-bold ${isCombat ? "font-mono text-primary" : "text-green-500"}`}>
-                            {purchase.cash_pins.pin_code}
-                          </code>
-                        </div>
+            {purchases.map((purchase) => {
+              const pins = getPurchasePins(purchase);
+              const hasMultiplePins = pins.length > 1;
+              
+              return (
+                <Card 
+                  key={purchase.id} 
+                  className={`${isCombat ? "border-primary/30 corner-cut bg-card/50" : ""}`}
+                >
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <CardTitle className={`text-lg ${isCombat ? "font-mono text-primary" : ""}`}>
+                        {purchase.shop_plans?.name || "Pacote"}
+                        {hasMultiplePins && (
+                          <Badge className="ml-2 bg-yellow-500/20 text-yellow-500 border-yellow-500/30">
+                            {pins.length} PINs
+                          </Badge>
+                        )}
+                      </CardTitle>
+                      {getStatusBadge(purchase.payment_status)}
+                    </div>
+                    <CardDescription className={isCombat ? "font-mono" : ""}>
+                      {formatDate(purchase.created_at)} • {purchase.shop_plans?.cash_amount.toLocaleString()} Cash • R$ {Number(purchase.shop_plans?.price || 0).toFixed(2)}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {purchase.payment_status === "approved" && pins.length > 0 ? (
+                      <div className="space-y-3">
+                        {pins.map((pin, index) => (
+                          <div 
+                            key={index}
+                            className={`flex items-center justify-between p-4 rounded-lg ${isCombat ? "bg-primary/10 border border-primary/30" : "bg-green-500/10 border border-green-500/30"}`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <Key className={`w-5 h-5 ${isCombat ? "text-primary" : "text-green-500"}`} />
+                              <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <Badge className={`${CURRENCY_COLORS[pin.currency_type] || 'bg-gray-500'} text-white text-xs`}>
+                                    {pin.currency_type}
+                                  </Badge>
+                                  <p className="text-sm text-muted-foreground">PIN:</p>
+                                </div>
+                                <code className={`text-xl font-bold ${isCombat ? "font-mono text-primary" : "text-green-500"}`}>
+                                  {pin.pin_code}
+                                </code>
+                              </div>
+                            </div>
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              onClick={() => copyPin(pin.pin_code)}
+                              className={isCombat ? "corner-cut" : ""}
+                            >
+                              <Copy className="w-4 h-4 mr-1" />
+                              Copiar
+                            </Button>
+                          </div>
+                        ))}
+                        
+                        {hasMultiplePins && (
+                          <Button 
+                            variant="secondary" 
+                            className="w-full"
+                            onClick={() => copyAllPins(pins)}
+                          >
+                            <Copy className="w-4 h-4 mr-2" />
+                            Copiar Todos os PINs
+                          </Button>
+                        )}
                       </div>
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => copyPin(purchase.cash_pins!.pin_code)}
-                        className={isCombat ? "corner-cut" : ""}
-                      >
-                        <Copy className="w-4 h-4 mr-1" />
-                        Copiar
-                      </Button>
-                    </div>
-                  ) : purchase.payment_status === "pending" ? (
-                    <div className="flex items-center gap-2 text-yellow-500">
-                      <Clock className="w-4 h-4 animate-pulse" />
-                      <span className={isCombat ? "font-mono" : ""}>
-                        Aguardando confirmação do pagamento...
-                      </span>
-                    </div>
-                  ) : purchase.payment_status === "error_no_pins" ? (
-                    <div className="flex items-center gap-2 text-orange-500">
-                      <AlertCircle className="w-4 h-4" />
-                      <span className={isCombat ? "font-mono" : ""}>
-                        Pagamento aprovado, mas não havia PINs disponíveis. Entre em contato com o suporte.
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <XCircle className="w-4 h-4" />
-                      <span className={isCombat ? "font-mono" : ""}>
-                        Pagamento não concluído
-                      </span>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+                    ) : purchase.payment_status === "pending" ? (
+                      <div className="flex items-center gap-2 text-yellow-500">
+                        <Clock className="w-4 h-4 animate-pulse" />
+                        <span className={isCombat ? "font-mono" : ""}>
+                          Aguardando confirmação do pagamento...
+                        </span>
+                      </div>
+                    ) : purchase.payment_status === "error_no_pins" ? (
+                      <div className="flex items-center gap-2 text-orange-500">
+                        <AlertCircle className="w-4 h-4" />
+                        <span className={isCombat ? "font-mono" : ""}>
+                          Pagamento aprovado, mas não havia PINs disponíveis. Entre em contato com o suporte.
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <XCircle className="w-4 h-4" />
+                        <span className={isCombat ? "font-mono" : ""}>
+                          Pagamento não concluído
+                        </span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </main>

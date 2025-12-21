@@ -39,7 +39,7 @@ const Shop = () => {
     planName: string;
   } | null>(null);
   const [pinDialog, setPinDialog] = useState(false);
-  const [purchasedPin, setPurchasedPin] = useState<string | null>(null);
+  const [purchasedPins, setPurchasedPins] = useState<{ pin_code: string; currency_type: string }[]>([]);
   const [copied, setCopied] = useState(false);
   const [availablePins, setAvailablePins] = useState<Record<string, number>>({});
   const [creditCardEnabled, setCreditCardEnabled] = useState(false);
@@ -63,14 +63,48 @@ const Shop = () => {
     const interval = setInterval(async () => {
       const { data: purchase } = await supabase
         .from("purchases")
-        .select("*, cash_pins(pin_code)")
+        .select(`
+          *,
+          cash_pins(pin_code, currency_type),
+          purchase_pins(
+            id,
+            cash_pins(pin_code, currency_type)
+          )
+        `)
         .eq("id", currentPurchase.purchaseId)
         .single();
 
-      if (purchase?.payment_status === "approved" && purchase.cash_pin_id) {
+      if (purchase?.payment_status === "approved") {
         setPixDialog(false);
-        setPurchasedPin((purchase as any).cash_pins?.pin_code || "PIN não encontrado");
-        setPinDialog(true);
+        
+        // Collect all PINs
+        const pins: { pin_code: string; currency_type: string }[] = [];
+        
+        // From purchase_pins (new system)
+        if ((purchase as any).purchase_pins && (purchase as any).purchase_pins.length > 0) {
+          (purchase as any).purchase_pins.forEach((pp: any) => {
+            if (pp.cash_pins) {
+              pins.push({
+                pin_code: pp.cash_pins.pin_code,
+                currency_type: pp.cash_pins.currency_type || 'CASH'
+              });
+            }
+          });
+        }
+        
+        // Fallback to single cash_pin (old system)
+        if (pins.length === 0 && (purchase as any).cash_pins) {
+          pins.push({
+            pin_code: (purchase as any).cash_pins.pin_code,
+            currency_type: (purchase as any).cash_pins.currency_type || 'CASH'
+          });
+        }
+        
+        if (pins.length > 0) {
+          setPurchasedPins(pins);
+          setPinDialog(true);
+        }
+        
         setCurrentPurchase(null);
         fetchAvailablePins();
       }
@@ -240,12 +274,21 @@ const Shop = () => {
     }
   };
 
-  const copyPin = async () => {
-    if (!purchasedPin) return;
-    
+  const copyPin = async (pin: string) => {
     try {
-      await navigator.clipboard.writeText(purchasedPin);
+      await navigator.clipboard.writeText(pin);
       toast.success("PIN copiado!");
+    } catch (error) {
+      toast.error("Erro ao copiar");
+    }
+  };
+
+  const copyAllPins = async () => {
+    if (purchasedPins.length === 0) return;
+    try {
+      const allPins = purchasedPins.map(p => `${p.currency_type}: ${p.pin_code}`).join("\n");
+      await navigator.clipboard.writeText(allPins);
+      toast.success("Todos os PINs copiados!");
     } catch (error) {
       toast.error("Erro ao copiar");
     }
@@ -553,25 +596,63 @@ const Shop = () => {
               Pagamento Confirmado!
             </DialogTitle>
             <DialogDescription>
-              Seu PIN de Cash está pronto para uso
+              {purchasedPins.length > 1 
+                ? `Seus ${purchasedPins.length} PINs estão prontos para uso`
+                : "Seu PIN de Cash está pronto para uso"
+              }
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex flex-col items-center gap-6 py-4">
-            <div className="w-full p-6 text-center rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50">
-              <p className="text-sm text-muted-foreground mb-3">Seu PIN:</p>
-              <code className="text-3xl font-black text-green-500 tracking-wider">
-                {purchasedPin}
-              </code>
-            </div>
+          <div className="flex flex-col gap-4 py-4">
+            {purchasedPins.map((pin, index) => (
+              <div 
+                key={index}
+                className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50"
+              >
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Badge className={`${
+                      pin.currency_type === 'GP' ? 'bg-yellow-500' :
+                      pin.currency_type === 'CROWN' ? 'bg-purple-500' :
+                      'bg-green-500'
+                    } text-white text-xs`}>
+                      {pin.currency_type}
+                    </Badge>
+                    <span className="text-sm text-muted-foreground">PIN:</span>
+                  </div>
+                  <code className="text-xl font-black text-green-500 tracking-wider">
+                    {pin.pin_code}
+                  </code>
+                </div>
+                <Button 
+                  size="sm"
+                  variant="outline"
+                  onClick={() => copyPin(pin.pin_code)}
+                >
+                  <Copy className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
 
-            <Button onClick={copyPin} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
-              <Copy className="w-4 h-4" />
-              Copiar PIN
-            </Button>
+            {purchasedPins.length > 1 && (
+              <Button onClick={copyAllPins} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
+                <Copy className="w-4 h-4" />
+                Copiar Todos os PINs
+              </Button>
+            )}
+
+            {purchasedPins.length === 1 && (
+              <Button onClick={() => copyPin(purchasedPins[0].pin_code)} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
+                <Copy className="w-4 h-4" />
+                Copiar PIN
+              </Button>
+            )}
 
             <p className="text-xs text-muted-foreground text-center">
-              Este PIN também está salvo em "Minhas Compras"
+              {purchasedPins.length > 1 
+                ? "Estes PINs também estão salvos em \"Minhas Compras\""
+                : "Este PIN também está salvo em \"Minhas Compras\""
+              }
             </p>
           </div>
         </DialogContent>
