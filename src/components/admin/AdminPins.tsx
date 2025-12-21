@@ -40,6 +40,7 @@ interface ShopPlan {
   id: string;
   name: string;
   cash_amount: number;
+  price: number;
 }
 
 interface CashPin {
@@ -50,18 +51,30 @@ interface CashPin {
   purchased_by: string | null;
   purchased_at: string | null;
   created_at: string;
+  currency_type: string;
 }
+
+type CurrencyType = "GP" | "CASH" | "CROWN";
+
+const CURRENCY_TYPES: { value: CurrencyType; label: string; color: string }[] = [
+  { value: "GP", label: "GP", color: "bg-yellow-500" },
+  { value: "CASH", label: "CASH", color: "bg-green-500" },
+  { value: "CROWN", label: "CROWN", color: "bg-purple-500" },
+];
 
 const AdminPins = () => {
   const [shopPlans, setShopPlans] = useState<ShopPlan[]>([]);
   const [pins, setPins] = useState<CashPin[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<string>("");
+  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyType>("CASH");
   const [newPins, setNewPins] = useState("");
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
   
   // Generator state
   const [generatorPlan, setGeneratorPlan] = useState<string>("");
+  const [generatorCurrency, setGeneratorCurrency] = useState<CurrencyType>("CASH");
   const [generatorQuantity, setGeneratorQuantity] = useState<string>("10");
   const [generating, setGenerating] = useState(false);
   
@@ -75,7 +88,7 @@ const AdminPins = () => {
     try {
       const { data: plans, error: plansError } = await supabase
         .from("shop_plans")
-        .select("id, name, cash_amount")
+        .select("id, name, cash_amount, price")
         .order("order_index");
 
       if (plansError) throw plansError;
@@ -173,6 +186,7 @@ const AdminPins = () => {
         shop_plan_id: generatorPlan,
         pin_code,
         is_used: false,
+        currency_type: generatorCurrency,
       }));
 
       const { data, error } = await supabase
@@ -186,7 +200,7 @@ const AdminPins = () => {
 
       toast({
         title: "Sucesso!",
-        description: `${generatedPins.length} PIN(s) gerado(s) automaticamente.`,
+        description: `${generatedPins.length} PIN(s) de ${generatorCurrency} gerado(s) automaticamente.`,
       });
     } catch (error: any) {
       toast({
@@ -229,6 +243,7 @@ const AdminPins = () => {
         shop_plan_id: selectedPlan,
         pin_code,
         is_used: false,
+        currency_type: selectedCurrency,
       }));
 
       const { data, error } = await supabase
@@ -243,7 +258,7 @@ const AdminPins = () => {
 
       toast({
         title: "Sucesso!",
-        description: `${pinCodes.length} PIN(s) adicionado(s).`,
+        description: `${pinCodes.length} PIN(s) de ${selectedCurrency} adicionado(s).`,
       });
     } catch (error: any) {
       toast({
@@ -280,13 +295,60 @@ const AdminPins = () => {
     }
   };
 
+  const deleteAllAvailablePins = async () => {
+    setDeletingAll(true);
+    try {
+      const availablePinIds = pins.filter(p => !p.is_used).map(p => p.id);
+      
+      if (availablePinIds.length === 0) {
+        toast({
+          title: "Aviso",
+          description: "Não há PINs disponíveis para excluir.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const { error } = await supabase
+        .from("cash_pins")
+        .delete()
+        .in("id", availablePinIds);
+
+      if (error) throw error;
+
+      setPins(pins.filter(p => p.is_used));
+
+      toast({
+        title: "PINs excluídos",
+        description: `${availablePinIds.length} PIN(s) disponíveis foram removidos.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível excluir os PINs.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingAll(false);
+    }
+  };
+
   const getPlanName = (planId: string) => {
     const plan = shopPlans.find((p) => p.id === planId);
     return plan ? plan.name : "Desconhecido";
   };
 
-  const getAvailableCount = (planId: string) => {
-    return pins.filter((p) => p.shop_plan_id === planId && !p.is_used).length;
+  const getAvailableCount = (planId: string, currencyType?: CurrencyType) => {
+    return pins.filter((p) => 
+      p.shop_plan_id === planId && 
+      !p.is_used && 
+      (currencyType ? p.currency_type === currencyType : true)
+    ).length;
+  };
+
+  const getCurrencyBadgeColor = (currency: string) => {
+    const currencyInfo = CURRENCY_TYPES.find(c => c.value === currency);
+    return currencyInfo?.color || "bg-gray-500";
   };
 
   const exportPinsToPDF = () => {
@@ -309,103 +371,105 @@ const AdminPins = () => {
     doc.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, pageWidth / 2, yPosition, { align: "center" });
     yPosition += 15;
 
-    // Group pins by package
+    // Group pins by package and currency
     shopPlans.forEach((plan) => {
-      const planPins = pins.filter((p) => p.shop_plan_id === plan.id);
-      const availablePins = planPins.filter((p) => !p.is_used);
-      const usedPins = planPins.filter((p) => p.is_used);
+      CURRENCY_TYPES.forEach((currency) => {
+        const planPins = pins.filter((p) => p.shop_plan_id === plan.id && p.currency_type === currency.value);
+        const availablePins = planPins.filter((p) => !p.is_used);
+        const usedPins = planPins.filter((p) => p.is_used);
 
-      if (planPins.length === 0) return;
+        if (planPins.length === 0) return;
 
-      // Check if we need a new page
-      if (yPosition > 250) {
-        doc.addPage();
-        yPosition = 20;
-      }
+        // Check if we need a new page
+        if (yPosition > 250) {
+          doc.addPage();
+          yPosition = 20;
+        }
 
-      // Package header
-      doc.setFillColor(220, 38, 38);
-      doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(255, 255, 255);
-      doc.text(`${plan.name} (${plan.cash_amount} Cash)`, marginLeft, yPosition + 2);
-      doc.setTextColor(0, 0, 0);
-      yPosition += 12;
-
-      // Stats
-      doc.setFontSize(9);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Total: ${planPins.length} | Disponíveis: ${availablePins.length} | Usados: ${usedPins.length}`, marginLeft, yPosition);
-      yPosition += 8;
-
-      // Available PINs section
-      if (availablePins.length > 0) {
-        doc.setFontSize(10);
+        // Package header
+        doc.setFillColor(220, 38, 38);
+        doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
+        doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(34, 197, 94);
-        doc.text("PINs Disponíveis:", marginLeft, yPosition);
+        doc.setTextColor(255, 255, 255);
+        doc.text(`${plan.name} - ${currency.value} (${plan.cash_amount} Cash)`, marginLeft, yPosition + 2);
         doc.setTextColor(0, 0, 0);
-        yPosition += lineHeight;
+        yPosition += 12;
 
+        // Stats
         doc.setFontSize(9);
-        doc.setFont("courier", "normal");
-        
-        // Display PINs in columns
-        let colIndex = 0;
-        availablePins.forEach((pin, index) => {
-          if (yPosition > 280) {
-            doc.addPage();
-            yPosition = 20;
-          }
-          
-          const xPos = marginLeft + (colIndex * columnWidth);
-          doc.text(pin.pin_code, xPos, yPosition);
-          colIndex++;
-          
-          if (colIndex >= 4) {
-            colIndex = 0;
-            yPosition += lineHeight;
-          }
-        });
-        
-        if (colIndex !== 0) yPosition += lineHeight;
-        yPosition += 5;
-      }
+        doc.setFont("helvetica", "normal");
+        doc.text(`Total: ${planPins.length} | Disponíveis: ${availablePins.length} | Usados: ${usedPins.length}`, marginLeft, yPosition);
+        yPosition += 8;
 
-      // Used PINs section
-      if (usedPins.length > 0) {
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(249, 115, 22);
-        doc.text("PINs Usados:", marginLeft, yPosition);
-        doc.setTextColor(0, 0, 0);
-        yPosition += lineHeight;
+        // Available PINs section
+        if (availablePins.length > 0) {
+          doc.setFontSize(10);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(34, 197, 94);
+          doc.text("PINs Disponíveis:", marginLeft, yPosition);
+          doc.setTextColor(0, 0, 0);
+          yPosition += lineHeight;
 
-        doc.setFontSize(9);
-        doc.setFont("courier", "normal");
-        
-        let colIndex = 0;
-        usedPins.forEach((pin) => {
-          if (yPosition > 280) {
-            doc.addPage();
-            yPosition = 20;
-          }
+          doc.setFontSize(9);
+          doc.setFont("courier", "normal");
           
-          const xPos = marginLeft + (colIndex * columnWidth);
-          doc.text(pin.pin_code, xPos, yPosition);
-          colIndex++;
+          // Display PINs in columns
+          let colIndex = 0;
+          availablePins.forEach((pin) => {
+            if (yPosition > 280) {
+              doc.addPage();
+              yPosition = 20;
+            }
+            
+            const xPos = marginLeft + (colIndex * columnWidth);
+            doc.text(pin.pin_code, xPos, yPosition);
+            colIndex++;
+            
+            if (colIndex >= 4) {
+              colIndex = 0;
+              yPosition += lineHeight;
+            }
+          });
           
-          if (colIndex >= 4) {
-            colIndex = 0;
-            yPosition += lineHeight;
-          }
-        });
-        
-        if (colIndex !== 0) yPosition += lineHeight;
-      }
+          if (colIndex !== 0) yPosition += lineHeight;
+          yPosition += 5;
+        }
 
-      yPosition += 15;
+        // Used PINs section
+        if (usedPins.length > 0) {
+          doc.setFontSize(10);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(249, 115, 22);
+          doc.text("PINs Usados:", marginLeft, yPosition);
+          doc.setTextColor(0, 0, 0);
+          yPosition += lineHeight;
+
+          doc.setFontSize(9);
+          doc.setFont("courier", "normal");
+          
+          let colIndex = 0;
+          usedPins.forEach((pin) => {
+            if (yPosition > 280) {
+              doc.addPage();
+              yPosition = 20;
+            }
+            
+            const xPos = marginLeft + (colIndex * columnWidth);
+            doc.text(pin.pin_code, xPos, yPosition);
+            colIndex++;
+            
+            if (colIndex >= 4) {
+              colIndex = 0;
+              yPosition += lineHeight;
+            }
+          });
+          
+          if (colIndex !== 0) yPosition += lineHeight;
+        }
+
+        yPosition += 15;
+      });
     });
 
     // Save the PDF
@@ -421,6 +485,8 @@ const AdminPins = () => {
     return <div className="animate-pulse text-center py-8">Carregando...</div>;
   }
 
+  const availablePinsCount = pins.filter(p => !p.is_used).length;
+
   return (
     <div className="space-y-6">
       {/* PIN Generator Card */}
@@ -435,7 +501,25 @@ const AdminPins = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-4">
+            <div className="space-y-2">
+              <Label>Tipo de Moeda</Label>
+              <Select value={generatorCurrency} onValueChange={(v) => setGeneratorCurrency(v as CurrencyType)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Escolha a moeda" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CURRENCY_TYPES.map((currency) => (
+                    <SelectItem key={currency.value} value={currency.value}>
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${currency.color}`}></span>
+                        {currency.label}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
               <Label>Selecionar Pacote</Label>
               <Select value={generatorPlan} onValueChange={setGeneratorPlan}>
@@ -445,7 +529,7 @@ const AdminPins = () => {
                 <SelectContent>
                   {shopPlans.map((plan) => (
                     <SelectItem key={plan.id} value={plan.id}>
-                      {plan.name} ({plan.cash_amount} Cash)
+                      {plan.name} ({plan.cash_amount} Cash) - R${plan.price}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -474,7 +558,8 @@ const AdminPins = () => {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Os PINs gerados são únicos e não se repetem com os existentes no sistema.
+            Os PINs gerados são únicos e não se repetem com os existentes no sistema. 
+            <strong> Pacotes a partir de R$75 dão direito a 3 PINs (1 GP, 1 CASH, 1 CROWN).</strong>
           </p>
         </CardContent>
       </Card>
@@ -491,7 +576,25 @@ const AdminPins = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label>Tipo de Moeda</Label>
+              <Select value={selectedCurrency} onValueChange={(v) => setSelectedCurrency(v as CurrencyType)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Escolha a moeda" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CURRENCY_TYPES.map((currency) => (
+                    <SelectItem key={currency.value} value={currency.value}>
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${currency.color}`}></span>
+                        {currency.label}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
               <Label>Selecionar Pacote</Label>
               <Select value={selectedPlan} onValueChange={setSelectedPlan}>
@@ -501,7 +604,7 @@ const AdminPins = () => {
                 <SelectContent>
                   {shopPlans.map((plan) => (
                     <SelectItem key={plan.id} value={plan.id}>
-                      {plan.name} ({plan.cash_amount} Cash) - {getAvailableCount(plan.id)} disponíveis
+                      {plan.name} ({plan.cash_amount} Cash) - R${plan.price}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -532,13 +635,37 @@ const AdminPins = () => {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Package className="w-5 h-5" />
-              Resumo por Pacote
+              Resumo por Pacote e Moeda
             </CardTitle>
           </div>
-          <Button onClick={exportPinsToPDF} variant="outline" className="gap-2">
-            <Download className="w-4 h-4" />
-            Exportar PDF
-          </Button>
+          <div className="flex gap-2">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="gap-2" disabled={deletingAll || availablePinsCount === 0}>
+                  <Trash2 className="w-4 h-4" />
+                  Apagar Todos Disponíveis ({availablePinsCount})
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Apagar todos os PINs disponíveis?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação não pode ser desfeita. Todos os {availablePinsCount} PINs disponíveis (não usados) serão removidos permanentemente.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={deleteAllAvailablePins}>
+                    {deletingAll ? "Excluindo..." : "Excluir Todos"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Button onClick={exportPinsToPDF} variant="outline" className="gap-2">
+              <Download className="w-4 h-4" />
+              Exportar PDF
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -546,12 +673,20 @@ const AdminPins = () => {
               const total = pins.filter((p) => p.shop_plan_id === plan.id).length;
               const available = getAvailableCount(plan.id);
               const used = total - available;
+              const isPremium = plan.price >= 75;
               
               return (
-                <Card key={plan.id} className="bg-muted/50">
+                <Card key={plan.id} className={`bg-muted/50 ${isPremium ? 'border-yellow-500/50' : ''}`}>
                   <CardContent className="pt-4">
-                    <h4 className="font-semibold">{plan.name}</h4>
-                    <p className="text-sm text-muted-foreground">{plan.cash_amount} Cash</p>
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold">{plan.name}</h4>
+                      {isPremium && (
+                        <Badge variant="outline" className="text-yellow-500 border-yellow-500">
+                          3 PINs
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{plan.cash_amount} Cash - R${plan.price}</p>
                     <div className="mt-2 space-y-1 text-sm">
                       <div className="flex justify-between">
                         <span>Total:</span>
@@ -564,6 +699,17 @@ const AdminPins = () => {
                       <div className="flex justify-between text-orange-500">
                         <span>Usados:</span>
                         <span>{used}</span>
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-border/50">
+                        <p className="text-xs text-muted-foreground mb-1">Por moeda (disponíveis):</p>
+                        <div className="flex gap-2">
+                          {CURRENCY_TYPES.map((currency) => (
+                            <Badge key={currency.value} variant="secondary" className="text-xs">
+                              <span className={`w-2 h-2 rounded-full ${currency.color} mr-1`}></span>
+                              {currency.value}: {getAvailableCount(plan.id, currency.value)}
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -591,6 +737,7 @@ const AdminPins = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Pacote</TableHead>
+                  <TableHead>Moeda</TableHead>
                   <TableHead>PIN</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Data de Criação</TableHead>
@@ -600,7 +747,7 @@ const AdminPins = () => {
               <TableBody>
                 {pins.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN cadastrado
                     </TableCell>
                   </TableRow>
@@ -608,6 +755,11 @@ const AdminPins = () => {
                   pins.slice(0, 50).map((pin) => (
                     <TableRow key={pin.id}>
                       <TableCell>{getPlanName(pin.shop_plan_id)}</TableCell>
+                      <TableCell>
+                        <Badge className={`${getCurrencyBadgeColor(pin.currency_type)} text-white`}>
+                          {pin.currency_type}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="font-mono">{pin.pin_code}</TableCell>
                       <TableCell>
                         <Badge variant={pin.is_used ? "secondary" : "default"}>

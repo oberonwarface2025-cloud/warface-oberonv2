@@ -56,6 +56,7 @@ export type Database = {
       cash_pins: {
         Row: {
           created_at: string
+          currency_type: string
           id: string
           is_used: boolean
           pin_code: string
@@ -65,6 +66,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          currency_type?: string
           id?: string
           is_used?: boolean
           pin_code: string
@@ -74,6 +76,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          currency_type?: string
           id?: string
           is_used?: boolean
           pin_code?: string
