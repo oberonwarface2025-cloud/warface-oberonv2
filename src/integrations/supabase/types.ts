@@ -324,6 +324,42 @@ export type Database = {
         }
         Relationships: []
       }
+      purchase_pins: {
+        Row: {
+          cash_pin_id: string
+          created_at: string
+          id: string
+          purchase_id: string
+        }
+        Insert: {
+          cash_pin_id: string
+          created_at?: string
+          id?: string
+          purchase_id: string
+        }
+        Update: {
+          cash_pin_id?: string
+          created_at?: string
+          id?: string
+          purchase_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_pins_cash_pin_id_fkey"
+            columns: ["cash_pin_id"]
+            isOneToOne: false
+            referencedRelation: "cash_pins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_pins_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       purchases: {
         Row: {
           cash_pin_id: string | null

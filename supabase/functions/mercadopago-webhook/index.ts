@@ -5,6 +5,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Plans that get 3 PINs (one of each currency type: GP, CASH, CROWN)
+const PREMIUM_PLANS = ['CASH LENDÁRIO', 'OBERON CASH SUPREMO'];
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -59,12 +62,11 @@ Deno.serve(async (req) => {
 
       // Find the purchase by payment_id or external_reference
       let purchase = null;
-      let purchaseError = null;
 
       // First try to find by payment_id (for PIX payments)
       const { data: pixPurchase, error: pixError } = await supabaseAdmin
         .from('purchases')
-        .select('*')
+        .select('*, shop_plans(name)')
         .eq('payment_id', String(paymentId))
         .single()
 
@@ -79,7 +81,7 @@ Deno.serve(async (req) => {
             // Find the most recent pending purchase for this user and plan
             const { data: cardPurchase, error: cardError } = await supabaseAdmin
               .from('purchases')
-              .select('*')
+              .select('*, shop_plans(name)')
               .eq('user_id', userId)
               .eq('shop_plan_id', shopPlanId)
               .eq('payment_status', 'pending')
@@ -106,61 +108,158 @@ Deno.serve(async (req) => {
 
       // If payment is approved and purchase not yet completed
       if (paymentData.status === 'approved' && purchase.payment_status !== 'approved') {
-        console.log('Payment approved, assigning PIN...')
+        console.log('Payment approved, assigning PIN(s)...')
 
-        // Get a random available PIN
-        const { data: availablePin, error: pinError } = await supabaseAdmin
-          .from('cash_pins')
-          .select('*')
-          .eq('shop_plan_id', purchase.shop_plan_id)
-          .eq('is_used', false)
-          .limit(1)
+        const planName = (purchase as any).shop_plans?.name?.toUpperCase() || '';
+        const isPremiumPlan = PREMIUM_PLANS.some(premium => planName.includes(premium));
+        
+        console.log(`Plan: ${planName}, isPremium: ${isPremiumPlan}`);
 
-        if (pinError || !availablePin || availablePin.length === 0) {
-          console.error('No available PINs!')
-          // Update purchase to indicate error
-          await supabaseAdmin
+        if (isPremiumPlan) {
+          // Premium plan: Get 3 PINs (one GP, one CASH, one CROWN)
+          const currencyTypes = ['GP', 'CASH', 'CROWN'];
+          const assignedPins: string[] = [];
+          let hasError = false;
+
+          for (const currencyType of currencyTypes) {
+            const { data: availablePin, error: pinError } = await supabaseAdmin
+              .from('cash_pins')
+              .select('*')
+              .eq('shop_plan_id', purchase.shop_plan_id)
+              .eq('currency_type', currencyType)
+              .eq('is_used', false)
+              .limit(1)
+
+            if (pinError || !availablePin || availablePin.length === 0) {
+              console.error(`No available ${currencyType} PIN for plan ${purchase.shop_plan_id}`);
+              hasError = true;
+              continue;
+            }
+
+            const selectedPin = availablePin[0];
+
+            // Mark PIN as used and assign to user
+            const { error: updatePinError } = await supabaseAdmin
+              .from('cash_pins')
+              .update({
+                is_used: true,
+                purchased_by: purchase.user_id,
+                purchased_at: new Date().toISOString(),
+              })
+              .eq('id', selectedPin.id)
+
+            if (updatePinError) {
+              console.error(`Error updating ${currencyType} PIN:`, updatePinError);
+              hasError = true;
+              continue;
+            }
+
+            // Link PIN to purchase via purchase_pins table
+            const { error: linkError } = await supabaseAdmin
+              .from('purchase_pins')
+              .insert({
+                purchase_id: purchase.id,
+                cash_pin_id: selectedPin.id
+              });
+
+            if (linkError) {
+              console.error(`Error linking ${currencyType} PIN to purchase:`, linkError);
+            }
+
+            assignedPins.push(selectedPin.id);
+            console.log(`Assigned ${currencyType} PIN: ${selectedPin.id}`);
+          }
+
+          if (assignedPins.length === 0) {
+            // No PINs were assigned
+            await supabaseAdmin
+              .from('purchases')
+              .update({ 
+                payment_status: 'error_no_pins',
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', purchase.id)
+            return new Response('OK', { status: 200, headers: corsHeaders })
+          }
+
+          // Update purchase with approved status and first PIN (for backward compatibility)
+          const { error: updatePurchaseError } = await supabaseAdmin
             .from('purchases')
-            .update({ 
-              payment_status: 'error_no_pins',
-              updated_at: new Date().toISOString()
+            .update({
+              payment_status: 'approved',
+              cash_pin_id: assignedPins[0], // Keep first PIN for backward compatibility
+              updated_at: new Date().toISOString(),
             })
             .eq('id', purchase.id)
-          return new Response('OK', { status: 200, headers: corsHeaders })
+
+          if (updatePurchaseError) {
+            console.error('Error updating purchase:', updatePurchaseError)
+          }
+
+          console.log(`Premium purchase completed with ${assignedPins.length} PINs`);
+
+        } else {
+          // Regular plan: Get 1 PIN (any currency type)
+          const { data: availablePin, error: pinError } = await supabaseAdmin
+            .from('cash_pins')
+            .select('*')
+            .eq('shop_plan_id', purchase.shop_plan_id)
+            .eq('is_used', false)
+            .limit(1)
+
+          if (pinError || !availablePin || availablePin.length === 0) {
+            console.error('No available PINs!')
+            await supabaseAdmin
+              .from('purchases')
+              .update({ 
+                payment_status: 'error_no_pins',
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', purchase.id)
+            return new Response('OK', { status: 200, headers: corsHeaders })
+          }
+
+          const selectedPin = availablePin[0]
+
+          // Mark PIN as used and assign to user
+          const { error: updatePinError } = await supabaseAdmin
+            .from('cash_pins')
+            .update({
+              is_used: true,
+              purchased_by: purchase.user_id,
+              purchased_at: new Date().toISOString(),
+            })
+            .eq('id', selectedPin.id)
+
+          if (updatePinError) {
+            console.error('Error updating PIN:', updatePinError)
+            return new Response('Error', { status: 500, headers: corsHeaders })
+          }
+
+          // Link PIN to purchase via purchase_pins table
+          await supabaseAdmin
+            .from('purchase_pins')
+            .insert({
+              purchase_id: purchase.id,
+              cash_pin_id: selectedPin.id
+            });
+
+          // Update purchase with approved status and PIN
+          const { error: updatePurchaseError } = await supabaseAdmin
+            .from('purchases')
+            .update({
+              payment_status: 'approved',
+              cash_pin_id: selectedPin.id,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', purchase.id)
+
+          if (updatePurchaseError) {
+            console.error('Error updating purchase:', updatePurchaseError)
+          }
+
+          console.log('PIN assigned successfully:', selectedPin.id)
         }
-
-        const selectedPin = availablePin[0]
-
-        // Mark PIN as used and assign to user
-        const { error: updatePinError } = await supabaseAdmin
-          .from('cash_pins')
-          .update({
-            is_used: true,
-            purchased_by: purchase.user_id,
-            purchased_at: new Date().toISOString(),
-          })
-          .eq('id', selectedPin.id)
-
-        if (updatePinError) {
-          console.error('Error updating PIN:', updatePinError)
-          return new Response('Error', { status: 500, headers: corsHeaders })
-        }
-
-        // Update purchase with approved status and PIN
-        const { error: updatePurchaseError } = await supabaseAdmin
-          .from('purchases')
-          .update({
-            payment_status: 'approved',
-            cash_pin_id: selectedPin.id,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', purchase.id)
-
-        if (updatePurchaseError) {
-          console.error('Error updating purchase:', updatePurchaseError)
-        }
-
-        console.log('PIN assigned successfully:', selectedPin.id)
       } else if (paymentData.status !== 'approved') {
         // Update purchase status
         await supabaseAdmin
