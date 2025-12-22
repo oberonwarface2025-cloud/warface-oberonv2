@@ -9,14 +9,7 @@ import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Cop
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 interface ShopPlan {
   id: string;
   name: string;
@@ -26,7 +19,6 @@ interface ShopPlan {
   is_active: boolean;
   order_index: number;
 }
-
 const Shop = () => {
   const [plans, setPlans] = useState<ShopPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,47 +31,51 @@ const Shop = () => {
     planName: string;
   } | null>(null);
   const [pinDialog, setPinDialog] = useState(false);
-  const [purchasedPins, setPurchasedPins] = useState<{ pin_code: string; currency_type: string }[]>([]);
+  const [purchasedPins, setPurchasedPins] = useState<{
+    pin_code: string;
+    currency_type: string;
+  }[]>([]);
   const [copied, setCopied] = useState(false);
   const [availablePins, setAvailablePins] = useState<Record<string, number>>({});
   const [creditCardEnabled, setCreditCardEnabled] = useState(false);
   const [paymentMethodDialog, setPaymentMethodDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
-  
-  const { theme } = useTheme();
-  const { user, isAdmin } = useAuth();
+  const {
+    theme
+  } = useTheme();
+  const {
+    user,
+    isAdmin
+  } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
-
   useEffect(() => {
     fetchPlans();
     fetchAvailablePins();
     fetchCreditCardSetting();
   }, []);
-
   useEffect(() => {
     if (!currentPurchase) return;
-
     const interval = setInterval(async () => {
-      const { data: purchase } = await supabase
-        .from("purchases")
-        .select(`
+      const {
+        data: purchase
+      } = await supabase.from("purchases").select(`
           *,
           cash_pins(pin_code, currency_type),
           purchase_pins(
             id,
             cash_pins(pin_code, currency_type)
           )
-        `)
-        .eq("id", currentPurchase.purchaseId)
-        .single();
-
+        `).eq("id", currentPurchase.purchaseId).single();
       if (purchase?.payment_status === "approved") {
         setPixDialog(false);
-        
+
         // Collect all PINs
-        const pins: { pin_code: string; currency_type: string }[] = [];
-        
+        const pins: {
+          pin_code: string;
+          currency_type: string;
+        }[] = [];
+
         // From purchase_pins (new system)
         if ((purchase as any).purchase_pins && (purchase as any).purchase_pins.length > 0) {
           (purchase as any).purchase_pins.forEach((pp: any) => {
@@ -91,7 +87,7 @@ const Shop = () => {
             }
           });
         }
-        
+
         // Fallback to single cash_pin (old system)
         if (pins.length === 0 && (purchase as any).cash_pins) {
           pins.push({
@@ -99,28 +95,24 @@ const Shop = () => {
             currency_type: (purchase as any).cash_pins.currency_type || 'CASH'
           });
         }
-        
         if (pins.length > 0) {
           setPurchasedPins(pins);
           setPinDialog(true);
         }
-        
         setCurrentPurchase(null);
         fetchAvailablePins();
       }
     }, 3000);
-
     return () => clearInterval(interval);
   }, [currentPurchase]);
-
   const fetchPlans = async () => {
     try {
-      const { data, error } = await supabase
-        .from("shop_plans")
-        .select("*")
-        .eq("is_active", true)
-        .order("order_index", { ascending: true });
-
+      const {
+        data,
+        error
+      } = await supabase.from("shop_plans").select("*").eq("is_active", true).order("order_index", {
+        ascending: true
+      });
       if (error) throw error;
       setPlans(data || []);
     } catch (error) {
@@ -129,18 +121,15 @@ const Shop = () => {
       setLoading(false);
     }
   };
-
   const fetchAvailablePins = async () => {
     try {
-      const { data, error } = await supabase
-        .from("cash_pins")
-        .select("shop_plan_id")
-        .eq("is_used", false);
-
+      const {
+        data,
+        error
+      } = await supabase.from("cash_pins").select("shop_plan_id").eq("is_used", false);
       if (error) throw error;
-
       const counts: Record<string, number> = {};
-      data?.forEach((pin) => {
+      data?.forEach(pin => {
         counts[pin.shop_plan_id] = (counts[pin.shop_plan_id] || 0) + 1;
       });
       setAvailablePins(counts);
@@ -148,15 +137,12 @@ const Shop = () => {
       console.error("Error fetching available pins:", error);
     }
   };
-
   const fetchCreditCardSetting = async () => {
     try {
-      const { data, error } = await supabase
-        .from("site_settings")
-        .select("value")
-        .eq("key", "credit_card_enabled")
-        .single();
-
+      const {
+        data,
+        error
+      } = await supabase.from("site_settings").select("value").eq("key", "credit_card_enabled").single();
       if (!error && data) {
         setCreditCardEnabled(data.value === "true");
       }
@@ -164,38 +150,27 @@ const Shop = () => {
       console.error("Error fetching credit card setting:", error);
     }
   };
-
   const getPlanIcon = (index: number) => {
     const icons = [Coins, Gem, Crown, Trophy, Flame];
     const Icon = icons[index % icons.length];
     return Icon;
   };
-
   const getPlanColor = (index: number) => {
-    const colors = [
-      "from-yellow-500 to-orange-500",
-      "from-cyan-500 to-blue-500", 
-      "from-purple-500 to-pink-500",
-      "from-emerald-500 to-teal-500",
-      "from-red-500 to-orange-500"
-    ];
+    const colors = ["from-yellow-500 to-orange-500", "from-cyan-500 to-blue-500", "from-purple-500 to-pink-500", "from-emerald-500 to-teal-500", "from-red-500 to-orange-500"];
     return colors[index % colors.length];
   };
-
   const handlePurchase = (plan: ShopPlan) => {
     if (!user) {
       toast.error("Faça login para comprar");
       navigate("/auth");
       return;
     }
-
     if (!availablePins[plan.id] || availablePins[plan.id] === 0) {
       toast.error("Pacote esgotado no momento");
       return;
     }
-
     setSelectedPlan(plan);
-    
+
     // If credit card is enabled, show payment method dialog
     if (creditCardEnabled) {
       setPaymentMethodDialog(true);
@@ -204,24 +179,25 @@ const Shop = () => {
       handlePixPayment(plan);
     }
   };
-
   const handlePixPayment = async (plan: ShopPlan) => {
     setPaymentMethodDialog(false);
     setPurchasing(plan.id);
-
     try {
-      const { data, error } = await supabase.functions.invoke("create-pix-payment", {
-        body: { shopPlanId: plan.id },
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke("create-pix-payment", {
+        body: {
+          shopPlanId: plan.id
+        }
       });
-
       if (error) throw error;
-
       if (data.qrCode && data.qrCodeBase64) {
         setCurrentPurchase({
           qrCode: data.qrCode,
           qrCodeBase64: data.qrCodeBase64,
           purchaseId: data.purchaseId,
-          planName: plan.name,
+          planName: plan.name
         });
         setPixDialog(true);
       } else {
@@ -234,18 +210,19 @@ const Shop = () => {
       setPurchasing(null);
     }
   };
-
   const handleCardPayment = async (plan: ShopPlan) => {
     setPaymentMethodDialog(false);
     setPurchasing(plan.id);
-
     try {
-      const { data, error } = await supabase.functions.invoke("create-card-payment", {
-        body: { shopPlanId: plan.id },
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke("create-card-payment", {
+        body: {
+          shopPlanId: plan.id
+        }
       });
-
       if (error) throw error;
-
       if (data.checkoutUrl) {
         // Redirect to Mercado Pago checkout
         window.open(data.checkoutUrl, "_blank");
@@ -260,10 +237,8 @@ const Shop = () => {
       setPurchasing(null);
     }
   };
-
   const copyToClipboard = async () => {
     if (!currentPurchase?.qrCode) return;
-    
     try {
       await navigator.clipboard.writeText(currentPurchase.qrCode);
       setCopied(true);
@@ -273,7 +248,6 @@ const Shop = () => {
       toast.error("Erro ao copiar");
     }
   };
-
   const copyPin = async (pin: string) => {
     try {
       await navigator.clipboard.writeText(pin);
@@ -282,7 +256,6 @@ const Shop = () => {
       toast.error("Erro ao copiar");
     }
   };
-
   const copyAllPins = async () => {
     if (purchasedPins.length === 0) return;
     try {
@@ -293,7 +266,6 @@ const Shop = () => {
       toast.error("Erro ao copiar");
     }
   };
-
   const getBestValue = () => {
     if (plans.length === 0) return null;
     return plans.reduce((best, plan) => {
@@ -302,11 +274,8 @@ const Shop = () => {
       return valueRatio > bestRatio ? plan : best;
     }, plans[0]);
   };
-
   const bestValuePlan = getBestValue();
-
-  return (
-    <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
+  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
       <Header />
       
       <main className="pt-24 pb-12">
@@ -318,11 +287,7 @@ const Shop = () => {
           <div className="container mx-auto px-4 py-12 relative">
             <div className="flex items-center justify-between flex-wrap gap-6">
               <div>
-                <Button
-                  variant="ghost"
-                  onClick={() => navigate("/")}
-                  className="mb-6 gap-2 hover:bg-primary/10"
-                >
+                <Button variant="ghost" onClick={() => navigate("/")} className="mb-6 gap-2 hover:bg-primary/10">
                   <ArrowLeft className="w-4 h-4" />
                   Voltar
                 </Button>
@@ -340,30 +305,23 @@ const Shop = () => {
                       <span className="text-primary">CASH</span>
                     </h1>
                     <p className="text-muted-foreground mt-1">
-                      Potencialize sua experiência com itens premium
+                      ​FAÇA LOGIN PARA COMPRAR!    
                     </p>
                   </div>
                 </div>
               </div>
 
-              {user && (
-                <Button
-                  variant="outline"
-                  onClick={() => navigate("/my-purchases")}
-                  className="gap-2 border-primary/50 hover:bg-primary/10 hover:border-primary"
-                >
+              {user && <Button variant="outline" onClick={() => navigate("/my-purchases")} className="gap-2 border-primary/50 hover:bg-primary/10 hover:border-primary">
                   <Package className="w-4 h-4" />
                   Minhas Compras
-                </Button>
-              )}
+                </Button>}
             </div>
           </div>
         </div>
 
         <div className="container mx-auto px-4">
           {/* Plans Grid */}
-          {loading ? (
-            <div className="flex items-center justify-center py-20">
+          {loading ? <div className="flex items-center justify-center py-20">
               <div className="relative">
                 <div className="absolute inset-0 bg-primary/30 blur-xl rounded-full animate-pulse" />
                 <div className="relative flex flex-col items-center gap-4">
@@ -371,9 +329,7 @@ const Shop = () => {
                   <span className="text-muted-foreground">Carregando ofertas...</span>
                 </div>
               </div>
-            </div>
-          ) : plans.length === 0 ? (
-            <div className="text-center py-20">
+            </div> : plans.length === 0 ? <div className="text-center py-20">
               <div className="inline-flex p-6 bg-card rounded-2xl border border-border mb-6">
                 <Coins className="w-16 h-16 text-muted-foreground" />
               </div>
@@ -381,73 +337,51 @@ const Shop = () => {
               <p className="text-muted-foreground">
                 Volte em breve para conferir novas ofertas
               </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {plans.map((plan, index) => {
-                const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
-                const available = availablePins[plan.id] || 0;
-                const isOutOfStock = available === 0;
-                const Icon = getPlanIcon(index);
-                const gradientColor = getPlanColor(index);
-                
-                return (
-                  <div
-                    key={plan.id}
-                    className={`group relative transition-all duration-500 ${
-                      isOutOfStock ? "opacity-50 grayscale" : "hover:-translate-y-2"
-                    }`}
-                    style={{ animationDelay: `${index * 100}ms` }}
-                  >
+            const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
+            const available = availablePins[plan.id] || 0;
+            const isOutOfStock = available === 0;
+            const Icon = getPlanIcon(index);
+            const gradientColor = getPlanColor(index);
+            return <div key={plan.id} className={`group relative transition-all duration-500 ${isOutOfStock ? "opacity-50 grayscale" : "hover:-translate-y-2"}`} style={{
+              animationDelay: `${index * 100}ms`
+            }}>
                     {/* Glow Effect */}
-                    {!isOutOfStock && (
-                      <div className={`absolute inset-0 bg-gradient-to-r ${gradientColor} opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 rounded-2xl`} />
-                    )}
+                    {!isOutOfStock && <div className={`absolute inset-0 bg-gradient-to-r ${gradientColor} opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 rounded-2xl`} />}
                     
                     {/* Card */}
-                    <div className={`relative h-full bg-card border rounded-2xl overflow-hidden transition-all duration-300 ${
-                      isBestValue 
-                        ? "border-primary shadow-[0_0_30px_rgba(var(--primary),0.3)]" 
-                        : "border-border group-hover:border-primary/50"
-                    }`}>
+                    <div className={`relative h-full bg-card border rounded-2xl overflow-hidden transition-all duration-300 ${isBestValue ? "border-primary shadow-[0_0_30px_rgba(var(--primary),0.3)]" : "border-border group-hover:border-primary/50"}`}>
                       
                       {/* Best Value Badge */}
-                      {isBestValue && !isOutOfStock && (
-                        <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
+                      {isBestValue && !isOutOfStock && <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
                           <div className="flex items-center justify-center gap-1">
                             <Star className="w-3 h-3 fill-current" />
                             Melhor Valor
                             <Star className="w-3 h-3 fill-current" />
                           </div>
-                        </div>
-                      )}
+                        </div>}
 
                       {/* Out of Stock Badge */}
-                      {isOutOfStock && (
-                        <div className="absolute top-0 left-0 right-0 bg-destructive text-destructive-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
+                      {isOutOfStock && <div className="absolute top-0 left-0 right-0 bg-destructive text-destructive-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
                           Esgotado
-                        </div>
-                      )}
+                        </div>}
 
                       <div className={`p-6 ${isBestValue || isOutOfStock ? "pt-10" : ""}`}>
                         {/* Icon */}
                         <div className="flex justify-center mb-6">
                           <div className={`relative p-5 rounded-2xl bg-gradient-to-br ${gradientColor}`}>
                             <Icon className="w-10 h-10 text-white" />
-                            {!isOutOfStock && (
-                              <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradientColor} blur-lg opacity-50 -z-10`} />
-                            )}
+                            {!isOutOfStock && <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${gradientColor} blur-lg opacity-50 -z-10`} />}
                           </div>
                         </div>
 
                         {/* Name & Description */}
                         <div className="text-center mb-6">
                           <h3 className="text-xl font-bold mb-2">{plan.name}</h3>
-                          {plan.description && (
-                            <p className="text-sm text-muted-foreground line-clamp-2">
+                          {plan.description && <p className="text-sm text-muted-foreground line-clamp-2">
                               {plan.description}
-                            </p>
-                          )}
+                            </p>}
                         </div>
 
                         {/* Cash Amount */}
@@ -476,56 +410,44 @@ const Shop = () => {
                         </div>
 
                         {/* Button */}
-                        <Button
-                          className={`w-full gap-2 h-12 text-base font-bold transition-all duration-300 ${
-                            isBestValue && !isOutOfStock
-                              ? "bg-primary hover:bg-primary/90 shadow-lg shadow-primary/30"
-                              : ""
-                          }`}
-                          variant={isBestValue && !isOutOfStock ? "default" : "outline"}
-                          onClick={() => handlePurchase(plan)}
-                          disabled={purchasing === plan.id || isOutOfStock}
-                        >
-                          {purchasing === plan.id ? (
-                            <>
+                        <Button className={`w-full gap-2 h-12 text-base font-bold transition-all duration-300 ${isBestValue && !isOutOfStock ? "bg-primary hover:bg-primary/90 shadow-lg shadow-primary/30" : ""}`} variant={isBestValue && !isOutOfStock ? "default" : "outline"} onClick={() => handlePurchase(plan)} disabled={purchasing === plan.id || isOutOfStock}>
+                          {purchasing === plan.id ? <>
                               <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                               Processando...
-                            </>
-                          ) : isOutOfStock ? (
-                            "Indisponível"
-                          ) : (
-                            <>
+                            </> : isOutOfStock ? "Indisponível" : <>
                               <QrCode className="w-5 h-5" />
                               Comprar com PIX
-                            </>
-                          )}
+                            </>}
                         </Button>
 
                         {/* Stock - Only visible for admins */}
-                        {isAdmin && (
-                          <div className="flex items-center justify-center gap-2 mt-4">
+                        {isAdmin && <div className="flex items-center justify-center gap-2 mt-4">
                             <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
                             <span className="text-xs text-muted-foreground">
                               {available > 0 ? `${available} em estoque` : "Sem estoque"}
                             </span>
-                          </div>
-                        )}
+                          </div>}
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  </div>;
+          })}
+            </div>}
 
           {/* Features Section */}
           <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              { icon: Shield, title: "Pagamento Seguro", desc: "Transações via PIX com confirmação instantânea" },
-              { icon: Zap, title: "Entrega Imediata", desc: "PIN disponível assim que o pagamento for confirmado" },
-              { icon: Sparkles, title: "Suporte 24/7", desc: "Equipe pronta para ajudar em qualquer problema" },
-            ].map((feature, i) => (
-              <div key={i} className="flex items-start gap-4 p-6 bg-card/50 rounded-xl border border-border">
+            {[{
+            icon: Shield,
+            title: "Pagamento Seguro",
+            desc: "Transações via PIX com confirmação instantânea"
+          }, {
+            icon: Zap,
+            title: "Entrega Imediata",
+            desc: "PIN disponível assim que o pagamento for confirmado"
+          }, {
+            icon: Sparkles,
+            title: "Suporte 24/7",
+            desc: "Equipe pronta para ajudar em qualquer problema"
+          }].map((feature, i) => <div key={i} className="flex items-start gap-4 p-6 bg-card/50 rounded-xl border border-border">
                 <div className="p-3 bg-primary/10 rounded-lg">
                   <feature.icon className="w-6 h-6 text-primary" />
                 </div>
@@ -533,8 +455,7 @@ const Shop = () => {
                   <h4 className="font-bold mb-1">{feature.title}</h4>
                   <p className="text-sm text-muted-foreground">{feature.desc}</p>
                 </div>
-              </div>
-            ))}
+              </div>)}
           </div>
         </div>
       </main>
@@ -553,15 +474,9 @@ const Shop = () => {
           </DialogHeader>
           
           <div className="flex flex-col items-center gap-6 py-4">
-            {currentPurchase?.qrCodeBase64 && (
-              <div className="relative p-2 bg-white rounded-2xl shadow-lg">
-                <img 
-                  src={`data:image/png;base64,${currentPurchase.qrCodeBase64}`}
-                  alt="QR Code PIX"
-                  className="w-56 h-56 rounded-lg"
-                />
-              </div>
-            )}
+            {currentPurchase?.qrCodeBase64 && <div className="relative p-2 bg-white rounded-2xl shadow-lg">
+                <img src={`data:image/png;base64,${currentPurchase.qrCodeBase64}`} alt="QR Code PIX" className="w-56 h-56 rounded-lg" />
+              </div>}
 
             <div className="w-full space-y-3">
               <p className="text-sm text-muted-foreground text-center">
@@ -598,26 +513,15 @@ const Shop = () => {
               Pagamento Confirmado!
             </DialogTitle>
             <DialogDescription>
-              {purchasedPins.length > 1 
-                ? `Seus ${purchasedPins.length} PINs estão prontos para uso`
-                : "Seu PIN de Cash está pronto para uso"
-              }
+              {purchasedPins.length > 1 ? `Seus ${purchasedPins.length} PINs estão prontos para uso` : "Seu PIN de Cash está pronto para uso"}
             </DialogDescription>
           </DialogHeader>
           
           <div className="flex flex-col gap-4 py-4">
-            {purchasedPins.map((pin, index) => (
-              <div 
-                key={index}
-                className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50"
-              >
+            {purchasedPins.map((pin, index) => <div key={index} className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <Badge className={`${
-                      pin.currency_type === 'GP' ? 'bg-yellow-500' :
-                      pin.currency_type === 'CROWN' ? 'bg-purple-500' :
-                      'bg-green-500'
-                    } text-white text-xs`}>
+                    <Badge className={`${pin.currency_type === 'GP' ? 'bg-yellow-500' : pin.currency_type === 'CROWN' ? 'bg-purple-500' : 'bg-green-500'} text-white text-xs`}>
                       {pin.currency_type}
                     </Badge>
                     <span className="text-sm text-muted-foreground">PIN:</span>
@@ -626,35 +530,23 @@ const Shop = () => {
                     {pin.pin_code}
                   </code>
                 </div>
-                <Button 
-                  size="sm"
-                  variant="outline"
-                  onClick={() => copyPin(pin.pin_code)}
-                >
+                <Button size="sm" variant="outline" onClick={() => copyPin(pin.pin_code)}>
                   <Copy className="w-4 h-4" />
                 </Button>
-              </div>
-            ))}
+              </div>)}
 
-            {purchasedPins.length > 1 && (
-              <Button onClick={copyAllPins} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
+            {purchasedPins.length > 1 && <Button onClick={copyAllPins} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
                 <Copy className="w-4 h-4" />
                 Copiar Todos os PINs
-              </Button>
-            )}
+              </Button>}
 
-            {purchasedPins.length === 1 && (
-              <Button onClick={() => copyPin(purchasedPins[0].pin_code)} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
+            {purchasedPins.length === 1 && <Button onClick={() => copyPin(purchasedPins[0].pin_code)} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
                 <Copy className="w-4 h-4" />
                 Copiar PIN
-              </Button>
-            )}
+              </Button>}
 
             <p className="text-xs text-muted-foreground text-center">
-              {purchasedPins.length > 1 
-                ? "Estes PINs também estão salvos em \"Minhas Compras\""
-                : "Este PIN também está salvo em \"Minhas Compras\""
-              }
+              {purchasedPins.length > 1 ? "Estes PINs também estão salvos em \"Minhas Compras\"" : "Este PIN também está salvo em \"Minhas Compras\""}
             </p>
           </div>
         </DialogContent>
@@ -674,23 +566,13 @@ const Shop = () => {
           </DialogHeader>
           
           <div className="flex flex-col gap-4 py-4">
-            <Button
-              variant="outline"
-              className="h-20 flex-col gap-2 hover:bg-primary/10 hover:border-primary"
-              onClick={() => selectedPlan && handlePixPayment(selectedPlan)}
-              disabled={purchasing !== null}
-            >
+            <Button variant="outline" className="h-20 flex-col gap-2 hover:bg-primary/10 hover:border-primary" onClick={() => selectedPlan && handlePixPayment(selectedPlan)} disabled={purchasing !== null}>
               <QrCode className="w-8 h-8 text-primary" />
               <span className="font-bold">Pagar com PIX</span>
               <span className="text-xs text-muted-foreground">Pagamento instantâneo via QR Code</span>
             </Button>
 
-            <Button
-              variant="outline"
-              className="h-20 flex-col gap-2 hover:bg-green-500/10 hover:border-green-500"
-              onClick={() => selectedPlan && handleCardPayment(selectedPlan)}
-              disabled={purchasing !== null}
-            >
+            <Button variant="outline" className="h-20 flex-col gap-2 hover:bg-green-500/10 hover:border-green-500" onClick={() => selectedPlan && handleCardPayment(selectedPlan)} disabled={purchasing !== null}>
               <CreditCard className="w-8 h-8 text-green-500" />
               <span className="font-bold">Cartão de Crédito</span>
               <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -702,8 +584,6 @@ const Shop = () => {
       </Dialog>
 
       <Footer />
-    </div>
-  );
+    </div>;
 };
-
 export default Shop;
