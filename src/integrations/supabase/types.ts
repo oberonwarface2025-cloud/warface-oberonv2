@@ -418,7 +418,9 @@ export type Database = {
         Row: {
           cash_amount: number
           created_at: string | null
+          crown_amount: number
           description: string | null
+          gp_amount: number
           id: string
           is_active: boolean | null
           name: string
@@ -429,7 +431,9 @@ export type Database = {
         Insert: {
           cash_amount: number
           created_at?: string | null
+          crown_amount?: number
           description?: string | null
+          gp_amount?: number
           id?: string
           is_active?: boolean | null
           name: string
@@ -440,7 +444,9 @@ export type Database = {
         Update: {
           cash_amount?: number
           created_at?: string | null
+          crown_amount?: number
           description?: string | null
+          gp_amount?: number
           id?: string
           is_active?: boolean | null
           name?: string
