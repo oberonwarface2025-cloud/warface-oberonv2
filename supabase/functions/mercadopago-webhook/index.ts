@@ -10,6 +10,10 @@ async function sendTelegramNotification(data: {
   planName: string
   price: number
   playerNick: string
+  playerEmail: string
+  cashAmount: number
+  crownAmount: number
+  gpAmount: number
   paymentMethod: string
   purchaseDate: string
 }) {
@@ -40,13 +44,24 @@ async function sendTelegramNotification(data: {
     // Format payment method for display
     const paymentMethodDisplay = data.paymentMethod === 'pix' ? '💸 PIX' : '💳 Cartão'
 
+    // Build currencies info
+    const currenciesInfo: string[] = []
+    if (data.cashAmount > 0) currenciesInfo.push(`💵 Cash: ${data.cashAmount.toLocaleString('pt-BR')}`)
+    if (data.crownAmount > 0) currenciesInfo.push(`👑 Crown: ${data.crownAmount.toLocaleString('pt-BR')}`)
+    if (data.gpAmount > 0) currenciesInfo.push(`🪙 GP: ${data.gpAmount.toLocaleString('pt-BR')}`)
+
     // Create message with emojis and formatting
     const message = `
 🎮 *NOVA VENDA APROVADA!* 🎮
 
 📦 *Produto:* ${data.planName}
 💰 *Valor:* R$ ${data.price.toFixed(2)}
-👤 *Jogador:* ${data.playerNick}
+
+🎁 *Conteúdo do Pacote:*
+${currenciesInfo.join('\n')}
+
+👤 *Nick:* ${data.playerNick}
+📧 *Email:* ${data.playerEmail}
 ${paymentMethodDisplay}
 
 📅 *Data:* ${formattedDate}
@@ -284,11 +299,16 @@ Deno.serve(async (req) => {
         console.log(`Purchase completed with ${assignedPins.length} PIN(s)`);
 
         // Send Telegram notification
-        const playerNick = userProfile?.nick || userProfile?.email || 'Desconhecido'
+        const playerNick = userProfile?.nick || 'Não informado'
+        const playerEmail = userProfile?.email || 'Não informado'
         await sendTelegramNotification({
           planName: shopPlan.name,
           price: Number(shopPlan.price),
           playerNick: playerNick,
+          playerEmail: playerEmail,
+          cashAmount: shopPlan.cash_amount || 0,
+          crownAmount: shopPlan.crown_amount || 0,
+          gpAmount: shopPlan.gp_amount || 0,
           paymentMethod: paymentMethod,
           purchaseDate: new Date().toISOString()
         })
