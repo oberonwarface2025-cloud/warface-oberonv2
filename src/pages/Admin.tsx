@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy, Shield } from "lucide-react";
+import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy, Shield, BarChart3 } from "lucide-react";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
@@ -16,6 +16,7 @@ import AdminSettings from "@/components/admin/AdminSettings";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminPins from "@/components/admin/AdminPins";
 import { AdminHistory } from "@/components/admin/AdminHistory";
+import { AdminFinancial } from "@/components/admin/AdminFinancial";
 import AdminClans from "@/components/admin/AdminClans";
 import AdminStaff from "@/components/admin/AdminStaff";
 
@@ -60,10 +61,14 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="settings" className="w-full">
-          <TabsList className="grid w-full grid-cols-7 lg:grid-cols-14 mb-8">
+          <TabsList className="grid w-full grid-cols-5 lg:grid-cols-15 mb-8">
             <TabsTrigger value="settings" className="gap-2">
               <Settings className="w-4 h-4 hidden sm:inline" />
               Config
+            </TabsTrigger>
+            <TabsTrigger value="financial" className="gap-2">
+              <BarChart3 className="w-4 h-4 hidden sm:inline" />
+              Financeiro
             </TabsTrigger>
             <TabsTrigger value="users" className="gap-2">
               <UserCog className="w-4 h-4 hidden sm:inline" />
@@ -121,6 +126,10 @@ const Admin = () => {
 
           <TabsContent value="settings">
             <AdminSettings />
+          </TabsContent>
+
+          <TabsContent value="financial">
+            <AdminFinancial />
           </TabsContent>
 
           <TabsContent value="users">
