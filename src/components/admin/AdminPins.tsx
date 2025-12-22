@@ -428,10 +428,6 @@ const AdminPins = () => {
       }
     };
 
-    // Get current time for comparing recent PINs (last 24 hours)
-    const now = new Date();
-    const last24Hours = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-
     // Group pins by package and currency
     shopPlans.forEach((plan) => {
       CURRENCY_TYPES.forEach((currency) => {
@@ -450,13 +446,28 @@ const AdminPins = () => {
         // Get the correct amount based on currency type
         const currencyAmount = getAmountByCurrency(plan, currency.value);
 
-        // Package header
+        // Get creation date of first available PIN for header
+        const firstAvailablePin = availablePins.length > 0 ? availablePins[0] : null;
+        const headerDate = firstAvailablePin 
+          ? new Date(firstAvailablePin.created_at).toLocaleString("pt-BR", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit"
+            })
+          : null;
+
+        // Package header with date
         doc.setFillColor(220, 38, 38);
         doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(255, 255, 255);
-        doc.text(`${plan.name} - ${currency.value} (${currencyAmount} ${currency.value})`, marginLeft, yPosition + 2);
+        const headerText = headerDate 
+          ? `${plan.name} - ${currency.value} (${currencyAmount} ${currency.value}) - ${headerDate}`
+          : `${plan.name} - ${currency.value} (${currencyAmount} ${currency.value})`;
+        doc.text(headerText, marginLeft, yPosition + 2);
         doc.setTextColor(0, 0, 0);
         yPosition += 12;
 
@@ -477,8 +488,9 @@ const AdminPins = () => {
 
           doc.setFontSize(7);
           doc.setFont("courier", "normal");
+          doc.setTextColor(0, 0, 0);
           
-          // Display PINs as commands, one per line, with date/time for recent ones
+          // Display PINs as commands, one per line
           availablePins.forEach((pin) => {
             if (yPosition > 280) {
               doc.addPage();
@@ -487,25 +499,7 @@ const AdminPins = () => {
             
             const currencyCode = getCurrencyCode(currency.value);
             const command = `/create_pin ${pin.pin_code} /addmoney {0} ${currencyCode} ${currencyAmount}`;
-            
-            // Check if PIN is recent (last 24 hours)
-            const pinDate = new Date(pin.created_at);
-            const isRecent = pinDate > last24Hours;
-            
-            if (isRecent) {
-              const dateTimeStr = pinDate.toLocaleString("pt-BR", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-              });
-              doc.setTextColor(34, 197, 94);
-              doc.text(`${command}  [NOVO - ${dateTimeStr}]`, marginLeft, yPosition);
-              doc.setTextColor(0, 0, 0);
-            } else {
-              doc.text(command, marginLeft, yPosition);
-            }
+            doc.text(command, marginLeft, yPosition);
             yPosition += lineHeight;
           });
           
