@@ -61,68 +61,70 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="settings" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 lg:grid-cols-15 mb-8">
-            <TabsTrigger value="settings" className="gap-2">
-              <Settings className="w-4 h-4 hidden sm:inline" />
-              Config
-            </TabsTrigger>
-            <TabsTrigger value="financial" className="gap-2">
-              <BarChart3 className="w-4 h-4 hidden sm:inline" />
-              Financeiro
-            </TabsTrigger>
-            <TabsTrigger value="users" className="gap-2">
-              <UserCog className="w-4 h-4 hidden sm:inline" />
-              Usuários
-            </TabsTrigger>
-            <TabsTrigger value="history" className="gap-2">
-              <History className="w-4 h-4 hidden sm:inline" />
-              Histórico
-            </TabsTrigger>
-            <TabsTrigger value="theme" className="gap-2">
-              <Palette className="w-4 h-4 hidden sm:inline" />
-              Tema
-            </TabsTrigger>
-            <TabsTrigger value="bans" className="gap-2">
-              <Ban className="w-4 h-4 hidden sm:inline" />
-              Bans
-            </TabsTrigger>
-            <TabsTrigger value="clans" className="gap-2">
-              <Trophy className="w-4 h-4 hidden sm:inline" />
-              Clãs
-            </TabsTrigger>
-            <TabsTrigger value="shop" className="gap-2">
-              <ShoppingCart className="w-4 h-4 hidden sm:inline" />
-              Loja
-            </TabsTrigger>
-            <TabsTrigger value="pins" className="gap-2">
-              <Key className="w-4 h-4 hidden sm:inline" />
-              PINs
-            </TabsTrigger>
-            <TabsTrigger value="eula" className="gap-2">
-              <FileText className="w-4 h-4 hidden sm:inline" />
-              EULA
-            </TabsTrigger>
-            <TabsTrigger value="downloads" className="gap-2">
-              <Download className="w-4 h-4 hidden sm:inline" />
-              Downloads
-            </TabsTrigger>
-            <TabsTrigger value="news" className="gap-2">
-              <Newspaper className="w-4 h-4 hidden sm:inline" />
-              Notícias
-            </TabsTrigger>
-            <TabsTrigger value="updates" className="gap-2">
-              <RefreshCw className="w-4 h-4 hidden sm:inline" />
-              Updates
-            </TabsTrigger>
-            <TabsTrigger value="community" className="gap-2">
-              <Users className="w-4 h-4 hidden sm:inline" />
-              Comunidade
-            </TabsTrigger>
-            <TabsTrigger value="staff" className="gap-2">
-              <Shield className="w-4 h-4 hidden sm:inline" />
-              Staff
-            </TabsTrigger>
-          </TabsList>
+          <div className="overflow-x-auto pb-2 mb-6">
+            <TabsList className="inline-flex h-auto flex-wrap gap-1 bg-muted/50 p-1">
+              <TabsTrigger value="settings" className="gap-2 text-xs sm:text-sm">
+                <Settings className="w-4 h-4" />
+                <span className="hidden sm:inline">Config</span>
+              </TabsTrigger>
+              <TabsTrigger value="financial" className="gap-2 text-xs sm:text-sm">
+                <BarChart3 className="w-4 h-4" />
+                <span className="hidden sm:inline">Financeiro</span>
+              </TabsTrigger>
+              <TabsTrigger value="users" className="gap-2 text-xs sm:text-sm">
+                <UserCog className="w-4 h-4" />
+                <span className="hidden sm:inline">Usuários</span>
+              </TabsTrigger>
+              <TabsTrigger value="history" className="gap-2 text-xs sm:text-sm">
+                <History className="w-4 h-4" />
+                <span className="hidden sm:inline">Histórico</span>
+              </TabsTrigger>
+              <TabsTrigger value="theme" className="gap-2 text-xs sm:text-sm">
+                <Palette className="w-4 h-4" />
+                <span className="hidden sm:inline">Tema</span>
+              </TabsTrigger>
+              <TabsTrigger value="bans" className="gap-2 text-xs sm:text-sm">
+                <Ban className="w-4 h-4" />
+                <span className="hidden sm:inline">Bans</span>
+              </TabsTrigger>
+              <TabsTrigger value="clans" className="gap-2 text-xs sm:text-sm">
+                <Trophy className="w-4 h-4" />
+                <span className="hidden sm:inline">Clãs</span>
+              </TabsTrigger>
+              <TabsTrigger value="shop" className="gap-2 text-xs sm:text-sm">
+                <ShoppingCart className="w-4 h-4" />
+                <span className="hidden sm:inline">Loja</span>
+              </TabsTrigger>
+              <TabsTrigger value="pins" className="gap-2 text-xs sm:text-sm">
+                <Key className="w-4 h-4" />
+                <span className="hidden sm:inline">PINs</span>
+              </TabsTrigger>
+              <TabsTrigger value="eula" className="gap-2 text-xs sm:text-sm">
+                <FileText className="w-4 h-4" />
+                <span className="hidden sm:inline">EULA</span>
+              </TabsTrigger>
+              <TabsTrigger value="downloads" className="gap-2 text-xs sm:text-sm">
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">Downloads</span>
+              </TabsTrigger>
+              <TabsTrigger value="news" className="gap-2 text-xs sm:text-sm">
+                <Newspaper className="w-4 h-4" />
+                <span className="hidden sm:inline">Notícias</span>
+              </TabsTrigger>
+              <TabsTrigger value="updates" className="gap-2 text-xs sm:text-sm">
+                <RefreshCw className="w-4 h-4" />
+                <span className="hidden sm:inline">Updates</span>
+              </TabsTrigger>
+              <TabsTrigger value="community" className="gap-2 text-xs sm:text-sm">
+                <Users className="w-4 h-4" />
+                <span className="hidden sm:inline">Comunidade</span>
+              </TabsTrigger>
+              <TabsTrigger value="staff" className="gap-2 text-xs sm:text-sm">
+                <Shield className="w-4 h-4" />
+                <span className="hidden sm:inline">Staff</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="settings">
             <AdminSettings />
