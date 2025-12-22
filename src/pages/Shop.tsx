@@ -47,7 +47,7 @@ const Shop = () => {
   const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
   
   const { theme } = useTheme();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
 
@@ -501,13 +501,15 @@ const Shop = () => {
                           )}
                         </Button>
 
-                        {/* Stock */}
-                        <div className="flex items-center justify-center gap-2 mt-4">
-                          <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
-                          <span className="text-xs text-muted-foreground">
-                            {available > 0 ? `${available} em estoque` : "Sem estoque"}
-                          </span>
-                        </div>
+                        {/* Stock - Only visible for admins */}
+                        {isAdmin && (
+                          <div className="flex items-center justify-center gap-2 mt-4">
+                            <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
+                            <span className="text-xs text-muted-foreground">
+                              {available > 0 ? `${available} em estoque` : "Sem estoque"}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
