@@ -7,8 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Key, Plus, Trash2, Package, Wand2, Download } from "lucide-react";
+import { Key, Plus, Trash2, Package, Wand2, Download, CalendarIcon } from "lucide-react";
 import jsPDF from "jspdf";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -79,6 +83,9 @@ const AdminPins = () => {
   const [generatorCurrency, setGeneratorCurrency] = useState<CurrencyType>("CASH");
   const [generatorQuantity, setGeneratorQuantity] = useState<string>("10");
   const [generating, setGenerating] = useState(false);
+  
+  // Export date filter state
+  const [exportDate, setExportDate] = useState<Date | undefined>(undefined);
   
   const { toast } = useToast();
 
@@ -354,6 +361,31 @@ const AdminPins = () => {
   };
 
   const exportPinsToPDF = () => {
+    // Filter pins by selected date
+    let filteredPins = pins;
+    if (exportDate) {
+      const startOfDay = new Date(exportDate);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(exportDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      
+      filteredPins = pins.filter((pin) => {
+        const pinDate = new Date(pin.created_at);
+        return pinDate >= startOfDay && pinDate <= endOfDay;
+      });
+    }
+
+    if (filteredPins.length === 0) {
+      toast({
+        title: "Aviso",
+        description: exportDate 
+          ? `Nenhum PIN encontrado para a data ${format(exportDate, "dd/MM/yyyy", { locale: ptBR })}.`
+          : "Nenhum PIN disponível para exportar.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     let yPosition = 20;
@@ -366,10 +398,14 @@ const AdminPins = () => {
     doc.text("Relatório de PINs - Warface Oberon", pageWidth / 2, yPosition, { align: "center" });
     yPosition += 10;
 
-    // Date
+    // Date filter info
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, pageWidth / 2, yPosition, { align: "center" });
+    if (exportDate) {
+      doc.text(`PINs gerados em: ${format(exportDate, "dd/MM/yyyy", { locale: ptBR })}`, pageWidth / 2, yPosition, { align: "center" });
+      yPosition += 6;
+    }
+    doc.text(`Exportado em: ${new Date().toLocaleString("pt-BR")}`, pageWidth / 2, yPosition, { align: "center" });
     yPosition += 15;
 
     // Helper function to get currency code for command
@@ -399,7 +435,7 @@ const AdminPins = () => {
     // Group pins by package and currency
     shopPlans.forEach((plan) => {
       CURRENCY_TYPES.forEach((currency) => {
-        const planPins = pins.filter((p) => p.shop_plan_id === plan.id && p.currency_type === currency.value);
+        const planPins = filteredPins.filter((p) => p.shop_plan_id === plan.id && p.currency_type === currency.value);
         const availablePins = planPins.filter((p) => !p.is_used);
         const usedPins = planPins.filter((p) => p.is_used);
 
@@ -672,7 +708,7 @@ const AdminPins = () => {
               Resumo por Pacote e Moeda
             </CardTitle>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap items-center">
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" className="gap-2" disabled={deletingAll || availablePinsCount === 0}>
@@ -695,9 +731,40 @@ const AdminPins = () => {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+            
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="gap-2 min-w-[180px] justify-start">
+                  <CalendarIcon className="w-4 h-4" />
+                  {exportDate ? format(exportDate, "dd/MM/yyyy", { locale: ptBR }) : "Filtrar por data"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  mode="single"
+                  selected={exportDate}
+                  onSelect={setExportDate}
+                  locale={ptBR}
+                  initialFocus
+                />
+                {exportDate && (
+                  <div className="p-2 border-t">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="w-full"
+                      onClick={() => setExportDate(undefined)}
+                    >
+                      Limpar filtro
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+            
             <Button onClick={exportPinsToPDF} variant="outline" className="gap-2">
               <Download className="w-4 h-4" />
-              Exportar PDF
+              Exportar PDF {exportDate ? `(${format(exportDate, "dd/MM", { locale: ptBR })})` : "(Todos)"}
             </Button>
           </div>
         </CardHeader>
