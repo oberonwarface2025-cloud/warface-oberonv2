@@ -5,6 +5,82 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Function to send Telegram notification
+async function sendTelegramNotification(data: {
+  planName: string
+  price: number
+  playerNick: string
+  paymentMethod: string
+  purchaseDate: string
+}) {
+  const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
+  const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
+
+  if (!telegramBotToken || !telegramChatId) {
+    console.log('Telegram not configured, skipping notification')
+    return
+  }
+
+  try {
+    // Format date for Brazil timezone
+    const date = new Date(data.purchaseDate)
+    const formattedDate = date.toLocaleDateString('pt-BR', { 
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    })
+    const formattedTime = date.toLocaleTimeString('pt-BR', { 
+      timeZone: 'America/Sao_Paulo',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    })
+
+    // Format payment method for display
+    const paymentMethodDisplay = data.paymentMethod === 'pix' ? '💸 PIX' : '💳 Cartão'
+
+    // Create message with emojis and formatting
+    const message = `
+🎮 *NOVA VENDA APROVADA!* 🎮
+
+📦 *Produto:* ${data.planName}
+💰 *Valor:* R$ ${data.price.toFixed(2)}
+👤 *Jogador:* ${data.playerNick}
+${paymentMethodDisplay}
+
+📅 *Data:* ${formattedDate}
+⏰ *Hora:* ${formattedTime}
+
+✅ Pagamento confirmado com sucesso!
+    `.trim()
+
+    const telegramResponse = await fetch(
+      `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          chat_id: telegramChatId,
+          text: message,
+          parse_mode: 'Markdown',
+        }),
+      }
+    )
+
+    if (!telegramResponse.ok) {
+      const errorResult = await telegramResponse.text()
+      console.error('Telegram API error:', errorResult)
+    } else {
+      console.log('Telegram notification sent successfully')
+    }
+  } catch (error) {
+    console.error('Error sending Telegram notification:', error)
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -57,13 +133,16 @@ Deno.serve(async (req) => {
       const paymentData = await mpResponse.json()
       console.log('Payment status:', paymentData.status)
 
+      // Determine payment method
+      const paymentMethod = paymentData.payment_method_id === 'pix' ? 'pix' : 'card'
+
       // Find the purchase by payment_id or external_reference
       let purchase = null;
 
       // First try to find by payment_id (for PIX payments)
       const { data: pixPurchase, error: pixError } = await supabaseAdmin
         .from('purchases')
-        .select('*, shop_plans(*)')
+        .select('*, shop_plans(*), profiles:user_id(nick, email)')
         .eq('payment_id', String(paymentId))
         .single()
 
@@ -78,7 +157,7 @@ Deno.serve(async (req) => {
             // Find the most recent pending purchase for this user and plan
             const { data: cardPurchase, error: cardError } = await supabaseAdmin
               .from('purchases')
-              .select('*, shop_plans(*)')
+              .select('*, shop_plans(*), profiles:user_id(nick, email)')
               .eq('user_id', userId)
               .eq('shop_plan_id', shopPlanId)
               .eq('payment_status', 'pending')
@@ -194,6 +273,16 @@ Deno.serve(async (req) => {
         }
 
         console.log(`Purchase completed with ${assignedPins.length} PIN(s)`);
+
+        // Send Telegram notification
+        const playerNick = purchase.profiles?.nick || purchase.profiles?.email || 'Desconhecido'
+        await sendTelegramNotification({
+          planName: shopPlan.name,
+          price: Number(shopPlan.price),
+          playerNick: playerNick,
+          paymentMethod: paymentMethod,
+          purchaseDate: new Date().toISOString()
+        })
 
       } else if (paymentData.status !== 'approved') {
         // Update purchase status
