@@ -53,19 +53,28 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Check if there are available PINs
-    const { data: availablePins, error: pinsError } = await supabaseAdmin
-      .from('cash_pins')
-      .select('id')
-      .eq('shop_plan_id', shopPlanId)
-      .eq('is_used', false)
-      .limit(1)
+    // Determine which currency types the plan needs
+    const requiredCurrencies: string[] = [];
+    if (shopPlan.cash_amount > 0) requiredCurrencies.push('CASH');
+    if (shopPlan.crown_amount > 0) requiredCurrencies.push('CROWN');
+    if (shopPlan.gp_amount > 0) requiredCurrencies.push('GP');
 
-    if (pinsError || !availablePins || availablePins.length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'No PINs available for this package' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+    // Check if there are available PINs for each required currency
+    for (const currency of requiredCurrencies) {
+      const { data: availablePins, error: pinsError } = await supabaseAdmin
+        .from('cash_pins')
+        .select('id')
+        .eq('shop_plan_id', shopPlanId)
+        .eq('currency_type', currency)
+        .eq('is_used', false)
+        .limit(1)
+
+      if (pinsError || !availablePins || availablePins.length === 0) {
+        return new Response(
+          JSON.stringify({ error: `No ${currency} PINs available for this package` }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
     }
 
     // Get Mercado Pago access token from database
@@ -84,13 +93,19 @@ Deno.serve(async (req) => {
       )
     }
 
+    // Build description based on currencies
+    const descParts: string[] = [];
+    if (shopPlan.cash_amount > 0) descParts.push(`${shopPlan.cash_amount} Cash`);
+    if (shopPlan.crown_amount > 0) descParts.push(`${shopPlan.crown_amount} Crown`);
+    if (shopPlan.gp_amount > 0) descParts.push(`${shopPlan.gp_amount} GP`);
+
     // Create a preference for credit card checkout
     const preferenceData = {
       items: [
         {
           id: shopPlanId,
-          title: `${shopPlan.name} - ${shopPlan.cash_amount} Cash`,
-          description: shopPlan.description || `Pacote de ${shopPlan.cash_amount} Cash Points`,
+          title: `${shopPlan.name} - ${descParts.join(' + ')}`,
+          description: shopPlan.description || `Pacote de ${descParts.join(' + ')}`,
           quantity: 1,
           currency_id: 'BRL',
           unit_price: Number(shopPlan.price),
