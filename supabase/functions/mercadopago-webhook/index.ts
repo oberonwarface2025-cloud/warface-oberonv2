@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
         .from('site_settings')
         .select('value')
         .eq('key', 'mercadopago_access_token')
-        .single()
+        .maybeSingle()
 
       const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
       
@@ -142,36 +142,38 @@ Deno.serve(async (req) => {
       // First try to find by payment_id (for PIX payments)
       const { data: pixPurchase, error: pixError } = await supabaseAdmin
         .from('purchases')
-        .select('*, shop_plans(*), profiles:user_id(nick, email)')
+        .select('*, shop_plans(*)')
         .eq('payment_id', String(paymentId))
-        .single()
+        .maybeSingle()
 
       if (!pixError && pixPurchase) {
         purchase = pixPurchase;
+        console.log('Found purchase by payment_id:', purchase.id)
       } else {
         // For card payments, try to find by external_reference (user_id|shop_plan_id)
         const externalRef = paymentData.external_reference;
+        console.log('Trying external_reference:', externalRef)
         if (externalRef) {
           const [userId, shopPlanId] = externalRef.split('|');
           if (userId && shopPlanId) {
             // Find the most recent pending purchase for this user and plan
-            const { data: cardPurchase, error: cardError } = await supabaseAdmin
+            const { data: cardPurchases, error: cardError } = await supabaseAdmin
               .from('purchases')
-              .select('*, shop_plans(*), profiles:user_id(nick, email)')
+              .select('*, shop_plans(*)')
               .eq('user_id', userId)
               .eq('shop_plan_id', shopPlanId)
               .eq('payment_status', 'pending')
               .order('created_at', { ascending: false })
               .limit(1)
-              .single()
 
-            if (!cardError && cardPurchase) {
-              purchase = cardPurchase;
+            if (!cardError && cardPurchases && cardPurchases.length > 0) {
+              purchase = cardPurchases[0];
+              console.log('Found purchase by external_reference:', purchase.id)
               // Update the purchase with the actual payment ID
               await supabaseAdmin
                 .from('purchases')
                 .update({ payment_id: String(paymentId) })
-                .eq('id', cardPurchase.id);
+                .eq('id', purchase.id);
             }
           }
         }
@@ -181,6 +183,13 @@ Deno.serve(async (req) => {
         console.log('Purchase not found for payment:', paymentId)
         return new Response('OK', { status: 200, headers: corsHeaders })
       }
+
+      // Get user profile for nick
+      const { data: userProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('nick, email')
+        .eq('id', purchase.user_id)
+        .maybeSingle()
 
       // If payment is approved and purchase not yet completed
       if (paymentData.status === 'approved' && purchase.payment_status !== 'approved') {
@@ -200,7 +209,7 @@ Deno.serve(async (req) => {
         const assignedPins: string[] = [];
 
         for (const currencyType of currenciesToAssign) {
-          const { data: availablePin, error: pinError } = await supabaseAdmin
+          const { data: availablePins, error: pinError } = await supabaseAdmin
             .from('cash_pins')
             .select('*')
             .eq('shop_plan_id', purchase.shop_plan_id)
@@ -208,12 +217,12 @@ Deno.serve(async (req) => {
             .eq('is_used', false)
             .limit(1)
 
-          if (pinError || !availablePin || availablePin.length === 0) {
+          if (pinError || !availablePins || availablePins.length === 0) {
             console.error(`No available ${currencyType} PIN for plan ${purchase.shop_plan_id}`);
             continue;
           }
 
-          const selectedPin = availablePin[0];
+          const selectedPin = availablePins[0];
 
           // Mark PIN as used and assign to user
           const { error: updatePinError } = await supabaseAdmin
@@ -275,7 +284,7 @@ Deno.serve(async (req) => {
         console.log(`Purchase completed with ${assignedPins.length} PIN(s)`);
 
         // Send Telegram notification
-        const playerNick = purchase.profiles?.nick || purchase.profiles?.email || 'Desconhecido'
+        const playerNick = userProfile?.nick || userProfile?.email || 'Desconhecido'
         await sendTelegramNotification({
           planName: shopPlan.name,
           price: Number(shopPlan.price),
