@@ -402,6 +402,16 @@ const AdminPins = () => {
         doc.text(`Total: ${planPins.length} | Disponíveis: ${availablePins.length} | Usados: ${usedPins.length}`, marginLeft, yPosition);
         yPosition += 8;
 
+        // Helper function to get currency code for command
+        const getCurrencyCode = (currencyType: string): string => {
+          switch (currencyType) {
+            case 'CASH': return 'cry';
+            case 'GP': return 'game';
+            case 'CROWN': return 'crown';
+            default: return 'cry';
+          }
+        };
+
         // Available PINs section
         if (availablePins.length > 0) {
           doc.setFontSize(10);
@@ -411,28 +421,22 @@ const AdminPins = () => {
           doc.setTextColor(0, 0, 0);
           yPosition += lineHeight;
 
-          doc.setFontSize(9);
+          doc.setFontSize(7);
           doc.setFont("courier", "normal");
           
-          // Display PINs in columns
-          let colIndex = 0;
+          // Display PINs as commands, one per line
           availablePins.forEach((pin) => {
             if (yPosition > 280) {
               doc.addPage();
               yPosition = 20;
             }
             
-            const xPos = marginLeft + (colIndex * columnWidth);
-            doc.text(pin.pin_code, xPos, yPosition);
-            colIndex++;
-            
-            if (colIndex >= 4) {
-              colIndex = 0;
-              yPosition += lineHeight;
-            }
+            const currencyCode = getCurrencyCode(currency.value);
+            const command = `/create_pin ${pin.pin_code} /addmoney {0} ${currencyCode} ${plan.cash_amount}`;
+            doc.text(command, marginLeft, yPosition);
+            yPosition += lineHeight;
           });
           
-          if (colIndex !== 0) yPosition += lineHeight;
           yPosition += 5;
         }
 
@@ -445,27 +449,21 @@ const AdminPins = () => {
           doc.setTextColor(0, 0, 0);
           yPosition += lineHeight;
 
-          doc.setFontSize(9);
+          doc.setFontSize(7);
           doc.setFont("courier", "normal");
           
-          let colIndex = 0;
+          // Display used PINs as commands, one per line
           usedPins.forEach((pin) => {
             if (yPosition > 280) {
               doc.addPage();
               yPosition = 20;
             }
             
-            const xPos = marginLeft + (colIndex * columnWidth);
-            doc.text(pin.pin_code, xPos, yPosition);
-            colIndex++;
-            
-            if (colIndex >= 4) {
-              colIndex = 0;
-              yPosition += lineHeight;
-            }
+            const currencyCode = getCurrencyCode(currency.value);
+            const command = `/create_pin ${pin.pin_code} /addmoney {0} ${currencyCode} ${plan.cash_amount}`;
+            doc.text(command, marginLeft, yPosition);
+            yPosition += lineHeight;
           });
-          
-          if (colIndex !== 0) yPosition += lineHeight;
         }
 
         yPosition += 15;
