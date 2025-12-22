@@ -40,6 +40,8 @@ interface ShopPlan {
   id: string;
   name: string;
   cash_amount: number;
+  crown_amount: number;
+  gp_amount: number;
   price: number;
 }
 
@@ -88,7 +90,7 @@ const AdminPins = () => {
     try {
       const { data: plans, error: plansError } = await supabase
         .from("shop_plans")
-        .select("id, name, cash_amount, price")
+        .select("id, name, cash_amount, crown_amount, gp_amount, price")
         .order("order_index");
 
       if (plansError) throw plansError;
@@ -357,7 +359,6 @@ const AdminPins = () => {
     let yPosition = 20;
     const lineHeight = 6;
     const marginLeft = 20;
-    const columnWidth = 45;
 
     // Title
     doc.setFontSize(18);
@@ -370,6 +371,30 @@ const AdminPins = () => {
     doc.setFont("helvetica", "normal");
     doc.text(`Gerado em: ${new Date().toLocaleString("pt-BR")}`, pageWidth / 2, yPosition, { align: "center" });
     yPosition += 15;
+
+    // Helper function to get currency code for command
+    const getCurrencyCode = (currencyType: string): string => {
+      switch (currencyType) {
+        case 'CASH': return 'cry';
+        case 'GP': return 'game';
+        case 'CROWN': return 'crown';
+        default: return 'cry';
+      }
+    };
+
+    // Helper function to get amount based on currency type
+    const getAmountByCurrency = (plan: ShopPlan, currencyType: string): number => {
+      switch (currencyType) {
+        case 'CASH': return plan.cash_amount;
+        case 'GP': return plan.gp_amount;
+        case 'CROWN': return plan.crown_amount;
+        default: return plan.cash_amount;
+      }
+    };
+
+    // Get current time for comparing recent PINs (last 24 hours)
+    const now = new Date();
+    const last24Hours = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
     // Group pins by package and currency
     shopPlans.forEach((plan) => {
@@ -386,13 +411,16 @@ const AdminPins = () => {
           yPosition = 20;
         }
 
+        // Get the correct amount based on currency type
+        const currencyAmount = getAmountByCurrency(plan, currency.value);
+
         // Package header
         doc.setFillColor(220, 38, 38);
         doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(255, 255, 255);
-        doc.text(`${plan.name} - ${currency.value} (${plan.cash_amount} Cash)`, marginLeft, yPosition + 2);
+        doc.text(`${plan.name} - ${currency.value} (${currencyAmount} ${currency.value})`, marginLeft, yPosition + 2);
         doc.setTextColor(0, 0, 0);
         yPosition += 12;
 
@@ -401,16 +429,6 @@ const AdminPins = () => {
         doc.setFont("helvetica", "normal");
         doc.text(`Total: ${planPins.length} | Disponíveis: ${availablePins.length} | Usados: ${usedPins.length}`, marginLeft, yPosition);
         yPosition += 8;
-
-        // Helper function to get currency code for command
-        const getCurrencyCode = (currencyType: string): string => {
-          switch (currencyType) {
-            case 'CASH': return 'cry';
-            case 'GP': return 'game';
-            case 'CROWN': return 'crown';
-            default: return 'cry';
-          }
-        };
 
         // Available PINs section
         if (availablePins.length > 0) {
@@ -424,7 +442,7 @@ const AdminPins = () => {
           doc.setFontSize(7);
           doc.setFont("courier", "normal");
           
-          // Display PINs as commands, one per line
+          // Display PINs as commands, one per line, with date/time for recent ones
           availablePins.forEach((pin) => {
             if (yPosition > 280) {
               doc.addPage();
@@ -432,8 +450,26 @@ const AdminPins = () => {
             }
             
             const currencyCode = getCurrencyCode(currency.value);
-            const command = `/create_pin ${pin.pin_code} /addmoney {0} ${currencyCode} ${plan.cash_amount}`;
-            doc.text(command, marginLeft, yPosition);
+            const command = `/create_pin ${pin.pin_code} /addmoney {0} ${currencyCode} ${currencyAmount}`;
+            
+            // Check if PIN is recent (last 24 hours)
+            const pinDate = new Date(pin.created_at);
+            const isRecent = pinDate > last24Hours;
+            
+            if (isRecent) {
+              const dateTimeStr = pinDate.toLocaleString("pt-BR", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit"
+              });
+              doc.setTextColor(34, 197, 94);
+              doc.text(`${command}  [NOVO - ${dateTimeStr}]`, marginLeft, yPosition);
+              doc.setTextColor(0, 0, 0);
+            } else {
+              doc.text(command, marginLeft, yPosition);
+            }
             yPosition += lineHeight;
           });
           
@@ -460,7 +496,7 @@ const AdminPins = () => {
             }
             
             const currencyCode = getCurrencyCode(currency.value);
-            const command = `/create_pin ${pin.pin_code} /addmoney {0} ${currencyCode} ${plan.cash_amount}`;
+            const command = `/create_pin ${pin.pin_code} /addmoney {0} ${currencyCode} ${currencyAmount}`;
             doc.text(command, marginLeft, yPosition);
             yPosition += lineHeight;
           });

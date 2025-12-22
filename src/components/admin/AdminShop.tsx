@@ -16,6 +16,8 @@ interface ShopPlan {
   id: string;
   name: string;
   cash_amount: number;
+  crown_amount: number;
+  gp_amount: number;
   price: number;
   description: string | null;
   is_active: boolean;
@@ -30,6 +32,8 @@ const AdminShop = () => {
   const [formData, setFormData] = useState({
     name: "",
     cash_amount: "",
+    crown_amount: "",
+    gp_amount: "",
     price: "",
     description: "",
     is_active: true,
@@ -67,6 +71,8 @@ const AdminShop = () => {
       const planData = {
         name: formData.name,
         cash_amount: parseInt(formData.cash_amount),
+        crown_amount: parseInt(formData.crown_amount) || 0,
+        gp_amount: parseInt(formData.gp_amount) || 0,
         price: parseFloat(formData.price),
         description: formData.description || null,
         is_active: formData.is_active,
@@ -115,6 +121,8 @@ const AdminShop = () => {
     setFormData({
       name: plan.name,
       cash_amount: plan.cash_amount.toString(),
+      crown_amount: plan.crown_amount.toString(),
+      gp_amount: plan.gp_amount.toString(),
       price: plan.price.toString(),
       description: plan.description || "",
       is_active: plan.is_active,
@@ -144,6 +152,8 @@ const AdminShop = () => {
     setFormData({
       name: "",
       cash_amount: "",
+      crown_amount: "",
+      gp_amount: "",
       price: "",
       description: "",
       is_active: true,
@@ -220,6 +230,32 @@ const AdminShop = () => {
                       />
                     </div>
                   </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="crown_amount">Quantidade de Crown</Label>
+                      <Input
+                        id="crown_amount"
+                        type="number"
+                        value={formData.crown_amount}
+                        onChange={(e) =>
+                          setFormData({ ...formData, crown_amount: e.target.value })
+                        }
+                        placeholder="0"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="gp_amount">Quantidade de GP</Label>
+                      <Input
+                        id="gp_amount"
+                        type="number"
+                        value={formData.gp_amount}
+                        onChange={(e) =>
+                          setFormData({ ...formData, gp_amount: e.target.value })
+                        }
+                        placeholder="0"
+                      />
+                    </div>
+                  </div>
                   <div>
                     <Label htmlFor="description">Descrição</Label>
                     <Textarea
@@ -286,6 +322,8 @@ const AdminShop = () => {
                   <TableRow>
                     <TableHead>Nome</TableHead>
                     <TableHead>Cash</TableHead>
+                    <TableHead>Crown</TableHead>
+                    <TableHead>GP</TableHead>
                     <TableHead>Preço</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Ordem</TableHead>
@@ -298,8 +336,20 @@ const AdminShop = () => {
                       <TableCell className="font-medium">{plan.name}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Coins className="w-4 h-4 text-yellow-500" />
+                          <Coins className="w-4 h-4 text-green-500" />
                           {plan.cash_amount.toLocaleString()}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <Coins className="w-4 h-4 text-purple-500" />
+                          {plan.crown_amount.toLocaleString()}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <Coins className="w-4 h-4 text-yellow-500" />
+                          {plan.gp_amount.toLocaleString()}
                         </div>
                       </TableCell>
                       <TableCell>R$ {Number(plan.price).toFixed(2)}</TableCell>
