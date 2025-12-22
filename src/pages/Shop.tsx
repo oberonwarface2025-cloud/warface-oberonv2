@@ -126,12 +126,27 @@ const Shop = () => {
       const {
         data,
         error
-      } = await supabase.from("cash_pins").select("shop_plan_id").eq("is_used", false);
+      } = await supabase.from("cash_pins").select("shop_plan_id, currency_type").eq("is_used", false);
       if (error) throw error;
-      const counts: Record<string, number> = {};
+      
+      // Group by shop_plan_id and count unique pins per currency type
+      const planPins: Record<string, Record<string, number>> = {};
       data?.forEach(pin => {
-        counts[pin.shop_plan_id] = (counts[pin.shop_plan_id] || 0) + 1;
+        if (!planPins[pin.shop_plan_id]) {
+          planPins[pin.shop_plan_id] = {};
+        }
+        const currencyType = pin.currency_type || 'CASH';
+        planPins[pin.shop_plan_id][currencyType] = (planPins[pin.shop_plan_id][currencyType] || 0) + 1;
       });
+      
+      // For each plan, count how many complete sets are available
+      const counts: Record<string, number> = {};
+      Object.entries(planPins).forEach(([planId, currencies]) => {
+        // Get minimum count across all currency types for this plan
+        const minCount = Math.min(...Object.values(currencies));
+        counts[planId] = minCount || 0;
+      });
+      
       setAvailablePins(counts);
     } catch (error) {
       console.error("Error fetching available pins:", error);
