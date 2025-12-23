@@ -6,7 +6,6 @@ import { Loader2, DollarSign, RefreshCw, Lock, CalendarIcon, BarChart3, FlaskCon
 import { Button } from "@/components/ui/button";
 import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { toZonedTime, fromZonedTime } from "date-fns-tz";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Select,
@@ -25,8 +24,6 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-
-const APP_TIME_ZONE = "America/Sao_Paulo";
 
 interface Purchase {
   id: string;
@@ -97,33 +94,32 @@ export const AdminFinancial = () => {
   // Filter purchases by period and exclude test sales from revenue
   const { filteredPurchases, totalRevenue } = useMemo(() => {
     const now = new Date();
-    const zonedNow = toZonedTime(now, APP_TIME_ZONE);
-
+    
     const periods = {
       today: {
-        start: fromZonedTime(startOfDay(zonedNow), APP_TIME_ZONE),
-        end: fromZonedTime(endOfDay(zonedNow), APP_TIME_ZONE),
+        start: startOfDay(now),
+        end: endOfDay(now),
       },
       week: {
-        start: fromZonedTime(startOfWeek(zonedNow, { locale: ptBR }), APP_TIME_ZONE),
-        end: fromZonedTime(endOfWeek(zonedNow, { locale: ptBR }), APP_TIME_ZONE),
+        start: startOfWeek(now, { locale: ptBR }),
+        end: endOfWeek(now, { locale: ptBR }),
       },
       month: {
-        start: fromZonedTime(startOfMonth(zonedNow), APP_TIME_ZONE),
-        end: fromZonedTime(endOfMonth(zonedNow), APP_TIME_ZONE),
+        start: startOfMonth(now),
+        end: endOfMonth(now),
       },
     };
 
     const period = periods[selectedPeriod as keyof typeof periods];
-
-    const filtered = purchases.filter((p) => {
+    
+    const filtered = purchases.filter(p => {
       const date = new Date(p.created_at);
       return date >= period.start && date <= period.end;
     });
 
     // Only count non-test purchases for revenue (treat null as false)
     const revenue = filtered
-      .filter((p) => p.is_test !== true)
+      .filter(p => p.is_test !== true)
       .reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
 
     return { filteredPurchases: filtered, totalRevenue: revenue };
@@ -199,9 +195,6 @@ export const AdminFinancial = () => {
           </div>
           <p className="text-xs text-muted-foreground mt-1">
             {filteredPurchases.filter(p => p.is_test !== true).length} vendas reais · {filteredPurchases.filter(p => p.is_test === true).length} vendas de teste
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Fuso horário: Brasil (São Paulo)
           </p>
         </CardContent>
       </Card>
