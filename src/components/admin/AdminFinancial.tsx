@@ -92,29 +92,37 @@ export const AdminFinancial = () => {
   };
 
   // Filter purchases by period and exclude test sales from revenue
+  // Using Brazil timezone (UTC-3) for correct date filtering
   const { filteredPurchases, totalRevenue } = useMemo(() => {
+    // Get current time in Brazil timezone
     const now = new Date();
+    const brazilOffset = -3 * 60; // UTC-3 in minutes
+    const localOffset = now.getTimezoneOffset();
+    const diff = brazilOffset - localOffset;
+    const brazilNow = new Date(now.getTime() + diff * 60 * 1000);
     
     const periods = {
       today: {
-        start: startOfDay(now),
-        end: endOfDay(now),
+        start: startOfDay(brazilNow),
+        end: endOfDay(brazilNow),
       },
       week: {
-        start: startOfWeek(now, { locale: ptBR }),
-        end: endOfWeek(now, { locale: ptBR }),
+        start: startOfWeek(brazilNow, { locale: ptBR }),
+        end: endOfWeek(brazilNow, { locale: ptBR }),
       },
       month: {
-        start: startOfMonth(now),
-        end: endOfMonth(now),
+        start: startOfMonth(brazilNow),
+        end: endOfMonth(brazilNow),
       },
     };
 
     const period = periods[selectedPeriod as keyof typeof periods];
     
     const filtered = purchases.filter(p => {
-      const date = new Date(p.created_at);
-      return date >= period.start && date <= period.end;
+      // Convert purchase date to Brazil timezone
+      const purchaseDate = new Date(p.created_at);
+      const purchaseBrazil = new Date(purchaseDate.getTime() + diff * 60 * 1000);
+      return purchaseBrazil >= period.start && purchaseBrazil <= period.end;
     });
 
     // Only count non-test purchases for revenue (treat null as false)

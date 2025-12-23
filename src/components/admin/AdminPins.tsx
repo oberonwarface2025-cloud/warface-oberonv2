@@ -877,20 +877,52 @@ const AdminPins = () => {
 
       {/* PINs List */}
       <Card className="border-border/50">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Key className="w-5 h-5" />
-            Lista de PINs ({pins.length})
-          </CardTitle>
-          <CardDescription>
-            Todos os PINs cadastrados no sistema
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Key className="w-5 h-5" />
+              Lista de PINs ({pins.length})
+            </CardTitle>
+            <CardDescription>
+              Todos os PINs cadastrados no sistema
+            </CardDescription>
+          </div>
+          {selectedPins.size > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm" className="gap-2">
+                  <Trash2 className="w-4 h-4" />
+                  Excluir Selecionados ({selectedPins.size})
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir PINs selecionados?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação não pode ser desfeita. {selectedPins.size} PIN(s) serão removidos permanentemente.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={deleteSelectedPins}>
+                    {deletingAll ? "Excluindo..." : "Excluir Selecionados"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-border">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={selectedPins.size === pins.filter(p => !p.is_used).length && pins.filter(p => !p.is_used).length > 0}
+                      onCheckedChange={() => toggleSelectAll(pins.filter(p => !p.is_used))}
+                    />
+                  </TableHead>
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
                   <TableHead>PIN</TableHead>
@@ -902,13 +934,21 @@ const AdminPins = () => {
               <TableBody>
                 {pins.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN cadastrado
                     </TableCell>
                   </TableRow>
                 ) : (
                   pins.slice(0, 50).map((pin) => (
-                    <TableRow key={pin.id}>
+                    <TableRow key={pin.id} className={selectedPins.has(pin.id) ? "bg-muted/50" : ""}>
+                      <TableCell>
+                        {!pin.is_used && (
+                          <Checkbox
+                            checked={selectedPins.has(pin.id)}
+                            onCheckedChange={() => togglePinSelection(pin.id)}
+                          />
+                        )}
+                      </TableCell>
                       <TableCell>{getPlanName(pin.shop_plan_id)}</TableCell>
                       <TableCell>
                         <Badge className={`${getCurrencyBadgeColor(pin.currency_type)} text-white`}>
