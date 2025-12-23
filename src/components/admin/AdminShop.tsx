@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
 interface ShopPlan {
@@ -22,6 +22,16 @@ interface ShopPlan {
   description: string | null;
   is_active: boolean;
   order_index: number;
+}
+
+interface DiscountCoupon {
+  id: string;
+  code: string;
+  discount_percent: number;
+  quantity: number;
+  used_count: number;
+  is_active: boolean;
+  created_at: string;
 }
 
 const AdminShop = () => {
@@ -40,8 +50,21 @@ const AdminShop = () => {
     order_index: "0",
   });
 
+  // Coupon states
+  const [coupons, setCoupons] = useState<DiscountCoupon[]>([]);
+  const [loadingCoupons, setLoadingCoupons] = useState(true);
+  const [isCouponDialogOpen, setIsCouponDialogOpen] = useState(false);
+  const [editingCoupon, setEditingCoupon] = useState<DiscountCoupon | null>(null);
+  const [couponFormData, setCouponFormData] = useState({
+    code: "",
+    discount_percent: "",
+    quantity: "1",
+    is_active: true,
+  });
+
   useEffect(() => {
     fetchPlans();
+    fetchCoupons();
   }, []);
 
   const fetchPlans = async () => {
@@ -58,6 +81,23 @@ const AdminShop = () => {
       toast.error("Erro ao carregar planos");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchCoupons = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("discount_coupons")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setCoupons(data || []);
+    } catch (error) {
+      console.error("Error fetching coupons:", error);
+      toast.error("Erro ao carregar cupons");
+    } finally {
+      setLoadingCoupons(false);
     }
   };
 
@@ -158,6 +198,95 @@ const AdminShop = () => {
       description: "",
       is_active: true,
       order_index: "0",
+    });
+  };
+
+  // Coupon handlers
+  const handleCouponSubmit = async () => {
+    if (!couponFormData.code || !couponFormData.discount_percent || !couponFormData.quantity) {
+      toast.error("Preencha todos os campos obrigatórios");
+      return;
+    }
+
+    try {
+      const couponData = {
+        code: couponFormData.code.toUpperCase(),
+        discount_percent: parseInt(couponFormData.discount_percent),
+        quantity: parseInt(couponFormData.quantity),
+        is_active: couponFormData.is_active,
+      };
+
+      if (editingCoupon) {
+        const { error } = await supabase
+          .from("discount_coupons")
+          .update({ ...couponData, updated_at: new Date().toISOString() })
+          .eq("id", editingCoupon.id);
+
+        if (error) throw error;
+        toast.success("Cupom atualizado com sucesso!");
+      } else {
+        const { error } = await supabase.from("discount_coupons").insert(couponData);
+        if (error) throw error;
+        toast.success("Cupom criado com sucesso!");
+      }
+
+      setIsCouponDialogOpen(false);
+      resetCouponForm();
+      fetchCoupons();
+    } catch (error) {
+      console.error("Error saving coupon:", error);
+      toast.error("Erro ao salvar cupom");
+    }
+  };
+
+  const handleCouponDelete = async (id: string) => {
+    if (!confirm("Tem certeza que deseja remover este cupom?")) return;
+
+    try {
+      const { error } = await supabase.from("discount_coupons").delete().eq("id", id);
+      if (error) throw error;
+      toast.success("Cupom removido com sucesso!");
+      fetchCoupons();
+    } catch (error) {
+      console.error("Error deleting coupon:", error);
+      toast.error("Erro ao remover cupom");
+    }
+  };
+
+  const handleCouponEdit = (coupon: DiscountCoupon) => {
+    setEditingCoupon(coupon);
+    setCouponFormData({
+      code: coupon.code,
+      discount_percent: coupon.discount_percent.toString(),
+      quantity: coupon.quantity.toString(),
+      is_active: coupon.is_active,
+    });
+    setIsCouponDialogOpen(true);
+  };
+
+  const toggleCouponActive = async (coupon: DiscountCoupon) => {
+    try {
+      const { error } = await supabase
+        .from("discount_coupons")
+        .update({ is_active: !coupon.is_active, updated_at: new Date().toISOString() })
+        .eq("id", coupon.id);
+
+      if (error) throw error;
+      toast.success(`Cupom ${!coupon.is_active ? "ativado" : "desativado"}!`);
+      fetchCoupons();
+    } catch (error) {
+      console.error("Error toggling coupon:", error);
+      toast.error("Erro ao atualizar cupom");
+    }
+  };
+
+  const resetCouponForm = () => {
+    setEditingCoupon(null);
+    setCouponFormData({
+      code: "",
+      discount_percent: "",
+      quantity: "1",
+      is_active: true,
     });
   };
 
@@ -380,6 +509,181 @@ const AdminShop = () => {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDelete(plan.id)}
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Coupons Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Ticket className="w-5 h-5 text-primary" />
+              <CardTitle>Cupons de Desconto</CardTitle>
+            </div>
+            <Dialog open={isCouponDialogOpen} onOpenChange={(open) => {
+              setIsCouponDialogOpen(open);
+              if (!open) resetCouponForm();
+            }}>
+              <DialogTrigger asChild>
+                <Button className="gap-2">
+                  <Plus className="w-4 h-4" />
+                  Novo Cupom
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingCoupon ? "Editar Cupom" : "Novo Cupom de Desconto"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {editingCoupon
+                      ? "Atualize as informações do cupom."
+                      : "Crie um novo cupom de desconto para a loja."}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="coupon_code">Código do Cupom *</Label>
+                    <Input
+                      id="coupon_code"
+                      value={couponFormData.code}
+                      onChange={(e) =>
+                        setCouponFormData({ ...couponFormData, code: e.target.value.toUpperCase() })
+                      }
+                      placeholder="Ex: DESCONTO10"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="discount_percent">Desconto (%) *</Label>
+                      <Input
+                        id="discount_percent"
+                        type="number"
+                        min="1"
+                        max="100"
+                        value={couponFormData.discount_percent}
+                        onChange={(e) =>
+                          setCouponFormData({ ...couponFormData, discount_percent: e.target.value })
+                        }
+                        placeholder="10"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="coupon_quantity">Quantidade *</Label>
+                      <Input
+                        id="coupon_quantity"
+                        type="number"
+                        min="1"
+                        value={couponFormData.quantity}
+                        onChange={(e) =>
+                          setCouponFormData({ ...couponFormData, quantity: e.target.value })
+                        }
+                        placeholder="100"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="coupon_is_active"
+                      checked={couponFormData.is_active}
+                      onCheckedChange={(checked) =>
+                        setCouponFormData({ ...couponFormData, is_active: checked })
+                      }
+                    />
+                    <Label htmlFor="coupon_is_active">Cupom Ativo</Label>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsCouponDialogOpen(false)}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={handleCouponSubmit}>
+                    {editingCoupon ? "Salvar" : "Criar Cupom"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+          <CardDescription>
+            Gerencie os cupons de desconto disponíveis na loja.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loadingCoupons ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Carregando...
+            </div>
+          ) : coupons.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Nenhum cupom cadastrado
+            </div>
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Código</TableHead>
+                    <TableHead>Desconto</TableHead>
+                    <TableHead>Quantidade</TableHead>
+                    <TableHead>Usados</TableHead>
+                    <TableHead>Disponíveis</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="w-[120px]">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {coupons.map((coupon) => (
+                    <TableRow key={coupon.id}>
+                      <TableCell className="font-medium font-mono">{coupon.code}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-green-600">
+                          {coupon.discount_percent}%
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{coupon.quantity}</TableCell>
+                      <TableCell>{coupon.used_count}</TableCell>
+                      <TableCell>
+                        <Badge variant={coupon.quantity - coupon.used_count > 0 ? "default" : "destructive"}>
+                          {coupon.quantity - coupon.used_count}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={coupon.is_active ? "default" : "secondary"}>
+                          {coupon.is_active ? "Ativo" : "Inativo"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => toggleCouponActive(coupon)}
+                            title={coupon.is_active ? "Desativar" : "Ativar"}
+                          >
+                            <Switch checked={coupon.is_active} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleCouponEdit(coupon)}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleCouponDelete(coupon.id)}
                           >
                             <Trash2 className="w-4 h-4 text-destructive" />
                           </Button>
