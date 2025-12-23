@@ -875,16 +875,16 @@ const AdminPins = () => {
         </CardContent>
       </Card>
 
-      {/* PINs List */}
-      <Card className="border-border/50">
+      {/* Available PINs */}
+      <Card className="border-green-500/50">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-green-500">
               <Key className="w-5 h-5" />
-              Lista de PINs ({pins.length})
+              PINs Disponíveis ({pins.filter(p => !p.is_used).length})
             </CardTitle>
             <CardDescription>
-              Todos os PINs cadastrados no sistema
+              PINs prontos para uso
             </CardDescription>
           </div>
           {selectedPins.size > 0 && (
@@ -926,28 +926,25 @@ const AdminPins = () => {
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
                   <TableHead>PIN</TableHead>
-                  <TableHead>Status</TableHead>
                   <TableHead>Data de Criação</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pins.length === 0 ? (
+                {pins.filter(p => !p.is_used).length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                      Nenhum PIN cadastrado
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      Nenhum PIN disponível
                     </TableCell>
                   </TableRow>
                 ) : (
-                  pins.slice(0, 50).map((pin) => (
+                  pins.filter(p => !p.is_used).slice(0, 50).map((pin) => (
                     <TableRow key={pin.id} className={selectedPins.has(pin.id) ? "bg-muted/50" : ""}>
                       <TableCell>
-                        {!pin.is_used && (
-                          <Checkbox
-                            checked={selectedPins.has(pin.id)}
-                            onCheckedChange={() => togglePinSelection(pin.id)}
-                          />
-                        )}
+                        <Checkbox
+                          checked={selectedPins.has(pin.id)}
+                          onCheckedChange={() => togglePinSelection(pin.id)}
+                        />
                       </TableCell>
                       <TableCell>{getPlanName(pin.shop_plan_id)}</TableCell>
                       <TableCell>
@@ -957,46 +954,95 @@ const AdminPins = () => {
                       </TableCell>
                       <TableCell className="font-mono">{pin.pin_code}</TableCell>
                       <TableCell>
-                        <Badge variant={pin.is_used ? "secondary" : "default"}>
-                          {pin.is_used ? "Usado" : "Disponível"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
                         {new Date(pin.created_at).toLocaleDateString("pt-BR")}
                       </TableCell>
                       <TableCell className="text-right">
-                        {!pin.is_used && (
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button size="sm" variant="ghost" className="text-destructive">
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Excluir PIN?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Esta ação não pode ser desfeita. O PIN será removido permanentemente.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => deletePin(pin.id)}>
-                                  Excluir
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        )}
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button size="sm" variant="ghost" className="text-destructive">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir PIN?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta ação não pode ser desfeita. O PIN será removido permanentemente.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => deletePin(pin.id)}>
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </TableCell>
                     </TableRow>
                   ))
                 )}
               </TableBody>
             </Table>
-            {pins.length > 50 && (
+            {pins.filter(p => !p.is_used).length > 50 && (
               <div className="p-4 text-center text-sm text-muted-foreground">
-                Mostrando os primeiros 50 de {pins.length} PINs
+                Mostrando os primeiros 50 de {pins.filter(p => !p.is_used).length} PINs disponíveis
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Used PINs */}
+      <Card className="border-orange-500/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-orange-500">
+            <CheckSquare className="w-5 h-5" />
+            PINs Usados ({pins.filter(p => p.is_used).length})
+          </CardTitle>
+          <CardDescription>
+            PINs já resgatados pelos jogadores
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border border-border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Pacote</TableHead>
+                  <TableHead>Moeda</TableHead>
+                  <TableHead>PIN</TableHead>
+                  <TableHead>Data de Criação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pins.filter(p => p.is_used).length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      Nenhum PIN usado
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  pins.filter(p => p.is_used).slice(0, 50).map((pin) => (
+                    <TableRow key={pin.id} className="opacity-60">
+                      <TableCell>{getPlanName(pin.shop_plan_id)}</TableCell>
+                      <TableCell>
+                        <Badge className={`${getCurrencyBadgeColor(pin.currency_type)} text-white`}>
+                          {pin.currency_type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono">{pin.pin_code}</TableCell>
+                      <TableCell>
+                        {new Date(pin.created_at).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+            {pins.filter(p => p.is_used).length > 50 && (
+              <div className="p-4 text-center text-sm text-muted-foreground">
+                Mostrando os primeiros 50 de {pins.filter(p => p.is_used).length} PINs usados
               </div>
             )}
           </div>
