@@ -41,8 +41,10 @@ interface Purchase {
   user_id: string;
   is_test: boolean | null;
   shop_plans: { name: string; price: number } | null;
-  profiles: { nick: string | null; email: string } | null;
+  profiles?: { nick: string | null; email: string } | null;
 }
+
+type ProfileRow = { id: string; nick: string | null; email: string };
 
 export const AdminFinancial = () => {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
@@ -67,8 +69,7 @@ export const AdminFinancial = () => {
         payment_status,
         user_id,
         is_test,
-        shop_plans(name, price),
-        profiles:user_id(nick, email)
+        shop_plans(name, price)
       `
       )
       .order("created_at", { ascending: false });
@@ -80,7 +81,45 @@ export const AdminFinancial = () => {
       return;
     }
 
-    setPurchases((purchasesData as unknown as Purchase[]) ?? []);
+    const basePurchases = ((purchasesData as unknown as Purchase[]) ?? []).map((p) => ({
+      ...p,
+      profiles: null,
+    }));
+
+    const userIds = Array.from(new Set(basePurchases.map((p) => p.user_id).filter(Boolean)));
+
+    if (userIds.length > 0) {
+      const { data: profilesData, error: profilesError } = await supabase
+        .from("profiles")
+        .select("id, nick, email")
+        .in("id", userIds);
+
+      if (profilesError) {
+        toast.error("Erro ao carregar usuários");
+        setPurchases(basePurchases);
+        setLoading(false);
+        return;
+      }
+
+      const profileById = new Map<string, ProfileRow>();
+      (profilesData ?? []).forEach((pr) => profileById.set(pr.id, pr as ProfileRow));
+
+      setPurchases(
+        basePurchases.map((p) => ({
+          ...p,
+          profiles: profileById.get(p.user_id)
+            ? {
+                nick: profileById.get(p.user_id)!.nick,
+                email: profileById.get(p.user_id)!.email,
+              }
+            : null,
+        }))
+      );
+      setLoading(false);
+      return;
+    }
+
+    setPurchases(basePurchases);
     setLoading(false);
   };
 
