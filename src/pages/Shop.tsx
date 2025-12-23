@@ -5,7 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, FlaskConical } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
@@ -252,6 +252,86 @@ const Shop = () => {
       setPurchasing(null);
     }
   };
+
+  const handleTestPurchase = async (plan: ShopPlan) => {
+    if (!user || !isAdmin) {
+      toast.error("Apenas admins podem fazer compras de teste");
+      return;
+    }
+    
+    if (!availablePins[plan.id] || availablePins[plan.id] === 0) {
+      toast.error("Pacote esgotado no momento");
+      return;
+    }
+
+    setPurchasing(plan.id);
+    try {
+      // Create a test purchase directly with approved status
+      const { data: purchaseData, error: purchaseError } = await supabase
+        .from("purchases")
+        .insert({
+          user_id: user.id,
+          shop_plan_id: plan.id,
+          payment_status: "approved",
+          is_test: true,
+          payment_id: `TEST_${Date.now()}`
+        })
+        .select()
+        .single();
+
+      if (purchaseError) throw purchaseError;
+
+      // Get available pins for this plan (one of each currency type)
+      const { data: availablePinsData, error: pinsError } = await supabase
+        .from("cash_pins")
+        .select("id, pin_code, currency_type")
+        .eq("shop_plan_id", plan.id)
+        .eq("is_used", false);
+
+      if (pinsError) throw pinsError;
+
+      if (!availablePinsData || availablePinsData.length === 0) {
+        throw new Error("Nenhum PIN disponível");
+      }
+
+      // Group pins by currency type and get one of each
+      const pinsByCurrency: Record<string, typeof availablePinsData[0]> = {};
+      availablePinsData.forEach(pin => {
+        if (!pinsByCurrency[pin.currency_type]) {
+          pinsByCurrency[pin.currency_type] = pin;
+        }
+      });
+
+      const pinsToAssign = Object.values(pinsByCurrency);
+      const assignedPins: { pin_code: string; currency_type: string }[] = [];
+
+      // Mark pins as used and link to purchase
+      for (const pin of pinsToAssign) {
+        await supabase
+          .from("cash_pins")
+          .update({ is_used: true, purchased_by: user.id, purchased_at: new Date().toISOString() })
+          .eq("id", pin.id);
+
+        await supabase
+          .from("purchase_pins")
+          .insert({ purchase_id: purchaseData.id, cash_pin_id: pin.id });
+
+        assignedPins.push({ pin_code: pin.pin_code, currency_type: pin.currency_type });
+      }
+
+      // Show the PINs
+      setPurchasedPins(assignedPins);
+      setPinDialog(true);
+      fetchAvailablePins();
+      
+      toast.success("Compra de teste realizada com sucesso!");
+    } catch (error: any) {
+      console.error("Error creating test purchase:", error);
+      toast.error(error.message || "Erro ao criar compra de teste");
+    } finally {
+      setPurchasing(null);
+    }
+  };
   const copyToClipboard = async () => {
     if (!currentPurchase?.qrCode) return;
     try {
@@ -435,13 +515,27 @@ const Shop = () => {
                             </>}
                         </Button>
 
-                        {/* Stock - Only visible for admins */}
-                        {isAdmin && <div className="flex items-center justify-center gap-2 mt-4">
-                            <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
-                            <span className="text-xs text-muted-foreground">
-                              {available > 0 ? `${available} em estoque` : "Sem estoque"}
-                            </span>
-                          </div>}
+                        {/* Stock and Test Purchase - Only visible for admins */}
+                        {isAdmin && (
+                          <div className="mt-4 space-y-2">
+                            <div className="flex items-center justify-center gap-2">
+                              <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
+                              <span className="text-xs text-muted-foreground">
+                                {available > 0 ? `${available} em estoque` : "Sem estoque"}
+                              </span>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="w-full gap-2 text-xs text-muted-foreground hover:text-foreground"
+                              onClick={() => handleTestPurchase(plan)}
+                              disabled={purchasing === plan.id || isOutOfStock}
+                            >
+                              <FlaskConical className="w-3 h-3" />
+                              Compra de Teste
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>;
