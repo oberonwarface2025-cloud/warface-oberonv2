@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Key, Plus, Trash2, Package, Wand2, Download, CalendarIcon } from "lucide-react";
+import { Key, Plus, Trash2, Package, Wand2, Download, CalendarIcon, CheckSquare } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import jsPDF from "jspdf";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -86,6 +87,9 @@ const AdminPins = () => {
   
   // Export date filter state
   const [exportDate, setExportDate] = useState<Date | undefined>(undefined);
+  
+  // Selection state for bulk actions
+  const [selectedPins, setSelectedPins] = useState<Set<string>>(new Set());
   
   const { toast } = useToast();
 
@@ -326,6 +330,7 @@ const AdminPins = () => {
       if (error) throw error;
 
       setPins(pins.filter(p => p.is_used));
+      setSelectedPins(new Set());
 
       toast({
         title: "PINs excluídos",
@@ -339,6 +344,60 @@ const AdminPins = () => {
       });
     } finally {
       setDeletingAll(false);
+    }
+  };
+
+  const deleteSelectedPins = async () => {
+    if (selectedPins.size === 0) {
+      toast({
+        title: "Aviso",
+        description: "Selecione pelo menos um PIN.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setDeletingAll(true);
+    try {
+      const { error } = await supabase
+        .from("cash_pins")
+        .delete()
+        .in("id", Array.from(selectedPins));
+
+      if (error) throw error;
+
+      setPins(pins.filter(p => !selectedPins.has(p.id)));
+      toast({
+        title: "PINs excluídos",
+        description: `${selectedPins.size} PIN(s) foram removidos.`,
+      });
+      setSelectedPins(new Set());
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível excluir os PINs.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingAll(false);
+    }
+  };
+
+  const togglePinSelection = (pinId: string) => {
+    const newSelected = new Set(selectedPins);
+    if (newSelected.has(pinId)) {
+      newSelected.delete(pinId);
+    } else {
+      newSelected.add(pinId);
+    }
+    setSelectedPins(newSelected);
+  };
+
+  const toggleSelectAll = (available: CashPin[]) => {
+    if (selectedPins.size === available.length) {
+      setSelectedPins(new Set());
+    } else {
+      setSelectedPins(new Set(available.map(p => p.id)));
     }
   };
 

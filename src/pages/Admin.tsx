@@ -21,7 +21,7 @@ import AdminClans from "@/components/admin/AdminClans";
 import AdminStaff from "@/components/admin/AdminStaff";
 
 const Admin = () => {
-  const { isAdmin, loading } = useAuth();
+  const { isAdmin, hasFinancialAccess, loading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -67,17 +67,29 @@ const Admin = () => {
                 <Settings className="w-4 h-4" />
                 <span className="hidden sm:inline">Config</span>
               </TabsTrigger>
-              <TabsTrigger value="financial" className="gap-2 text-xs sm:text-sm">
-                <BarChart3 className="w-4 h-4" />
-                <span className="hidden sm:inline">Financeiro</span>
-              </TabsTrigger>
+              {hasFinancialAccess && (
+                <>
+                  <TabsTrigger value="financial" className="gap-2 text-xs sm:text-sm">
+                    <BarChart3 className="w-4 h-4" />
+                    <span className="hidden sm:inline">Financeiro</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="shop" className="gap-2 text-xs sm:text-sm">
+                    <ShoppingCart className="w-4 h-4" />
+                    <span className="hidden sm:inline">Loja</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="pins" className="gap-2 text-xs sm:text-sm">
+                    <Key className="w-4 h-4" />
+                    <span className="hidden sm:inline">PINs</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="history" className="gap-2 text-xs sm:text-sm">
+                    <History className="w-4 h-4" />
+                    <span className="hidden sm:inline">Histórico</span>
+                  </TabsTrigger>
+                </>
+              )}
               <TabsTrigger value="users" className="gap-2 text-xs sm:text-sm">
                 <UserCog className="w-4 h-4" />
                 <span className="hidden sm:inline">Usuários</span>
-              </TabsTrigger>
-              <TabsTrigger value="history" className="gap-2 text-xs sm:text-sm">
-                <History className="w-4 h-4" />
-                <span className="hidden sm:inline">Histórico</span>
               </TabsTrigger>
               <TabsTrigger value="theme" className="gap-2 text-xs sm:text-sm">
                 <Palette className="w-4 h-4" />
@@ -90,14 +102,6 @@ const Admin = () => {
               <TabsTrigger value="clans" className="gap-2 text-xs sm:text-sm">
                 <Trophy className="w-4 h-4" />
                 <span className="hidden sm:inline">Clãs</span>
-              </TabsTrigger>
-              <TabsTrigger value="shop" className="gap-2 text-xs sm:text-sm">
-                <ShoppingCart className="w-4 h-4" />
-                <span className="hidden sm:inline">Loja</span>
-              </TabsTrigger>
-              <TabsTrigger value="pins" className="gap-2 text-xs sm:text-sm">
-                <Key className="w-4 h-4" />
-                <span className="hidden sm:inline">PINs</span>
               </TabsTrigger>
               <TabsTrigger value="eula" className="gap-2 text-xs sm:text-sm">
                 <FileText className="w-4 h-4" />
@@ -130,16 +134,28 @@ const Admin = () => {
             <AdminSettings />
           </TabsContent>
 
-          <TabsContent value="financial">
-            <AdminFinancial />
-          </TabsContent>
+          {hasFinancialAccess && (
+            <>
+              <TabsContent value="financial">
+                <AdminFinancial />
+              </TabsContent>
+
+              <TabsContent value="shop">
+                <AdminShop />
+              </TabsContent>
+
+              <TabsContent value="pins">
+                <AdminPins />
+              </TabsContent>
+
+              <TabsContent value="history">
+                <AdminHistory />
+              </TabsContent>
+            </>
+          )}
 
           <TabsContent value="users">
             <AdminUsers />
-          </TabsContent>
-
-          <TabsContent value="history">
-            <AdminHistory />
           </TabsContent>
 
           <TabsContent value="theme">
@@ -152,14 +168,6 @@ const Admin = () => {
 
           <TabsContent value="clans">
             <AdminClans />
-          </TabsContent>
-
-          <TabsContent value="shop">
-            <AdminShop />
-          </TabsContent>
-
-          <TabsContent value="pins">
-            <AdminPins />
           </TabsContent>
 
           <TabsContent value="eula">
