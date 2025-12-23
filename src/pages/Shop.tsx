@@ -5,7 +5,9 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
@@ -40,6 +42,14 @@ const Shop = () => {
   const [creditCardEnabled, setCreditCardEnabled] = useState(false);
   const [paymentMethodDialog, setPaymentMethodDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
+  
+  // Coupon states
+  const [couponCode, setCouponCode] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discount_percent: number;
+  } | null>(null);
   const {
     theme
   } = useTheme();
@@ -185,14 +195,66 @@ const Shop = () => {
       return;
     }
     setSelectedPlan(plan);
+    setCouponCode("");
+    setAppliedCoupon(null);
+    setPaymentMethodDialog(true);
+  };
 
-    // If credit card is enabled, show payment method dialog
-    if (creditCardEnabled) {
-      setPaymentMethodDialog(true);
-    } else {
-      // Only PIX available
-      handlePixPayment(plan);
+  const validateCoupon = async () => {
+    if (!couponCode.trim()) {
+      toast.error("Digite um código de cupom");
+      return;
     }
+
+    setCouponLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("discount_coupons")
+        .select("code, discount_percent, quantity, used_count, is_active")
+        .eq("code", couponCode.toUpperCase())
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        toast.error("Cupom não encontrado");
+        setAppliedCoupon(null);
+        return;
+      }
+
+      if (!data.is_active) {
+        toast.error("Este cupom está desativado");
+        setAppliedCoupon(null);
+        return;
+      }
+
+      if (data.used_count >= data.quantity) {
+        toast.error("Este cupom já foi totalmente utilizado");
+        setAppliedCoupon(null);
+        return;
+      }
+
+      setAppliedCoupon({
+        code: data.code,
+        discount_percent: data.discount_percent,
+      });
+      toast.success(`Cupom aplicado! ${data.discount_percent}% de desconto`);
+    } catch (error) {
+      console.error("Error validating coupon:", error);
+      toast.error("Erro ao validar cupom");
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode("");
+  };
+
+  const getDiscountedPrice = (price: number) => {
+    if (!appliedCoupon) return price;
+    return price - (price * appliedCoupon.discount_percent / 100);
   };
   const handlePixPayment = async (plan: ShopPlan) => {
     setPaymentMethodDialog(false);
@@ -574,32 +636,141 @@ const Shop = () => {
       </Dialog>
 
       {/* Payment Method Selection Dialog */}
-      <Dialog open={paymentMethodDialog} onOpenChange={setPaymentMethodDialog}>
+      <Dialog open={paymentMethodDialog} onOpenChange={(open) => {
+        setPaymentMethodDialog(open);
+        if (!open) {
+          setCouponCode("");
+          setAppliedCoupon(null);
+        }
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShoppingCart className="w-5 h-5 text-primary" />
-              Escolha a forma de pagamento
+              Finalizar Compra
             </DialogTitle>
             <DialogDescription>
-              {selectedPlan?.name} - R$ {selectedPlan?.price.toFixed(2)}
+              {selectedPlan?.name}
             </DialogDescription>
           </DialogHeader>
           
           <div className="flex flex-col gap-4 py-4">
-            <Button variant="outline" className="h-20 flex-col gap-2 hover:bg-primary/10 hover:border-primary" onClick={() => selectedPlan && handlePixPayment(selectedPlan)} disabled={purchasing !== null}>
-              <QrCode className="w-8 h-8 text-primary" />
-              <span className="font-bold">Pagar com PIX</span>
-              <span className="text-xs text-muted-foreground">Pagamento instantâneo via QR Code</span>
-            </Button>
+            {/* Price Display */}
+            <div className="p-4 rounded-xl bg-muted/50 border">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-muted-foreground">Valor original:</span>
+                <span className={`font-medium ${appliedCoupon ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                  R$ {selectedPlan?.price.toFixed(2)}
+                </span>
+              </div>
+              
+              {appliedCoupon && (
+                <>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm text-green-500 flex items-center gap-1">
+                      <Ticket className="w-4 h-4" />
+                      Desconto ({appliedCoupon.discount_percent}%):
+                    </span>
+                    <span className="font-medium text-green-500">
+                      - R$ {selectedPlan ? ((selectedPlan.price * appliedCoupon.discount_percent) / 100).toFixed(2) : "0.00"}
+                    </span>
+                  </div>
+                  <div className="border-t pt-2 mt-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-lg">Total:</span>
+                      <span className="font-black text-2xl text-green-500">
+                        R$ {selectedPlan ? getDiscountedPrice(selectedPlan.price).toFixed(2) : "0.00"}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
+              
+              {!appliedCoupon && (
+                <div className="flex items-center justify-between border-t pt-2 mt-2">
+                  <span className="font-bold text-lg">Total:</span>
+                  <span className="font-black text-2xl text-primary">
+                    R$ {selectedPlan?.price.toFixed(2)}
+                  </span>
+                </div>
+              )}
+            </div>
 
-            <Button variant="outline" className="h-20 flex-col gap-2 hover:bg-green-500/10 hover:border-green-500" onClick={() => selectedPlan && handleCardPayment(selectedPlan)} disabled={purchasing !== null}>
-              <CreditCard className="w-8 h-8 text-green-500" />
-              <span className="font-bold">Cartão de Crédito</span>
-              <span className="text-xs text-muted-foreground flex items-center gap-1">
-                Checkout Mercado Pago <ExternalLink className="w-3 h-3" />
-              </span>
-            </Button>
+            {/* Coupon Input */}
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <Ticket className="w-4 h-4" />
+                Cupom de Desconto
+              </Label>
+              {appliedCoupon ? (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-green-500/10 border border-green-500/50">
+                  <Badge className="bg-green-500 text-white">
+                    {appliedCoupon.code}
+                  </Badge>
+                  <span className="text-sm text-green-600 flex-1">
+                    {appliedCoupon.discount_percent}% de desconto aplicado
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={removeCoupon} className="text-destructive hover:text-destructive">
+                    Remover
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Digite o código"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    className="uppercase"
+                    disabled={couponLoading}
+                  />
+                  <Button 
+                    variant="outline" 
+                    onClick={validateCoupon}
+                    disabled={couponLoading || !couponCode.trim()}
+                  >
+                    {couponLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      "Aplicar"
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Payment Methods */}
+            <div className="space-y-2 pt-2">
+              <Label>Forma de Pagamento</Label>
+              <Button 
+                variant="outline" 
+                className="w-full h-16 flex-col gap-1 hover:bg-primary/10 hover:border-primary" 
+                onClick={() => selectedPlan && handlePixPayment(selectedPlan)} 
+                disabled={purchasing !== null}
+              >
+                <div className="flex items-center gap-2">
+                  <QrCode className="w-5 h-5 text-primary" />
+                  <span className="font-bold">Pagar com PIX</span>
+                </div>
+                <span className="text-xs text-muted-foreground">Pagamento instantâneo</span>
+              </Button>
+
+              {creditCardEnabled && (
+                <Button 
+                  variant="outline" 
+                  className="w-full h-16 flex-col gap-1 hover:bg-green-500/10 hover:border-green-500" 
+                  onClick={() => selectedPlan && handleCardPayment(selectedPlan)} 
+                  disabled={purchasing !== null}
+                >
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-green-500" />
+                    <span className="font-bold">Cartão de Crédito</span>
+                  </div>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    Checkout Mercado Pago <ExternalLink className="w-3 h-3" />
+                  </span>
+                </Button>
+              )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>
