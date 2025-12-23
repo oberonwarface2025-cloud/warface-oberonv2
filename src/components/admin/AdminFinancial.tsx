@@ -30,7 +30,7 @@ interface Purchase {
   created_at: string;
   payment_status: string;
   user_id: string;
-  is_test: boolean;
+  is_test: boolean | null;
   shop_plans: { name: string; price: number } | null;
   profiles: { nick: string | null; email: string } | null;
 }
@@ -117,9 +117,9 @@ export const AdminFinancial = () => {
       return date >= period.start && date <= period.end;
     });
 
-    // Only count non-test purchases for revenue
+    // Only count non-test purchases for revenue (treat null as false)
     const revenue = filtered
-      .filter(p => !p.is_test)
+      .filter(p => p.is_test !== true)
       .reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
 
     return { filteredPurchases: filtered, totalRevenue: revenue };
@@ -194,7 +194,7 @@ export const AdminFinancial = () => {
             R$ {totalRevenue.toFixed(2)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            {filteredPurchases.filter(p => !p.is_test).length} vendas reais · {filteredPurchases.filter(p => p.is_test).length} vendas de teste
+            {filteredPurchases.filter(p => p.is_test !== true).length} vendas reais · {filteredPurchases.filter(p => p.is_test === true).length} vendas de teste
           </p>
         </CardContent>
       </Card>
@@ -222,7 +222,7 @@ export const AdminFinancial = () => {
               </TableHeader>
               <TableBody>
                 {filteredPurchases.map((purchase) => (
-                  <TableRow key={purchase.id} className={purchase.is_test ? "opacity-50" : ""}>
+                  <TableRow key={purchase.id} className={purchase.is_test === true ? "opacity-50" : ""}>
                     <TableCell>
                       {format(new Date(purchase.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                     </TableCell>
@@ -234,16 +234,16 @@ export const AdminFinancial = () => {
                         {purchase.shop_plans?.name || "Desconhecido"}
                       </Badge>
                     </TableCell>
-                    <TableCell className={purchase.is_test ? "line-through" : "font-medium text-primary"}>
+                    <TableCell className={purchase.is_test === true ? "line-through" : "font-medium text-primary"}>
                       R$ {(purchase.shop_plans?.price || 0).toFixed(2)}
                     </TableCell>
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center gap-2">
                         <Switch
-                          checked={purchase.is_test}
-                          onCheckedChange={() => toggleTestStatus(purchase.id, purchase.is_test)}
+                          checked={purchase.is_test === true}
+                          onCheckedChange={() => toggleTestStatus(purchase.id, purchase.is_test === true)}
                         />
-                        {purchase.is_test && (
+                        {purchase.is_test === true && (
                           <FlaskConical className="h-4 w-4 text-muted-foreground" />
                         )}
                       </div>
