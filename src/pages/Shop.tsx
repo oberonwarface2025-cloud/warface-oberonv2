@@ -265,7 +265,8 @@ const Shop = () => {
         error
       } = await supabase.functions.invoke("create-pix-payment", {
         body: {
-          shopPlanId: plan.id
+          shopPlanId: plan.id,
+          couponCode: appliedCoupon?.code || null
         }
       });
       if (error) throw error;
@@ -296,7 +297,8 @@ const Shop = () => {
         error
       } = await supabase.functions.invoke("create-card-payment", {
         body: {
-          shopPlanId: plan.id
+          shopPlanId: plan.id,
+          couponCode: appliedCoupon?.code || null
         }
       });
       if (error) throw error;

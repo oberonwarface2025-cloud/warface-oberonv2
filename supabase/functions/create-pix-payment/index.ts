@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { shopPlanId } = await req.json()
+    const { shopPlanId, couponCode } = await req.json()
 
     if (!shopPlanId) {
       return new Response(
@@ -52,6 +52,44 @@ Deno.serve(async (req) => {
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    // Validate and apply coupon discount
+    let discountPercent = 0
+    let appliedCouponId: string | null = null
+    
+    if (couponCode) {
+      const { data: coupon, error: couponError } = await supabaseAdmin
+        .from('discount_coupons')
+        .select('*')
+        .eq('code', couponCode.toUpperCase())
+        .eq('is_active', true)
+        .single()
+
+      if (couponError || !coupon) {
+        return new Response(
+          JSON.stringify({ error: 'Cupom inválido ou não encontrado' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      if (coupon.used_count >= coupon.quantity) {
+        return new Response(
+          JSON.stringify({ error: 'Este cupom já foi totalmente utilizado' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      discountPercent = coupon.discount_percent
+      appliedCouponId = coupon.id
+      console.log(`Applying coupon ${couponCode}: ${discountPercent}% discount`)
+    }
+
+    // Calculate final price with discount
+    const originalPrice = Number(shopPlan.price)
+    const discountAmount = (originalPrice * discountPercent) / 100
+    const finalPrice = Math.max(originalPrice - discountAmount, 0.01) // Minimum 0.01
+
+    console.log(`Price calculation: Original=${originalPrice}, Discount=${discountPercent}%, Final=${finalPrice}`)
 
     // Determine which currency types the plan needs
     const requiredCurrencies: string[] = [];
@@ -99,9 +137,13 @@ Deno.serve(async (req) => {
     if (shopPlan.crown_amount > 0) descParts.push(`${shopPlan.crown_amount} Crown`);
     if (shopPlan.gp_amount > 0) descParts.push(`${shopPlan.gp_amount} GP`);
     
+    const description = discountPercent > 0 
+      ? `${shopPlan.name} - ${descParts.join(' + ')} (${discountPercent}% OFF)`
+      : `${shopPlan.name} - ${descParts.join(' + ')}`
+    
     const paymentData = {
-      transaction_amount: Number(shopPlan.price),
-      description: `${shopPlan.name} - ${descParts.join(' + ')}`,
+      transaction_amount: Number(finalPrice.toFixed(2)),
+      description,
       payment_method_id: 'pix',
       payer: {
         email: user.email,
@@ -153,6 +195,28 @@ Deno.serve(async (req) => {
         JSON.stringify({ error: 'Failed to create purchase record' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
+    }
+
+    // Increment coupon usage if applied
+    if (appliedCouponId) {
+      // Get current usage and increment
+      const { data: currentCoupon } = await supabaseAdmin
+        .from('discount_coupons')
+        .select('used_count')
+        .eq('id', appliedCouponId)
+        .single()
+
+      if (currentCoupon) {
+        await supabaseAdmin
+          .from('discount_coupons')
+          .update({ 
+            used_count: currentCoupon.used_count + 1, 
+            updated_at: new Date().toISOString() 
+          })
+          .eq('id', appliedCouponId)
+        
+        console.log(`Coupon ${appliedCouponId} usage incremented to ${currentCoupon.used_count + 1}`)
+      }
     }
 
     return new Response(
