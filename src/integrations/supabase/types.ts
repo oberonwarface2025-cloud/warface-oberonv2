@@ -365,6 +365,7 @@ export type Database = {
           cash_pin_id: string | null
           created_at: string
           id: string
+          is_test: boolean
           payment_id: string | null
           payment_status: string
           qr_code: string | null
@@ -377,6 +378,7 @@ export type Database = {
           cash_pin_id?: string | null
           created_at?: string
           id?: string
+          is_test?: boolean
           payment_id?: string | null
           payment_status?: string
           qr_code?: string | null
@@ -389,6 +391,7 @@ export type Database = {
           cash_pin_id?: string | null
           created_at?: string
           id?: string
+          is_test?: boolean
           payment_id?: string | null
           payment_status?: string
           qr_code?: string | null
