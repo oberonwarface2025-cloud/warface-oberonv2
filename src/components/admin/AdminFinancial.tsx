@@ -4,7 +4,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, DollarSign, RefreshCw, Lock, CalendarIcon, BarChart3, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
+import {
+  format,
+  startOfDay,
+  endOfDay,
+  startOfWeek,
+  endOfWeek,
+  startOfMonth,
+  endOfMonth,
+  subDays,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -38,20 +47,21 @@ interface Purchase {
 export const AdminFinancial = () => {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("today");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>("since_yesterday");
   const { hasFinancialAccess } = useAuth();
 
   const fetchData = async () => {
     setLoading(true);
-    
+
     if (!hasFinancialAccess) {
       setLoading(false);
       return;
     }
 
-    const { data: purchasesData } = await supabase
+    const { data: purchasesData, error } = await supabase
       .from("purchases")
-      .select(`
+      .select(
+        `
         id,
         created_at,
         payment_status,
@@ -59,14 +69,18 @@ export const AdminFinancial = () => {
         is_test,
         shop_plans(name, price),
         profiles:user_id(nick, email)
-      `)
-      .eq("payment_status", "approved")
+      `
+      )
       .order("created_at", { ascending: false });
 
-    if (purchasesData) {
-      setPurchases(purchasesData as unknown as Purchase[]);
+    if (error) {
+      toast.error("Erro ao carregar vendas");
+      setPurchases([]);
+      setLoading(false);
+      return;
     }
-    
+
+    setPurchases((purchasesData as unknown as Purchase[]) ?? []);
     setLoading(false);
   };
 
@@ -102,6 +116,10 @@ export const AdminFinancial = () => {
     const brazilNow = new Date(now.getTime() + diff * 60 * 1000);
     
     const periods = {
+      since_yesterday: {
+        start: startOfDay(subDays(brazilNow, 1)),
+        end: brazilNow,
+      },
       today: {
         start: startOfDay(brazilNow),
         end: endOfDay(brazilNow),
@@ -127,7 +145,7 @@ export const AdminFinancial = () => {
 
     // Only count non-test purchases for revenue (treat null as false)
     const revenue = filtered
-      .filter(p => p.is_test !== true)
+      .filter((p) => p.is_test !== true && p.payment_status === "approved")
       .reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
 
     return { filteredPurchases: filtered, totalRevenue: revenue };
@@ -155,6 +173,7 @@ export const AdminFinancial = () => {
   }
 
   const periodLabels: Record<string, string> = {
+    since_yesterday: "Desde ontem",
     today: "Hoje",
     week: "Esta Semana",
     month: "Este Mês",
@@ -178,6 +197,7 @@ export const AdminFinancial = () => {
               <SelectValue placeholder="Período" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="since_yesterday">Desde ontem</SelectItem>
               <SelectItem value="today">Diário</SelectItem>
               <SelectItem value="week">Semanal</SelectItem>
               <SelectItem value="month">Mensal</SelectItem>
@@ -202,7 +222,9 @@ export const AdminFinancial = () => {
             R$ {totalRevenue.toFixed(2)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            {filteredPurchases.filter(p => p.is_test !== true).length} vendas reais · {filteredPurchases.filter(p => p.is_test === true).length} vendas de teste
+            {filteredPurchases.filter((p) => p.is_test !== true && p.payment_status === "approved").length} aprovadas ·{" "}
+            {filteredPurchases.filter((p) => p.is_test === true && p.payment_status === "approved").length} testes aprovados ·{" "}
+            {filteredPurchases.filter((p) => p.payment_status !== "approved").length} não aprovadas
           </p>
         </CardContent>
       </Card>
