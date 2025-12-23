@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Key, Plus, Trash2, Package, Wand2, Download, CalendarIcon, CheckSquare } from "lucide-react";
+import { Key, Plus, Trash2, Package, Wand2, Download, CalendarIcon, CheckSquare, Search } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import jsPDF from "jspdf";
 import { format } from "date-fns";
@@ -90,6 +91,9 @@ const AdminPins = () => {
   
   // Selection state for bulk actions
   const [selectedPins, setSelectedPins] = useState<Set<string>>(new Set());
+  
+  // Search filter
+  const [searchTerm, setSearchTerm] = useState("");
   
   const { toast } = useToast();
 
@@ -875,13 +879,29 @@ const AdminPins = () => {
         </CardContent>
       </Card>
 
+      {/* Search Filter */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Pesquisar por PIN, pacote ou moeda..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
       {/* Available PINs */}
       <Card className="border-green-500/50">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2 text-green-500">
               <Key className="w-5 h-5" />
-              PINs Disponíveis ({pins.filter(p => !p.is_used).length})
+              PINs Disponíveis ({pins.filter(p => !p.is_used && (
+                searchTerm === "" ||
+                p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+              )).length})
             </CardTitle>
             <CardDescription>
               PINs prontos para uso
@@ -913,9 +933,9 @@ const AdminPins = () => {
           )}
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border border-border">
+          <ScrollArea className="h-[400px] rounded-md border border-border">
             <Table>
-              <TableHeader>
+              <TableHeader className="sticky top-0 bg-background z-10">
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
@@ -931,14 +951,24 @@ const AdminPins = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pins.filter(p => !p.is_used).length === 0 ? (
+                {pins.filter(p => !p.is_used && (
+                  searchTerm === "" ||
+                  p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+                )).length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN disponível
                     </TableCell>
                   </TableRow>
                 ) : (
-                  pins.filter(p => !p.is_used).slice(0, 50).map((pin) => (
+                  pins.filter(p => !p.is_used && (
+                    searchTerm === "" ||
+                    p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+                  )).map((pin) => (
                     <TableRow key={pin.id} className={selectedPins.has(pin.id) ? "bg-muted/50" : ""}>
                       <TableCell>
                         <Checkbox
@@ -984,12 +1014,7 @@ const AdminPins = () => {
                 )}
               </TableBody>
             </Table>
-            {pins.filter(p => !p.is_used).length > 50 && (
-              <div className="p-4 text-center text-sm text-muted-foreground">
-                Mostrando os primeiros 50 de {pins.filter(p => !p.is_used).length} PINs disponíveis
-              </div>
-            )}
-          </div>
+          </ScrollArea>
         </CardContent>
       </Card>
 
@@ -998,16 +1023,21 @@ const AdminPins = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-orange-500">
             <CheckSquare className="w-5 h-5" />
-            PINs Usados ({pins.filter(p => p.is_used).length})
+            PINs Usados ({pins.filter(p => p.is_used && (
+              searchTerm === "" ||
+              p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+              getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+              p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+            )).length})
           </CardTitle>
           <CardDescription>
             PINs já resgatados pelos jogadores
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border border-border">
+          <ScrollArea className="h-[300px] rounded-md border border-border">
             <Table>
-              <TableHeader>
+              <TableHeader className="sticky top-0 bg-background z-10">
                 <TableRow>
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
@@ -1016,14 +1046,24 @@ const AdminPins = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pins.filter(p => p.is_used).length === 0 ? (
+                {pins.filter(p => p.is_used && (
+                  searchTerm === "" ||
+                  p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+                )).length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN usado
                     </TableCell>
                   </TableRow>
                 ) : (
-                  pins.filter(p => p.is_used).slice(0, 50).map((pin) => (
+                  pins.filter(p => p.is_used && (
+                    searchTerm === "" ||
+                    p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+                  )).map((pin) => (
                     <TableRow key={pin.id} className="opacity-60">
                       <TableCell>{getPlanName(pin.shop_plan_id)}</TableCell>
                       <TableCell>
@@ -1040,12 +1080,7 @@ const AdminPins = () => {
                 )}
               </TableBody>
             </Table>
-            {pins.filter(p => p.is_used).length > 50 && (
-              <div className="p-4 text-center text-sm text-muted-foreground">
-                Mostrando os primeiros 50 de {pins.filter(p => p.is_used).length} PINs usados
-              </div>
-            )}
-          </div>
+          </ScrollArea>
         </CardContent>
       </Card>
     </div>
