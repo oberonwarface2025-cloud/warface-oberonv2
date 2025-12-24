@@ -287,8 +287,11 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
             </div>
 
             {/* Weapons Grid with Scroll */}
-            <div className="relative flex-1 border rounded-lg bg-muted/30" style={{ maxHeight: "calc(95vh - 380px)" }}>
-              <ScrollArea className="h-full">
+            <div
+              className="relative flex-1 min-h-0 border rounded-lg bg-muted/30"
+              style={{ maxHeight: "calc(95vh - 380px)" }}
+            >
+              <ScrollArea className="h-full" type="always" scrollHideDelay={0}>
                 {filteredWeapons.length === 0 ? (
                   <div className="text-center py-12 text-muted-foreground">
                     <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
@@ -302,7 +305,7 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 p-4">
                     {filteredWeapons.map((weapon) => {
-                      const isSelected = selectedWeapons.find(w => w.id === weapon.id);
+                      const isSelected = selectedWeapons.find((w) => w.id === weapon.id);
                       return (
                         <div
                           key={weapon.id}
@@ -318,7 +321,7 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
                               <Check className="w-5 h-5 text-primary-foreground" />
                             </div>
                           )}
-                          
+
                           <div className="aspect-[16/10] mb-3 rounded-lg overflow-hidden bg-gradient-to-br from-muted to-muted/50 border">
                             {weapon.image_url ? (
                               <img
@@ -332,12 +335,10 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
                               </div>
                             )}
                           </div>
-                          
+
                           <h4 className="font-bold text-sm leading-tight mb-1 line-clamp-2">{weapon.name}</h4>
                           {weapon.description && (
-                            <p className="text-xs text-muted-foreground line-clamp-2">
-                              {weapon.description}
-                            </p>
+                            <p className="text-xs text-muted-foreground line-clamp-2">{weapon.description}</p>
                           )}
                         </div>
                       );
@@ -345,9 +346,6 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
                   </div>
                 )}
               </ScrollArea>
-              
-              {/* Custom scrollbar indicator */}
-              <div className="absolute right-0 top-0 bottom-0 w-3 bg-muted/50 rounded-r-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
             </div>
           </div>
         )}
