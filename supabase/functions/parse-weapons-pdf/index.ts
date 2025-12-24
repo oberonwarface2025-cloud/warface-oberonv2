@@ -48,20 +48,25 @@ serve(async (req) => {
         messages: [
           {
             role: 'system',
-            content: `Você é um extrator de dados de PDFs de armas de jogos. Sua tarefa é extrair TODOS os nomes das armas do documento PDF enviado.
+            content: `Você é um extrator de dados de PDFs de armas de jogos.
 
-INSTRUÇÕES:
-1. Analise o PDF e identifique TODOS os nomes de armas listados
-2. Retorne APENAS um JSON válido no formato especificado
-3. Não inclua descrições, apenas os nomes das armas
-4. Se houver variantes (Gold, Platinum, etc), inclua cada uma separadamente
-5. Ignore textos que não sejam nomes de armas
+TAREFA:
+- Extrair TODOS os nomes das armas do PDF enviado.
+- Se algum nome estiver em russo (Cirílico), TRADUZA para português brasileiro ANTES de retornar.
+
+REGRAS IMPORTANTES:
+1. Mantenha números, códigos e siglas como estão (ex: AK-47, M16, etc.)
+2. Se o nome já contiver partes em inglês ou português, mantenha-as
+3. Retorne APENAS um JSON válido no formato especificado (sem markdown)
+4. Não inclua descrições, apenas os nomes das armas
+5. Se houver variantes (Gold, Platinum, etc), inclua cada uma separadamente
+6. Ignore textos que não sejam nomes de armas
 
 FORMATO DE RESPOSTA (JSON puro, sem markdown):
 {
   "weapons": [
-    {"name": "Nome da Arma 1"},
-    {"name": "Nome da Arma 2"}
+    {"name": "Nome em PT-BR"},
+    {"name": "Nome em PT-BR"}
   ]
 }`
           },

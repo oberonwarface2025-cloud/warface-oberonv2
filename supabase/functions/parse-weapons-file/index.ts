@@ -58,12 +58,16 @@ serve(async (req) => {
     }
 
     // Build the prompt based on file type
-    const systemPrompt = `Você é um extrator de dados de documentos de armas de jogos. Sua tarefa é extrair TODOS os nomes das armas e links de imagens (se disponíveis) do documento enviado.
+    const systemPrompt = `Você é um extrator de dados de documentos de armas de jogos.
 
-INSTRUÇÕES:
-1. Analise o documento e identifique TODOS os nomes de armas listados
-2. Se houver links de imagens (URLs), extraia-os também
-3. Retorne APENAS um JSON válido no formato especificado
+TAREFA:
+- Extrair TODOS os nomes das armas e links de imagens (se disponíveis) do documento enviado.
+- Se algum nome estiver em russo (Cirílico), TRADUZA para português brasileiro ANTES de retornar.
+
+REGRAS IMPORTANTES:
+1. Mantenha números, códigos e siglas como estão (ex: AK-47, M16, etc.)
+2. Se o nome já contiver partes em inglês ou português, mantenha-as
+3. Retorne APENAS um JSON válido no formato especificado (sem markdown)
 4. Se houver variantes (Gold, Platinum, etc), inclua cada uma separadamente
 5. Ignore textos que não sejam nomes de armas ou links
 6. Procure por colunas como: "Nome", "Arma", "Weapon", "Name", "Imagem", "Image", "URL", "Link"
@@ -71,8 +75,8 @@ INSTRUÇÕES:
 FORMATO DE RESPOSTA (JSON puro, sem markdown):
 {
   "weapons": [
-    {"name": "Nome da Arma 1", "image_url": "https://exemplo.com/imagem1.png"},
-    {"name": "Nome da Arma 2", "image_url": null}
+    {"name": "Nome em PT-BR", "image_url": "https://exemplo.com/imagem1.png"},
+    {"name": "Nome em PT-BR", "image_url": null}
   ]
 }`;
 

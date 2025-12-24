@@ -81,16 +81,16 @@ const AdminWeapons = () => {
     if (!hasCyrillic) return name;
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/translate-weapon-name`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name }),
-        }
-      );
-      const result = await response.json();
-      return result.wasTranslated ? result.translatedName : name;
+      const { data, error } = await supabase.functions.invoke("translate-weapon-name", {
+        body: { name },
+      });
+
+      if (error) {
+        console.error("translate-weapon-name error:", error);
+        return name;
+      }
+
+      return data?.wasTranslated ? data.translatedName : name;
     } catch {
       return name;
     }
