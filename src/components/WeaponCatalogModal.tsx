@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sword, Send, Info, Check, Image as ImageIcon, Loader2, ArrowLeft, Target, Heart, Wrench, Crosshair } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Sword, Send, Info, Check, Image as ImageIcon, Loader2, ArrowLeft, Target, Heart, Wrench, Crosshair, Search, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface Weapon {
@@ -40,12 +41,14 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
   const [selectedWeapons, setSelectedWeapons] = useState<Weapon[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     if (open) {
       fetchWeapons();
       setSelectedWeapons([]);
       setSelectedCategory(null);
+      setSearchQuery("");
     }
   }, [open]);
 
@@ -140,20 +143,34 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
     if (submitting) return;
     setSelectedWeapons([]);
     setSelectedCategory(null);
+    setSearchQuery("");
     onClose();
   };
 
   const handleBackToCategories = () => {
     setSelectedCategory(null);
+    setSearchQuery("");
   };
 
   // Get unique categories from weapons
   const availableCategories = [...new Set(weapons.map(w => w.category))];
 
-  // Filter weapons by selected category
-  const filteredWeapons = selectedCategory 
-    ? weapons.filter(w => w.category === selectedCategory)
-    : [];
+  // Filter weapons by selected category and search query
+  const filteredWeapons = useMemo(() => {
+    let result = selectedCategory 
+      ? weapons.filter(w => w.category === selectedCategory)
+      : [];
+    
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(w => 
+        w.name.toLowerCase().includes(query) ||
+        (w.description && w.description.toLowerCase().includes(query))
+      );
+    }
+    
+    return result;
+  }, [selectedCategory, weapons, searchQuery]);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -234,51 +251,100 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
           </div>
         ) : (
           // Weapons Selection View
-          <ScrollArea className="flex-1 pr-4 max-h-[500px]">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {filteredWeapons.map((weapon) => {
-                const isSelected = selectedWeapons.find(w => w.id === weapon.id);
-                return (
-                  <div
-                    key={weapon.id}
-                    onClick={() => toggleWeaponSelection(weapon)}
-                    className={`relative cursor-pointer rounded-xl border-2 p-4 transition-all hover:shadow-lg ${
-                      isSelected
-                        ? "border-primary bg-primary/10 ring-2 ring-primary/30"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                  >
-                    {isSelected && (
-                      <div className="absolute top-3 right-3 w-7 h-7 bg-primary rounded-full flex items-center justify-center z-10">
-                        <Check className="w-4 h-4 text-primary-foreground" />
-                      </div>
-                    )}
-                    
-                    <div className="aspect-[4/3] mb-3 rounded-lg overflow-hidden bg-muted">
-                      {weapon.image_url ? (
-                        <img
-                          src={weapon.image_url}
-                          alt={weapon.name}
-                          className="w-full h-full object-contain"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <ImageIcon className="w-12 h-12 text-muted-foreground" />
-                        </div>
-                      )}
-                    </div>
-                    
-                    <h4 className="font-semibold text-sm leading-tight mb-1">{weapon.name}</h4>
-                    {weapon.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {weapon.description}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+          <div className="flex flex-col flex-1 min-h-0">
+            {/* Search Bar */}
+            <div className="relative mb-4">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                placeholder="Buscar arma pelo nome..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 pr-10 h-12 text-base"
+              />
+              {searchQuery && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              )}
             </div>
-          </ScrollArea>
+
+            {/* Results count */}
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm text-muted-foreground">
+                {filteredWeapons.length} arma(s) encontrada(s)
+              </span>
+              {searchQuery && (
+                <Badge variant="secondary" className="gap-1">
+                  <Search className="w-3 h-3" />
+                  "{searchQuery}"
+                </Badge>
+              )}
+            </div>
+
+            {/* Weapons Grid with Scroll */}
+            <ScrollArea className="flex-1 pr-4" style={{ maxHeight: "calc(95vh - 380px)" }}>
+              {filteredWeapons.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                  <p>Nenhuma arma encontrada</p>
+                  {searchQuery && (
+                    <Button variant="link" onClick={() => setSearchQuery("")} className="mt-2">
+                      Limpar busca
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 pb-4">
+                  {filteredWeapons.map((weapon) => {
+                    const isSelected = selectedWeapons.find(w => w.id === weapon.id);
+                    return (
+                      <div
+                        key={weapon.id}
+                        onClick={() => toggleWeaponSelection(weapon)}
+                        className={`relative cursor-pointer rounded-xl border-2 p-3 transition-all hover:shadow-xl hover:scale-[1.02] ${
+                          isSelected
+                            ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-lg"
+                            : "border-border hover:border-primary/50 bg-card"
+                        }`}
+                      >
+                        {isSelected && (
+                          <div className="absolute top-2 right-2 w-8 h-8 bg-primary rounded-full flex items-center justify-center z-10 shadow-lg">
+                            <Check className="w-5 h-5 text-primary-foreground" />
+                          </div>
+                        )}
+                        
+                        <div className="aspect-[16/10] mb-3 rounded-lg overflow-hidden bg-gradient-to-br from-muted to-muted/50 border">
+                          {weapon.image_url ? (
+                            <img
+                              src={weapon.image_url}
+                              alt={weapon.name}
+                              className="w-full h-full object-contain p-2"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <ImageIcon className="w-12 h-12 text-muted-foreground" />
+                            </div>
+                          )}
+                        </div>
+                        
+                        <h4 className="font-bold text-sm leading-tight mb-1 line-clamp-2">{weapon.name}</h4>
+                        {weapon.description && (
+                          <p className="text-xs text-muted-foreground line-clamp-2">
+                            {weapon.description}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </ScrollArea>
+          </div>
         )}
 
         {selectedWeapons.length > 0 && (
