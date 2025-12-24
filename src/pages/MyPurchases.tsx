@@ -6,11 +6,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Package, Key, Copy, Clock, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { ArrowLeft, Package, Key, Copy, Clock, CheckCircle, XCircle, AlertCircle, Sword } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
-
+import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 interface PurchasePin {
   id: string;
   cash_pin_id: string;
@@ -30,12 +30,22 @@ interface Purchase {
     name: string;
     cash_amount: number;
     price: number;
+    has_permanent_weapons: boolean;
+    weapon_count: number;
   };
   cash_pins: {
     pin_code: string;
     currency_type: string;
   } | null;
   purchase_pins?: PurchasePin[];
+}
+
+interface WeaponRequest {
+  id: string;
+  purchase_id: string;
+  status: string;
+  weapon_count: number;
+  weapons_selected: any[];
 }
 
 const CURRENCY_COLORS: Record<string, string> = {
@@ -47,6 +57,10 @@ const CURRENCY_COLORS: Record<string, string> = {
 const MyPurchases = () => {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
+  const [weaponRequests, setWeaponRequests] = useState<Record<string, WeaponRequest>>({});
+  const [showWeaponModal, setShowWeaponModal] = useState(false);
+  const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
+  const [userNick, setUserNick] = useState<string>("");
   
   const { theme } = useTheme();
   const { user, loading: authLoading } = useAuth();
@@ -61,8 +75,19 @@ const MyPurchases = () => {
     
     if (user) {
       fetchPurchases();
+      fetchUserNick();
     }
   }, [user, authLoading]);
+
+  const fetchUserNick = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("profiles")
+      .select("nick")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (data?.nick) setUserNick(data.nick);
+  };
 
   const fetchPurchases = async () => {
     try {
@@ -70,7 +95,7 @@ const MyPurchases = () => {
         .from("purchases")
         .select(`
           *,
-          shop_plans (name, cash_amount, price),
+          shop_plans (name, cash_amount, price, has_permanent_weapons, weapon_count),
           cash_pins (pin_code, currency_type),
           purchase_pins (
             id,
@@ -83,12 +108,46 @@ const MyPurchases = () => {
 
       if (error) throw error;
       setPurchases((data as Purchase[]) || []);
+      
+      // Fetch weapon requests for purchases with permanent weapons
+      if (data && data.length > 0) {
+        const purchaseIds = data
+          .filter((p: any) => p.shop_plans?.has_permanent_weapons)
+          .map((p: any) => p.id);
+        
+        if (purchaseIds.length > 0) {
+          const { data: requests } = await supabase
+            .from("weapon_requests")
+            .select("*")
+            .in("purchase_id", purchaseIds);
+          
+          if (requests) {
+            const requestMap: Record<string, WeaponRequest> = {};
+            requests.forEach((r: any) => {
+              requestMap[r.purchase_id] = r;
+            });
+            setWeaponRequests(requestMap);
+          }
+        }
+      }
     } catch (error) {
       console.error("Error fetching purchases:", error);
       toast.error("Erro ao carregar compras");
     } finally {
       setLoading(false);
     }
+  };
+
+  const openWeaponSelector = (purchase: Purchase) => {
+    setSelectedPurchase(purchase);
+    setShowWeaponModal(true);
+  };
+
+  const handleWeaponModalClose = async () => {
+    setShowWeaponModal(false);
+    setSelectedPurchase(null);
+    // Refresh to get updated weapon request status
+    fetchPurchases();
   };
 
   const copyPin = async (pin: string) => {
@@ -270,6 +329,35 @@ const MyPurchases = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
+                    {/* Weapon Selection Button */}
+                    {purchase.shop_plans?.has_permanent_weapons && (
+                      <div className="mb-4">
+                        {!weaponRequests[purchase.id] ? (
+                          <Button 
+                            onClick={() => openWeaponSelector(purchase)}
+                            className={`w-full gap-2 ${isCombat ? "corner-cut font-mono" : ""} bg-orange-500 hover:bg-orange-600`}
+                          >
+                            <Sword className="w-4 h-4" />
+                            Selecionar Arma Permanente ({purchase.shop_plans.weapon_count} arma{purchase.shop_plans.weapon_count > 1 ? 's' : ''})
+                          </Button>
+                        ) : weaponRequests[purchase.id].status === 'pending' ? (
+                          <div className={`flex items-center gap-2 p-3 rounded-lg ${isCombat ? "bg-orange-500/10 border border-orange-500/30" : "bg-orange-500/10 border border-orange-500/30"}`}>
+                            <Sword className="w-5 h-5 text-orange-500" />
+                            <span className={`text-orange-500 ${isCombat ? "font-mono" : ""}`}>
+                              Armas selecionadas - Aguardando entrega
+                            </span>
+                          </div>
+                        ) : (
+                          <div className={`flex items-center gap-2 p-3 rounded-lg ${isCombat ? "bg-green-500/10 border border-green-500/30" : "bg-green-500/10 border border-green-500/30"}`}>
+                            <CheckCircle className="w-5 h-5 text-green-500" />
+                            <span className={`text-green-500 ${isCombat ? "font-mono" : ""}`}>
+                              Armas entregues!
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {purchase.payment_status === "approved" && pins.length > 0 ? (
                       <div className="space-y-3">
                         {pins.map((pin, index) => (
@@ -343,6 +431,20 @@ const MyPurchases = () => {
           </div>
         )}
       </main>
+
+      {/* Weapon Selection Modal */}
+      {selectedPurchase && (
+        <WeaponCatalogModal
+          open={showWeaponModal}
+          onClose={handleWeaponModalClose}
+          playerNick={userNick}
+          planName={selectedPurchase.shop_plans?.name || ""}
+          weaponCount={selectedPurchase.shop_plans?.weapon_count || 1}
+          purchaseId={selectedPurchase.id}
+          userId={user?.id || ""}
+          shopPlanId={selectedPurchase.shop_plan_id}
+        />
+      )}
 
       <Footer />
     </div>

@@ -22,9 +22,12 @@ interface WeaponCatalogModalProps {
   playerNick: string;
   planName: string;
   weaponCount: number;
+  purchaseId?: string;
+  userId?: string;
+  shopPlanId?: string;
 }
 
-const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount }: WeaponCatalogModalProps) => {
+const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, purchaseId, userId, shopPlanId }: WeaponCatalogModalProps) => {
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWeapons, setSelectedWeapons] = useState<Weapon[]>([]);
@@ -75,6 +78,28 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount }
 
     setSubmitting(true);
     try {
+      // Save weapon request to database if purchaseId is provided
+      if (purchaseId && userId) {
+        const weaponsData = selectedWeapons.map(w => ({
+          id: w.id,
+          name: w.name,
+          category: w.category
+        }));
+
+        const { error: insertError } = await supabase
+          .from("weapon_requests")
+          .insert({
+            user_id: userId,
+            purchase_id: purchaseId,
+            shop_plan_id: shopPlanId || purchaseId,
+            weapon_count: weaponCount,
+            weapons_selected: weaponsData,
+            status: 'pending'
+          });
+
+        if (insertError) throw insertError;
+      }
+
       // Send each weapon request to Telegram
       for (const weapon of selectedWeapons) {
         const { error } = await supabase.functions.invoke("telegram-weapon-request", {
