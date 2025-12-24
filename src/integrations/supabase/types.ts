@@ -621,6 +621,42 @@ export type Database = {
         }
         Relationships: []
       }
+      weapon_requests: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          purchase_id: string
+          shop_plan_id: string
+          status: string
+          user_id: string
+          weapon_count: number
+          weapons_selected: Json | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          purchase_id: string
+          shop_plan_id: string
+          status?: string
+          user_id: string
+          weapon_count?: number
+          weapons_selected?: Json | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          purchase_id?: string
+          shop_plan_id?: string
+          status?: string
+          user_id?: string
+          weapon_count?: number
+          weapons_selected?: Json | null
+        }
+        Relationships: []
+      }
       weapons: {
         Row: {
           category: string
