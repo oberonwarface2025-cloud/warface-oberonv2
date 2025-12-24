@@ -7,11 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import NickVerificationModal from "@/components/NickVerificationModal";
+import WeaponRequestModal from "@/components/WeaponRequestModal";
+
 interface ShopPlan {
   id: string;
   name: string;
@@ -20,6 +24,7 @@ interface ShopPlan {
   description: string | null;
   is_active: boolean;
   order_index: number;
+  has_permanent_weapons: boolean;
 }
 const Shop = () => {
   const [plans, setPlans] = useState<ShopPlan[]>([]);
@@ -43,6 +48,15 @@ const Shop = () => {
   const [paymentMethodDialog, setPaymentMethodDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
   
+  // Nick verification states
+  const [showNickVerification, setShowNickVerification] = useState(false);
+  const [userNick, setUserNick] = useState<string | null>(null);
+  const [nickConfirmed, setNickConfirmed] = useState(false);
+  
+  // Weapon request states
+  const [showWeaponRequest, setShowWeaponRequest] = useState(false);
+  const [lastPurchasedPlan, setLastPurchasedPlan] = useState<ShopPlan | null>(null);
+  
   // Coupon states
   const [couponCode, setCouponCode] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
@@ -63,7 +77,10 @@ const Shop = () => {
     fetchPlans();
     fetchAvailablePins();
     fetchCreditCardSetting();
-  }, []);
+    if (user) {
+      fetchUserProfile();
+    }
+  }, [user]);
   useEffect(() => {
     if (!currentPurchase) return;
     const interval = setInterval(async () => {
@@ -75,7 +92,8 @@ const Shop = () => {
           purchase_pins(
             id,
             cash_pins(pin_code, currency_type)
-          )
+          ),
+          shop_plans(name, has_permanent_weapons)
         `).eq("id", currentPurchase.purchaseId).single();
       if (purchase?.payment_status === "approved") {
         setPixDialog(false);
@@ -109,6 +127,22 @@ const Shop = () => {
           setPurchasedPins(pins);
           setPinDialog(true);
         }
+        
+        // Check if plan has permanent weapons and show weapon request modal
+        const shopPlan = (purchase as any).shop_plans;
+        if (shopPlan?.has_permanent_weapons) {
+          setLastPurchasedPlan({
+            id: purchase.shop_plan_id,
+            name: shopPlan.name,
+            cash_amount: 0,
+            price: 0,
+            description: null,
+            is_active: true,
+            order_index: 0,
+            has_permanent_weapons: true
+          });
+        }
+        
         setCurrentPurchase(null);
         fetchAvailablePins();
       }
@@ -173,6 +207,29 @@ const Shop = () => {
       }
     } catch (error) {
       console.error("Error fetching credit card setting:", error);
+    }
+  };
+
+  const fetchUserProfile = async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("nick, nick_confirmed")
+        .eq("id", user.id)
+        .maybeSingle();
+      
+      if (!error && data) {
+        setUserNick(data.nick);
+        setNickConfirmed(data.nick_confirmed || false);
+        
+        // Show nick verification modal if not confirmed
+        if (!data.nick_confirmed) {
+          setShowNickVerification(true);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
     }
   };
   const getPlanIcon = (index: number) => {
@@ -590,7 +647,13 @@ const Shop = () => {
       </Dialog>
 
       {/* PIN Result Dialog */}
-      <Dialog open={pinDialog} onOpenChange={setPinDialog}>
+      <Dialog open={pinDialog} onOpenChange={(open) => {
+        setPinDialog(open);
+        // Show weapon request modal after closing PIN dialog if plan has permanent weapons
+        if (!open && lastPurchasedPlan?.has_permanent_weapons) {
+          setTimeout(() => setShowWeaponRequest(true), 300);
+        }
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-500">
@@ -633,6 +696,15 @@ const Shop = () => {
             <p className="text-xs text-muted-foreground text-center">
               {purchasedPins.length > 1 ? "Estes PINs também estão salvos em \"Minhas Compras\"" : "Este PIN também está salvo em \"Minhas Compras\""}
             </p>
+            
+            {lastPurchasedPlan?.has_permanent_weapons && (
+              <Alert className="border-orange-500/50 bg-orange-500/10">
+                <Sword className="h-4 w-4 text-orange-500" />
+                <AlertDescription className="text-orange-200">
+                  Este pacote inclui uma <strong>arma permanente</strong>! Ao fechar, você poderá escolher qual arma deseja receber.
+                </AlertDescription>
+              </Alert>
+            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -776,6 +848,29 @@ const Shop = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Nick Verification Modal */}
+      <NickVerificationModal
+        open={showNickVerification}
+        onClose={() => {
+          setShowNickVerification(false);
+          setNickConfirmed(true);
+          fetchUserProfile();
+        }}
+        currentNick={userNick}
+        userId={user?.id || ""}
+      />
+
+      {/* Weapon Request Modal */}
+      <WeaponRequestModal
+        open={showWeaponRequest}
+        onClose={() => {
+          setShowWeaponRequest(false);
+          setLastPurchasedPlan(null);
+        }}
+        playerNick={userNick || ""}
+        planName={lastPurchasedPlan?.name || ""}
+      />
 
       <Footer />
     </div>;

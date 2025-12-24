@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword } from "lucide-react";
 import { toast } from "sonner";
 
 interface ShopPlan {
@@ -22,6 +22,7 @@ interface ShopPlan {
   description: string | null;
   is_active: boolean;
   order_index: number;
+  has_permanent_weapons: boolean;
 }
 
 interface DiscountCoupon {
@@ -48,6 +49,7 @@ const AdminShop = () => {
     description: "",
     is_active: true,
     order_index: "0",
+    has_permanent_weapons: false,
   });
 
   // Coupon states
@@ -117,6 +119,7 @@ const AdminShop = () => {
         description: formData.description || null,
         is_active: formData.is_active,
         order_index: parseInt(formData.order_index) || 0,
+        has_permanent_weapons: formData.has_permanent_weapons,
       };
 
       if (editingPlan) {
@@ -167,6 +170,7 @@ const AdminShop = () => {
       description: plan.description || "",
       is_active: plan.is_active,
       order_index: plan.order_index.toString(),
+      has_permanent_weapons: plan.has_permanent_weapons || false,
     });
     setIsDialogOpen(true);
   };
@@ -198,6 +202,7 @@ const AdminShop = () => {
       description: "",
       is_active: true,
       order_index: "0",
+      has_permanent_weapons: false,
     });
   };
 
@@ -419,6 +424,19 @@ const AdminShop = () => {
                     />
                     <Label htmlFor="is_active">Plano Ativo</Label>
                   </div>
+                  <div className="flex items-center gap-2 p-3 bg-orange-500/10 border border-orange-500/30 rounded-lg">
+                    <Switch
+                      id="has_permanent_weapons"
+                      checked={formData.has_permanent_weapons}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, has_permanent_weapons: checked })
+                      }
+                    />
+                    <Label htmlFor="has_permanent_weapons" className="flex items-center gap-2">
+                      <Sword className="w-4 h-4 text-orange-500" />
+                      Inclui Arma Permanente
+                    </Label>
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
@@ -454,6 +472,7 @@ const AdminShop = () => {
                     <TableHead>Crown</TableHead>
                     <TableHead>GP</TableHead>
                     <TableHead>Preço</TableHead>
+                    <TableHead>Arma</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Ordem</TableHead>
                     <TableHead className="w-[120px]">Ações</TableHead>
@@ -482,6 +501,16 @@ const AdminShop = () => {
                         </div>
                       </TableCell>
                       <TableCell>R$ {Number(plan.price).toFixed(2)}</TableCell>
+                      <TableCell>
+                        {plan.has_permanent_weapons ? (
+                          <Badge variant="default" className="bg-orange-500 hover:bg-orange-600">
+                            <Sword className="w-3 h-3 mr-1" />
+                            Sim
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">Não</Badge>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={plan.is_active ? "default" : "secondary"}>
                           {plan.is_active ? "Ativo" : "Inativo"}
