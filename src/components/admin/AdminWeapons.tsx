@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2 } from "lucide-react";
+import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import ImageUpload from "./ImageUpload";
@@ -212,9 +212,12 @@ const AdminWeapons = () => {
     toast.success("PDF exportado com sucesso!");
   };
 
-  const handleImportPDF = async (file: File) => {
-    if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
-      toast.error("Por favor, selecione um arquivo PDF");
+  const handleImportFile = async (file: File) => {
+    const validExtensions = ['.pdf', '.xlsx', '.xls', '.csv'];
+    const fileExt = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+    
+    if (!validExtensions.includes(fileExt)) {
+      toast.error("Por favor, selecione um arquivo PDF, Excel (.xlsx, .xls) ou CSV");
       return;
     }
 
@@ -232,7 +235,7 @@ const AdminWeapons = () => {
       formData.append('category', importCategory);
 
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-weapons-pdf`,
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-weapons-file`,
         {
           method: 'POST',
           headers: {
@@ -245,15 +248,15 @@ const AdminWeapons = () => {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Erro ao importar PDF');
+        throw new Error(result.error || 'Erro ao importar arquivo');
       }
 
       toast.success(`${result.imported} armas importadas com sucesso!`);
       setIsImportDialogOpen(false);
       fetchWeapons();
     } catch (error) {
-      console.error("Error importing PDF:", error);
-      toast.error(error instanceof Error ? error.message : "Erro ao importar PDF");
+      console.error("Error importing file:", error);
+      toast.error(error instanceof Error ? error.message : "Erro ao importar arquivo");
     } finally {
       setIsImporting(false);
       if (fileInputRef.current) {
@@ -265,7 +268,7 @@ const AdminWeapons = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      handleImportPDF(file);
+      handleImportFile(file);
     }
   };
 
@@ -294,15 +297,15 @@ const AdminWeapons = () => {
               <DialogTrigger asChild>
                 <Button variant="outline" className="gap-2">
                   <Upload className="w-4 h-4" />
-                  Importar PDF
+                  Importar Planilha
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Importar Armas do PDF</DialogTitle>
+                  <DialogTitle>Importar Armas</DialogTitle>
                   <DialogDescription>
-                    Selecione a categoria e faça upload de um PDF com a lista de armas. 
-                    O sistema irá extrair automaticamente os nomes das armas.
+                    Faça upload de uma planilha Excel, CSV ou PDF com a lista de armas. 
+                    O sistema irá extrair automaticamente os nomes e links das imagens.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -323,17 +326,20 @@ const AdminWeapons = () => {
                   </div>
                   
                   <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
-                    <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+                    <FileSpreadsheet className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                     <p className="text-sm text-muted-foreground mb-4">
-                      Arraste um PDF aqui ou clique para selecionar
+                      Arraste um arquivo aqui ou clique para selecionar
+                    </p>
+                    <p className="text-xs text-muted-foreground mb-4">
+                      Formatos aceitos: Excel (.xlsx, .xls), CSV, PDF
                     </p>
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept=".pdf"
+                      accept=".pdf,.xlsx,.xls,.csv"
                       onChange={handleFileSelect}
                       className="hidden"
-                      id="pdf-upload"
+                      id="file-upload"
                       disabled={isImporting}
                     />
                     <Button
@@ -350,18 +356,18 @@ const AdminWeapons = () => {
                       ) : (
                         <>
                           <Upload className="w-4 h-4" />
-                          Selecionar PDF
+                          Selecionar Arquivo
                         </>
                       )}
                     </Button>
                   </div>
                   
                   <div className="bg-muted p-3 rounded-lg text-sm">
-                    <p className="font-medium mb-1">Dicas para melhor extração:</p>
+                    <p className="font-medium mb-1">Formato esperado da planilha:</p>
                     <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                      <li>Use PDFs com texto selecionável (não imagens)</li>
-                      <li>Um PDF por categoria de classe</li>
-                      <li>Liste os nomes das armas de forma clara</li>
+                      <li>Coluna com nome da arma (obrigatório)</li>
+                      <li>Coluna com link da imagem (opcional)</li>
+                      <li>Um arquivo por categoria de classe</li>
                     </ul>
                   </div>
                 </div>
