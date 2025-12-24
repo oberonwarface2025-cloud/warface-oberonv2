@@ -44,6 +44,7 @@ const AdminWeapons = () => {
   const [lastUsedCategory, setLastUsedCategory] = useState("Fuzileiro");
   const [isTranslating, setIsTranslating] = useState(false);
   const [isTranslatingAll, setIsTranslatingAll] = useState(false);
+  const autoTranslateRanRef = useRef(false);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -66,7 +67,14 @@ const AdminWeapons = () => {
         .order("order_index", { ascending: true });
 
       if (error) throw error;
-      setWeapons(data || []);
+      const list = (data || []) as Weapon[];
+      setWeapons(list);
+
+      // Auto-corrige armas em russo (1x por sessão da página) para evitar "atraso" no catálogo/loja
+      if (!autoTranslateRanRef.current && list.some((w) => /[\u0400-\u04FF]/.test(w.name))) {
+        autoTranslateRanRef.current = true;
+        void translateWeaponsList(list, { silent: true });
+      }
     } catch (error) {
       console.error("Error fetching weapons:", error);
       toast.error("Erro ao carregar armas");
@@ -155,6 +163,41 @@ const AdminWeapons = () => {
     }
   };
 
+  const translateWeaponsList = async (list: Weapon[], opts?: { silent?: boolean }) => {
+    const russianWeapons = list.filter((w) => /[\u0400-\u04FF]/.test(w.name));
+
+    if (russianWeapons.length === 0) {
+      if (!opts?.silent) toast.info("Nenhuma arma com nome em russo encontrada");
+      return;
+    }
+
+    setIsTranslatingAll(true);
+    if (!opts?.silent) toast.info(`Traduzindo ${russianWeapons.length} armas...`);
+
+    let translated = 0;
+
+    for (const weapon of russianWeapons) {
+      try {
+        const translatedName = await translateName(weapon.name);
+        if (translatedName === weapon.name) continue;
+
+        const { error } = await supabase
+          .from("weapons")
+          .update({ name: translatedName, updated_at: new Date().toISOString() })
+          .eq("id", weapon.id);
+
+        if (!error) translated++;
+      } catch (error) {
+        console.error(`Erro ao traduzir ${weapon.name}:`, error);
+      }
+    }
+
+    setIsTranslatingAll(false);
+    if (!opts?.silent) toast.success(`${translated} armas traduzidas com sucesso!`);
+
+    fetchWeapons();
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Tem certeza que deseja remover esta arma?")) return;
 
@@ -206,37 +249,9 @@ const AdminWeapons = () => {
     return maxOrder + 1;
   };
 
-  // Traduzir todas as armas com nomes em russo
+  // Traduzir todas as armas com nomes em russo (botão manual - último caso)
   const translateAllRussianWeapons = async () => {
-    const russianWeapons = weapons.filter(w => /[\u0400-\u04FF]/.test(w.name));
-    
-    if (russianWeapons.length === 0) {
-      toast.info("Nenhuma arma com nome em russo encontrada");
-      return;
-    }
-
-    setIsTranslatingAll(true);
-    toast.info(`Traduzindo ${russianWeapons.length} armas...`);
-
-    let translated = 0;
-    for (const weapon of russianWeapons) {
-      try {
-        const translatedName = await translateName(weapon.name);
-        if (translatedName !== weapon.name) {
-          await supabase
-            .from("weapons")
-            .update({ name: translatedName, updated_at: new Date().toISOString() })
-            .eq("id", weapon.id);
-          translated++;
-        }
-      } catch (error) {
-        console.error(`Erro ao traduzir ${weapon.name}:`, error);
-      }
-    }
-
-    setIsTranslatingAll(false);
-    toast.success(`${translated} armas traduzidas com sucesso!`);
-    fetchWeapons();
+    await translateWeaponsList(weapons, { silent: false });
   };
 
   // Handler para mudança do nome (sem debounce - traduz ao salvar)
