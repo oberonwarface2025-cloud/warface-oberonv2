@@ -157,15 +157,24 @@ const AdminWeapons = () => {
     }
   };
 
+  // Calcula o próximo order_index para uma categoria
+  const getNextOrderIndex = (category: string) => {
+    const categoryWeapons = weapons.filter(w => w.category === category);
+    if (categoryWeapons.length === 0) return 0;
+    const maxOrder = Math.max(...categoryWeapons.map(w => w.order_index));
+    return maxOrder + 1;
+  };
+
   const resetForm = () => {
     setEditingWeapon(null);
+    const nextOrder = getNextOrderIndex(lastUsedCategory);
     setFormData({
       name: "",
       description: "",
       image_url: "",
-      category: lastUsedCategory, // Usa a última categoria selecionada
+      category: lastUsedCategory,
       is_active: true,
-      order_index: "0",
+      order_index: nextOrder.toString(),
     });
   };
 
@@ -415,9 +424,11 @@ const AdminWeapons = () => {
                     <Label htmlFor="category">Categoria *</Label>
                     <Select
                       value={formData.category}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, category: value })
-                      }
+                      onValueChange={(value) => {
+                        setLastUsedCategory(value);
+                        const nextOrder = getNextOrderIndex(value);
+                        setFormData({ ...formData, category: value, order_index: editingWeapon ? formData.order_index : nextOrder.toString() });
+                      }}
                     >
                       <SelectTrigger>
                         <SelectValue />
