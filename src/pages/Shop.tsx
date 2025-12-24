@@ -376,7 +376,42 @@ const Shop = () => {
     }
   };
 
-  // Test purchase removed - no longer needed
+  // Admin test purchase function
+  const handleTestPurchase = async (plan: ShopPlan) => {
+    if (!user || !isAdmin) return;
+    
+    setPurchasing(plan.id);
+    try {
+      // Create a test purchase that simulates approval immediately
+      const { data: purchase, error: purchaseError } = await supabase
+        .from("purchases")
+        .insert({
+          user_id: user.id,
+          shop_plan_id: plan.id,
+          payment_status: "approved",
+          is_test: true,
+          payment_id: `TEST_${Date.now()}`
+        })
+        .select()
+        .single();
+
+      if (purchaseError) throw purchaseError;
+
+      toast.success("Compra de teste criada com sucesso!");
+      
+      // If plan has permanent weapons, show weapon selector
+      if (plan.has_permanent_weapons) {
+        setLastPurchasedPlan(plan);
+        setTimeout(() => setShowWeaponRequest(true), 300);
+      }
+    } catch (error: any) {
+      console.error("Error creating test purchase:", error);
+      toast.error(error.message || "Erro ao criar compra de teste");
+    } finally {
+      setPurchasing(null);
+    }
+  };
+
   const copyToClipboard = async () => {
     if (!currentPurchase?.qrCode) return;
     try {
@@ -559,6 +594,27 @@ const Shop = () => {
                               Comprar com PIX
                             </>}
                         </Button>
+
+                        {/* Admin Test Button */}
+                        {isAdmin && (
+                          <Button 
+                            className="w-full gap-2 h-10 mt-2 bg-orange-500 hover:bg-orange-600 text-white"
+                            onClick={() => handleTestPurchase(plan)} 
+                            disabled={purchasing === plan.id}
+                          >
+                            {purchasing === plan.id ? (
+                              <>
+                                <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                Processando...
+                              </>
+                            ) : (
+                              <>
+                                <AlertTriangle className="w-4 h-4" />
+                                Teste Admin
+                              </>
+                            )}
+                          </Button>
+                        )}
 
                         {/* Stock - Only visible for admins with financial access */}
                         {isAdmin && (
@@ -873,6 +929,8 @@ const Shop = () => {
         playerNick={userNick || ""}
         planName={lastPurchasedPlan?.name || ""}
         weaponCount={lastPurchasedPlan?.weapon_count || 1}
+        shopPlanId={lastPurchasedPlan?.id}
+        userId={user?.id}
       />
 
       <Footer />
