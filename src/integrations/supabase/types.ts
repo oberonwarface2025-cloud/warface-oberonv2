@@ -333,6 +333,7 @@ export type Database = {
           email: string
           id: string
           nick: string | null
+          nick_confirmed: boolean
           terms_accepted_at: string | null
           terms_version: string | null
           updated_at: string
@@ -342,6 +343,7 @@ export type Database = {
           email: string
           id: string
           nick?: string | null
+          nick_confirmed?: boolean
           terms_accepted_at?: string | null
           terms_version?: string | null
           updated_at?: string
@@ -351,6 +353,7 @@ export type Database = {
           email?: string
           id?: string
           nick?: string | null
+          nick_confirmed?: boolean
           terms_accepted_at?: string | null
           terms_version?: string | null
           updated_at?: string
@@ -457,6 +460,7 @@ export type Database = {
           crown_amount: number
           description: string | null
           gp_amount: number
+          has_permanent_weapons: boolean
           id: string
           is_active: boolean | null
           name: string
@@ -470,6 +474,7 @@ export type Database = {
           crown_amount?: number
           description?: string | null
           gp_amount?: number
+          has_permanent_weapons?: boolean
           id?: string
           is_active?: boolean | null
           name: string
@@ -483,6 +488,7 @@ export type Database = {
           crown_amount?: number
           description?: string | null
           gp_amount?: number
+          has_permanent_weapons?: boolean
           id?: string
           is_active?: boolean | null
           name?: string
