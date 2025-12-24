@@ -287,63 +287,68 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
             </div>
 
             {/* Weapons Grid with Scroll */}
-            <ScrollArea className="flex-1 pr-4" style={{ maxHeight: "calc(95vh - 380px)" }}>
-              {filteredWeapons.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">
-                  <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p>Nenhuma arma encontrada</p>
-                  {searchQuery && (
-                    <Button variant="link" onClick={() => setSearchQuery("")} className="mt-2">
-                      Limpar busca
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 pb-4">
-                  {filteredWeapons.map((weapon) => {
-                    const isSelected = selectedWeapons.find(w => w.id === weapon.id);
-                    return (
-                      <div
-                        key={weapon.id}
-                        onClick={() => toggleWeaponSelection(weapon)}
-                        className={`relative cursor-pointer rounded-xl border-2 p-3 transition-all hover:shadow-xl hover:scale-[1.02] ${
-                          isSelected
-                            ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-lg"
-                            : "border-border hover:border-primary/50 bg-card"
-                        }`}
-                      >
-                        {isSelected && (
-                          <div className="absolute top-2 right-2 w-8 h-8 bg-primary rounded-full flex items-center justify-center z-10 shadow-lg">
-                            <Check className="w-5 h-5 text-primary-foreground" />
-                          </div>
-                        )}
-                        
-                        <div className="aspect-[16/10] mb-3 rounded-lg overflow-hidden bg-gradient-to-br from-muted to-muted/50 border">
-                          {weapon.image_url ? (
-                            <img
-                              src={weapon.image_url}
-                              alt={weapon.name}
-                              className="w-full h-full object-contain p-2"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <ImageIcon className="w-12 h-12 text-muted-foreground" />
+            <div className="relative flex-1 border rounded-lg bg-muted/30" style={{ maxHeight: "calc(95vh - 380px)" }}>
+              <ScrollArea className="h-full">
+                {filteredWeapons.length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                    <p>Nenhuma arma encontrada</p>
+                    {searchQuery && (
+                      <Button variant="link" onClick={() => setSearchQuery("")} className="mt-2">
+                        Limpar busca
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 p-4">
+                    {filteredWeapons.map((weapon) => {
+                      const isSelected = selectedWeapons.find(w => w.id === weapon.id);
+                      return (
+                        <div
+                          key={weapon.id}
+                          onClick={() => toggleWeaponSelection(weapon)}
+                          className={`relative cursor-pointer rounded-xl border-2 p-3 transition-all hover:shadow-xl hover:scale-[1.02] ${
+                            isSelected
+                              ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-lg"
+                              : "border-border hover:border-primary/50 bg-card"
+                          }`}
+                        >
+                          {isSelected && (
+                            <div className="absolute top-2 right-2 w-8 h-8 bg-primary rounded-full flex items-center justify-center z-10 shadow-lg">
+                              <Check className="w-5 h-5 text-primary-foreground" />
                             </div>
                           )}
+                          
+                          <div className="aspect-[16/10] mb-3 rounded-lg overflow-hidden bg-gradient-to-br from-muted to-muted/50 border">
+                            {weapon.image_url ? (
+                              <img
+                                src={weapon.image_url}
+                                alt={weapon.name}
+                                className="w-full h-full object-contain p-2"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <ImageIcon className="w-12 h-12 text-muted-foreground" />
+                              </div>
+                            )}
+                          </div>
+                          
+                          <h4 className="font-bold text-sm leading-tight mb-1 line-clamp-2">{weapon.name}</h4>
+                          {weapon.description && (
+                            <p className="text-xs text-muted-foreground line-clamp-2">
+                              {weapon.description}
+                            </p>
+                          )}
                         </div>
-                        
-                        <h4 className="font-bold text-sm leading-tight mb-1 line-clamp-2">{weapon.name}</h4>
-                        {weapon.description && (
-                          <p className="text-xs text-muted-foreground line-clamp-2">
-                            {weapon.description}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </ScrollArea>
+                      );
+                    })}
+                  </div>
+                )}
+              </ScrollArea>
+              
+              {/* Custom scrollbar indicator */}
+              <div className="absolute right-0 top-0 bottom-0 w-3 bg-muted/50 rounded-r-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+            </div>
           </div>
         )}
 
