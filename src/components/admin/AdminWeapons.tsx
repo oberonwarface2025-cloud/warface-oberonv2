@@ -41,6 +41,7 @@ const AdminWeapons = () => {
   const [importCategory, setImportCategory] = useState("Fuzileiro");
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [lastUsedCategory, setLastUsedCategory] = useState("Fuzileiro");
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -99,6 +100,8 @@ const AdminWeapons = () => {
       } else {
         const { error } = await supabase.from("weapons").insert(weaponData);
         if (error) throw error;
+        // Salvar a categoria usada para lembrar na próxima vez
+        setLastUsedCategory(formData.category);
         toast.success("Arma criada com sucesso!");
       }
 
@@ -160,7 +163,7 @@ const AdminWeapons = () => {
       name: "",
       description: "",
       image_url: "",
-      category: "Fuzileiro",
+      category: lastUsedCategory, // Usa a última categoria selecionada
       is_active: true,
       order_index: "0",
     });

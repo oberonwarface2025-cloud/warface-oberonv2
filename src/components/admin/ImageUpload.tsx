@@ -122,7 +122,18 @@ const ImageUpload = ({ value, onChange, folder = "uploads" }: ImageUploadProps) 
         <Input
           placeholder="Ou cole a URL da imagem"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            // Remove aspas e espaços extras automaticamente
+            const cleanUrl = e.target.value.replace(/^["'\s]+|["'\s]+$/g, '').trim();
+            onChange(cleanUrl);
+          }}
+          onPaste={(e) => {
+            e.preventDefault();
+            const pasted = e.clipboardData.getData('text');
+            // Remove aspas e espaços extras automaticamente ao colar
+            const cleanUrl = pasted.replace(/^["'\s]+|["'\s]+$/g, '').trim();
+            onChange(cleanUrl);
+          }}
           className="flex-1"
         />
       </div>
