@@ -43,6 +43,7 @@ const AdminWeapons = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lastUsedCategory, setLastUsedCategory] = useState("Fuzileiro");
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isTranslatingAll, setIsTranslatingAll] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -74,6 +75,27 @@ const AdminWeapons = () => {
     }
   };
 
+  // Função para traduzir nome - retorna o nome traduzido
+  const translateName = async (name: string): Promise<string> => {
+    const hasCyrillic = /[\u0400-\u04FF]/.test(name);
+    if (!hasCyrillic) return name;
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/translate-weapon-name`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        }
+      );
+      const result = await response.json();
+      return result.wasTranslated ? result.translatedName : name;
+    } catch {
+      return name;
+    }
+  };
+
   const handleSubmit = async () => {
     if (!formData.name) {
       toast.error("Preencha o nome da arma");
@@ -81,8 +103,13 @@ const AdminWeapons = () => {
     }
 
     try {
+      // Traduz automaticamente se tiver russo ANTES de salvar
+      setIsTranslating(true);
+      const translatedName = await translateName(formData.name);
+      setIsTranslating(false);
+
       const weaponData = {
-        name: formData.name,
+        name: translatedName,
         description: formData.description || null,
         image_url: formData.image_url || null,
         category: formData.category,
@@ -110,7 +137,6 @@ const AdminWeapons = () => {
         setLastUsedCategory(savedCategory);
         toast.success("Arma criada com sucesso!");
         setIsDialogOpen(false);
-        // Após inserir, já prepara o form com o próximo order_index
         setEditingWeapon(null);
         setFormData({
           name: "",
@@ -125,6 +151,7 @@ const AdminWeapons = () => {
     } catch (error) {
       console.error("Error saving weapon:", error);
       toast.error("Erro ao salvar arma");
+      setIsTranslating(false);
     }
   };
 
@@ -179,52 +206,42 @@ const AdminWeapons = () => {
     return maxOrder + 1;
   };
 
-  // Função para traduzir nome de arma do russo para português
-  const translateWeaponName = async (name: string) => {
-    // Verifica se contém caracteres cirílicos (russo)
-    const hasCyrillic = /[\u0400-\u04FF]/.test(name);
-    if (!hasCyrillic) return;
-
-    setIsTranslating(true);
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/translate-weapon-name`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ name }),
-        }
-      );
-
-      const result = await response.json();
-      
-      if (result.wasTranslated && result.translatedName) {
-        setFormData(prev => ({ ...prev, name: result.translatedName }));
-        toast.success(`Traduzido: "${name}" → "${result.translatedName}"`);
-      }
-    } catch (error) {
-      console.error("Translation error:", error);
-      // Silently fail - keep original name
-    } finally {
-      setIsTranslating(false);
+  // Traduzir todas as armas com nomes em russo
+  const translateAllRussianWeapons = async () => {
+    const russianWeapons = weapons.filter(w => /[\u0400-\u04FF]/.test(w.name));
+    
+    if (russianWeapons.length === 0) {
+      toast.info("Nenhuma arma com nome em russo encontrada");
+      return;
     }
+
+    setIsTranslatingAll(true);
+    toast.info(`Traduzindo ${russianWeapons.length} armas...`);
+
+    let translated = 0;
+    for (const weapon of russianWeapons) {
+      try {
+        const translatedName = await translateName(weapon.name);
+        if (translatedName !== weapon.name) {
+          await supabase
+            .from("weapons")
+            .update({ name: translatedName, updated_at: new Date().toISOString() })
+            .eq("id", weapon.id);
+          translated++;
+        }
+      } catch (error) {
+        console.error(`Erro ao traduzir ${weapon.name}:`, error);
+      }
+    }
+
+    setIsTranslatingAll(false);
+    toast.success(`${translated} armas traduzidas com sucesso!`);
+    fetchWeapons();
   };
 
-  // Handler para mudança do nome com tradução automática
+  // Handler para mudança do nome (sem debounce - traduz ao salvar)
   const handleNameChange = (value: string) => {
     setFormData({ ...formData, name: value });
-    
-    // Traduz automaticamente se detectar russo (com debounce)
-    const hasCyrillic = /[\u0400-\u04FF]/.test(value);
-    if (hasCyrillic && value.trim().length > 2) {
-      // Usa um timeout para não traduzir a cada tecla
-      const timeoutId = setTimeout(() => {
-        translateWeaponName(value);
-      }, 500);
-      return () => clearTimeout(timeoutId);
-    }
   };
 
   const resetForm = () => {
@@ -361,6 +378,19 @@ const AdminWeapons = () => {
             <CardTitle>Catálogo de Armas</CardTitle>
           </div>
           <div className="flex gap-2 flex-wrap">
+            <Button 
+              variant="outline" 
+              onClick={translateAllRussianWeapons} 
+              className="gap-2"
+              disabled={isTranslatingAll}
+            >
+              {isTranslatingAll ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Languages className="w-4 h-4" />
+              )}
+              Traduzir Russo
+            </Button>
             <Button variant="outline" onClick={exportToPDF} className="gap-2">
               <Download className="w-4 h-4" />
               Exportar PDF
@@ -473,22 +503,14 @@ const AdminWeapons = () => {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="name">Nome da Arma *</Label>
-                    <div className="relative">
-                      <Input
-                        id="name"
-                        value={formData.name}
-                        onChange={(e) => handleNameChange(e.target.value)}
-                        placeholder="Ex: AK-47 Gold (aceita russo - traduz automaticamente)"
-                        className={isTranslating ? "pr-10" : ""}
-                      />
-                      {isTranslating && (
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                          <Languages className="w-4 h-4 animate-pulse text-primary" />
-                        </div>
-                      )}
-                    </div>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      onChange={(e) => handleNameChange(e.target.value)}
+                      placeholder="Ex: AK-47 Gold (russo é traduzido ao salvar)"
+                    />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Nomes em russo são traduzidos automaticamente para português
+                      Nomes em russo são traduzidos automaticamente ao salvar
                     </p>
                   </div>
                   <div>
@@ -562,8 +584,13 @@ const AdminWeapons = () => {
                   <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button onClick={handleSubmit}>
-                    {editingWeapon ? "Salvar" : "Criar Arma"}
+                  <Button onClick={handleSubmit} disabled={isTranslating}>
+                    {isTranslating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Traduzindo...
+                      </>
+                    ) : editingWeapon ? "Salvar" : "Criar Arma"}
                   </Button>
                 </DialogFooter>
               </DialogContent>
