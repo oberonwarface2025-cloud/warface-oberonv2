@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon } from "lucide-react";
+import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import ImageUpload from "./ImageUpload";
@@ -26,26 +26,26 @@ interface Weapon {
 }
 
 const WEAPON_CATEGORIES = [
-  "Assault",
-  "SMG",
-  "Shotgun",
-  "Sniper",
-  "Machine Gun",
-  "Pistol",
-  "Melee",
-  "Special"
+  { value: "Fuzileiro", label: "Fuzileiro (Rifleman)" },
+  { value: "Médico", label: "Médico (Medic)" },
+  { value: "Engenheiro", label: "Engenheiro (Engineer)" },
+  { value: "Sniper", label: "Sniper" },
 ];
 
 const AdminWeapons = () => {
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [editingWeapon, setEditingWeapon] = useState<Weapon | null>(null);
+  const [importCategory, setImportCategory] = useState("Fuzileiro");
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
     image_url: "",
-    category: "Assault",
+    category: "Fuzileiro",
     is_active: true,
     order_index: "0",
   });
@@ -160,7 +160,7 @@ const AdminWeapons = () => {
       name: "",
       description: "",
       image_url: "",
-      category: "Assault",
+      category: "Fuzileiro",
       is_active: true,
       order_index: "0",
     });
@@ -212,9 +212,68 @@ const AdminWeapons = () => {
     toast.success("PDF exportado com sucesso!");
   };
 
-  const handleImportPDF = () => {
-    toast.info("Para importar, adicione as armas manualmente pelo formulário.");
+  const handleImportPDF = async (file: File) => {
+    if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+      toast.error("Por favor, selecione um arquivo PDF");
+      return;
+    }
+
+    setIsImporting(true);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Você precisa estar logado para importar");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('category', importCategory);
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-weapons-pdf`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+          body: formData,
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro ao importar PDF');
+      }
+
+      toast.success(`${result.imported} armas importadas com sucesso!`);
+      setIsImportDialogOpen(false);
+      fetchWeapons();
+    } catch (error) {
+      console.error("Error importing PDF:", error);
+      toast.error(error instanceof Error ? error.message : "Erro ao importar PDF");
+    } finally {
+      setIsImporting(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleImportPDF(file);
+    }
+  };
+
+  const groupedWeapons = weapons.reduce((acc, weapon) => {
+    if (!acc[weapon.category]) acc[weapon.category] = [];
+    acc[weapon.category].push(weapon);
+    return acc;
+  }, {} as Record<string, Weapon[]>);
 
   return (
     <Card>
@@ -229,10 +288,87 @@ const AdminWeapons = () => {
               <Download className="w-4 h-4" />
               Exportar PDF
             </Button>
-            <Button variant="outline" onClick={handleImportPDF} className="gap-2">
-              <Upload className="w-4 h-4" />
-              Importar
-            </Button>
+            
+            {/* Import Dialog */}
+            <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <Upload className="w-4 h-4" />
+                  Importar PDF
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Importar Armas do PDF</DialogTitle>
+                  <DialogDescription>
+                    Selecione a categoria e faça upload de um PDF com a lista de armas. 
+                    O sistema irá extrair automaticamente os nomes das armas.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div>
+                    <Label htmlFor="import-category">Categoria das Armas</Label>
+                    <Select value={importCategory} onValueChange={setImportCategory}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WEAPON_CATEGORIES.map((cat) => (
+                          <SelectItem key={cat.value} value={cat.value}>
+                            {cat.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
+                    <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Arraste um PDF aqui ou clique para selecionar
+                    </p>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                      id="pdf-upload"
+                      disabled={isImporting}
+                    />
+                    <Button
+                      variant="secondary"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isImporting}
+                      className="gap-2"
+                    >
+                      {isImporting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Processando...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4" />
+                          Selecionar PDF
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  
+                  <div className="bg-muted p-3 rounded-lg text-sm">
+                    <p className="font-medium mb-1">Dicas para melhor extração:</p>
+                    <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                      <li>Use PDFs com texto selecionável (não imagens)</li>
+                      <li>Um PDF por categoria de classe</li>
+                      <li>Liste os nomes das armas de forma clara</li>
+                    </ul>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            {/* New Weapon Dialog */}
             <Dialog open={isDialogOpen} onOpenChange={(open) => {
               setIsDialogOpen(open);
               if (!open) resetForm();
@@ -279,8 +415,8 @@ const AdminWeapons = () => {
                       </SelectTrigger>
                       <SelectContent>
                         {WEAPON_CATEGORIES.map((cat) => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
+                          <SelectItem key={cat.value} value={cat.value}>
+                            {cat.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -354,73 +490,81 @@ const AdminWeapons = () => {
           </div>
         ) : weapons.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
-            Nenhuma arma cadastrada
+            <Sword className="w-12 h-12 mx-auto mb-4 opacity-50" />
+            <p>Nenhuma arma cadastrada</p>
+            <p className="text-sm mt-2">Importe um PDF ou adicione armas manualmente</p>
           </div>
         ) : (
-          <div className="rounded-md border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[60px]">Imagem</TableHead>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Categoria</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Ordem</TableHead>
-                  <TableHead className="w-[120px]">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {weapons.map((weapon) => (
-                  <TableRow key={weapon.id}>
-                    <TableCell>
-                      {weapon.image_url ? (
-                        <img
-                          src={weapon.image_url}
-                          alt={weapon.name}
-                          className="w-12 h-12 object-cover rounded"
-                        />
-                      ) : (
-                        <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
-                          <ImageIcon className="w-6 h-6 text-muted-foreground" />
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-medium">{weapon.name}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{weapon.category}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={weapon.is_active ? "default" : "secondary"}
-                        className="cursor-pointer"
-                        onClick={() => toggleActive(weapon)}
-                      >
-                        {weapon.is_active ? "Ativo" : "Inativo"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{weapon.order_index}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(weapon)}
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(weapon.id)}
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-6">
+            {Object.entries(groupedWeapons).map(([category, categoryWeapons]) => (
+              <div key={category}>
+                <div className="flex items-center gap-2 mb-3">
+                  <h3 className="font-semibold text-lg">{category}</h3>
+                  <Badge variant="secondary">{categoryWeapons.length} armas</Badge>
+                </div>
+                <div className="rounded-md border overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[60px]">Imagem</TableHead>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Ordem</TableHead>
+                        <TableHead className="w-[120px]">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {categoryWeapons.map((weapon) => (
+                        <TableRow key={weapon.id}>
+                          <TableCell>
+                            {weapon.image_url ? (
+                              <img
+                                src={weapon.image_url}
+                                alt={weapon.name}
+                                className="w-12 h-12 object-cover rounded"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
+                                <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-medium">{weapon.name}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={weapon.is_active ? "default" : "secondary"}
+                              className="cursor-pointer"
+                              onClick={() => toggleActive(weapon)}
+                            >
+                              {weapon.is_active ? "Ativo" : "Inativo"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{weapon.order_index}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEdit(weapon)}
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDelete(weapon.id)}
+                              >
+                                <Trash2 className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </CardContent>
