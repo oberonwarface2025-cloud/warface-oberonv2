@@ -187,7 +187,7 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
 
   return (
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent className="w-[min(96vw,72rem)] h-[96vh] min-h-0 overflow-hidden flex flex-col">
+        <DialogContent className="w-[98vw] max-w-7xl h-[98vh] min-h-0 overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sword className="w-5 h-5 text-primary" />
