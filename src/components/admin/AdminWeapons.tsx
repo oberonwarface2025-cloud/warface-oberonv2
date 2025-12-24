@@ -89,6 +89,9 @@ const AdminWeapons = () => {
         order_index: parseInt(formData.order_index) || 0,
       };
 
+      const savedCategory = formData.category;
+      const savedOrderIndex = parseInt(formData.order_index) || 0;
+
       if (editingWeapon) {
         const { error } = await supabase
           .from("weapons")
@@ -97,17 +100,27 @@ const AdminWeapons = () => {
 
         if (error) throw error;
         toast.success("Arma atualizada com sucesso!");
+        setIsDialogOpen(false);
+        resetForm();
+        fetchWeapons();
       } else {
         const { error } = await supabase.from("weapons").insert(weaponData);
         if (error) throw error;
-        // Salvar a categoria usada para lembrar na próxima vez
-        setLastUsedCategory(formData.category);
+        setLastUsedCategory(savedCategory);
         toast.success("Arma criada com sucesso!");
+        setIsDialogOpen(false);
+        // Após inserir, já prepara o form com o próximo order_index
+        setEditingWeapon(null);
+        setFormData({
+          name: "",
+          description: "",
+          image_url: "",
+          category: savedCategory,
+          is_active: true,
+          order_index: (savedOrderIndex + 1).toString(),
+        });
+        fetchWeapons();
       }
-
-      setIsDialogOpen(false);
-      resetForm();
-      fetchWeapons();
     } catch (error) {
       console.error("Error saving weapon:", error);
       toast.error("Erro ao salvar arma");
