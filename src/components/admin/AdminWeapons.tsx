@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet } from "lucide-react";
+import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet, Languages } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import ImageUpload from "./ImageUpload";
@@ -42,6 +42,7 @@ const AdminWeapons = () => {
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lastUsedCategory, setLastUsedCategory] = useState("Fuzileiro");
+  const [isTranslating, setIsTranslating] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -176,6 +177,54 @@ const AdminWeapons = () => {
     if (categoryWeapons.length === 0) return 0;
     const maxOrder = Math.max(...categoryWeapons.map(w => w.order_index));
     return maxOrder + 1;
+  };
+
+  // Função para traduzir nome de arma do russo para português
+  const translateWeaponName = async (name: string) => {
+    // Verifica se contém caracteres cirílicos (russo)
+    const hasCyrillic = /[\u0400-\u04FF]/.test(name);
+    if (!hasCyrillic) return;
+
+    setIsTranslating(true);
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/translate-weapon-name`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ name }),
+        }
+      );
+
+      const result = await response.json();
+      
+      if (result.wasTranslated && result.translatedName) {
+        setFormData(prev => ({ ...prev, name: result.translatedName }));
+        toast.success(`Traduzido: "${name}" → "${result.translatedName}"`);
+      }
+    } catch (error) {
+      console.error("Translation error:", error);
+      // Silently fail - keep original name
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  // Handler para mudança do nome com tradução automática
+  const handleNameChange = (value: string) => {
+    setFormData({ ...formData, name: value });
+    
+    // Traduz automaticamente se detectar russo (com debounce)
+    const hasCyrillic = /[\u0400-\u04FF]/.test(value);
+    if (hasCyrillic && value.trim().length > 2) {
+      // Usa um timeout para não traduzir a cada tecla
+      const timeoutId = setTimeout(() => {
+        translateWeaponName(value);
+      }, 500);
+      return () => clearTimeout(timeoutId);
+    }
   };
 
   const resetForm = () => {
@@ -424,14 +473,23 @@ const AdminWeapons = () => {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="name">Nome da Arma *</Label>
-                    <Input
-                      id="name"
-                      value={formData.name}
-                      onChange={(e) =>
-                        setFormData({ ...formData, name: e.target.value })
-                      }
-                      placeholder="Ex: AK-47 Gold"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="name"
+                        value={formData.name}
+                        onChange={(e) => handleNameChange(e.target.value)}
+                        placeholder="Ex: AK-47 Gold (aceita russo - traduz automaticamente)"
+                        className={isTranslating ? "pr-10" : ""}
+                      />
+                      {isTranslating && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <Languages className="w-4 h-4 animate-pulse text-primary" />
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Nomes em russo são traduzidos automaticamente para português
+                    </p>
                   </div>
                   <div>
                     <Label htmlFor="category">Categoria *</Label>
