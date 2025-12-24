@@ -5,6 +5,7 @@ const corsHeaders = {
 
 interface WeaponRequestData {
   weaponName: string
+  weaponDescription?: string
   playerNick: string
   planName: string
   requestDate: string
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
     const body: WeaponRequestData = await req.json()
     console.log('Sending weapon request notification:', JSON.stringify(body))
 
-    const { weaponName, playerNick, planName, requestDate } = body
+    const { weaponName, weaponDescription, playerNick, planName, requestDate } = body
 
     // Format date for Brazil timezone
     const date = new Date(requestDate)
@@ -48,10 +49,12 @@ Deno.serve(async (req) => {
     })
 
     // Create message with emojis and formatting
+    const descriptionLine = weaponDescription ? `\n📝 *Descrição:* ${weaponDescription}` : ''
+    
     const message = `
 🔫 *SOLICITAÇÃO DE ARMA PERMANENTE* 🔫
 
-🎯 *Arma Solicitada:* ${weaponName}
+🎯 *Arma Solicitada:* ${weaponName}${descriptionLine}
 👤 *Nick do Jogador:* ${playerNick}
 📦 *Pacote:* ${planName}
 

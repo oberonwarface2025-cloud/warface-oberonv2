@@ -23,6 +23,7 @@ interface ShopPlan {
   is_active: boolean;
   order_index: number;
   has_permanent_weapons: boolean;
+  weapon_count: number;
 }
 
 interface DiscountCoupon {
@@ -50,6 +51,7 @@ const AdminShop = () => {
     is_active: true,
     order_index: "0",
     has_permanent_weapons: false,
+    weapon_count: "1",
   });
 
   // Coupon states
@@ -120,6 +122,7 @@ const AdminShop = () => {
         is_active: formData.is_active,
         order_index: parseInt(formData.order_index) || 0,
         has_permanent_weapons: formData.has_permanent_weapons,
+        weapon_count: formData.has_permanent_weapons ? parseInt(formData.weapon_count) || 1 : 0,
       };
 
       if (editingPlan) {
@@ -171,6 +174,7 @@ const AdminShop = () => {
       is_active: plan.is_active,
       order_index: plan.order_index.toString(),
       has_permanent_weapons: plan.has_permanent_weapons || false,
+      weapon_count: (plan.weapon_count || 1).toString(),
     });
     setIsDialogOpen(true);
   };
@@ -203,6 +207,7 @@ const AdminShop = () => {
       is_active: true,
       order_index: "0",
       has_permanent_weapons: false,
+      weapon_count: "1",
     });
   };
 
@@ -424,18 +429,38 @@ const AdminShop = () => {
                     />
                     <Label htmlFor="is_active">Plano Ativo</Label>
                   </div>
-                  <div className="flex items-center gap-2 p-3 bg-orange-500/10 border border-orange-500/30 rounded-lg">
-                    <Switch
-                      id="has_permanent_weapons"
-                      checked={formData.has_permanent_weapons}
-                      onCheckedChange={(checked) =>
-                        setFormData({ ...formData, has_permanent_weapons: checked })
-                      }
-                    />
-                    <Label htmlFor="has_permanent_weapons" className="flex items-center gap-2">
-                      <Sword className="w-4 h-4 text-orange-500" />
-                      Inclui Arma Permanente
-                    </Label>
+                  <div className="space-y-3 p-3 bg-orange-500/10 border border-orange-500/30 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id="has_permanent_weapons"
+                        checked={formData.has_permanent_weapons}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, has_permanent_weapons: checked })
+                        }
+                      />
+                      <Label htmlFor="has_permanent_weapons" className="flex items-center gap-2">
+                        <Sword className="w-4 h-4 text-orange-500" />
+                        Inclui Arma Permanente
+                      </Label>
+                    </div>
+                    {formData.has_permanent_weapons && (
+                      <div>
+                        <Label htmlFor="weapon_count">Quantidade de Armas</Label>
+                        <Input
+                          id="weapon_count"
+                          type="number"
+                          min="1"
+                          value={formData.weapon_count}
+                          onChange={(e) =>
+                            setFormData({ ...formData, weapon_count: e.target.value })
+                          }
+                          placeholder="1"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Quantas armas o usuário pode escolher
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <DialogFooter>

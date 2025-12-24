@@ -1,0 +1,431 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon } from "lucide-react";
+import { toast } from "sonner";
+import jsPDF from "jspdf";
+import ImageUpload from "./ImageUpload";
+
+interface Weapon {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  category: string;
+  is_active: boolean;
+  order_index: number;
+}
+
+const WEAPON_CATEGORIES = [
+  "Assault",
+  "SMG",
+  "Shotgun",
+  "Sniper",
+  "Machine Gun",
+  "Pistol",
+  "Melee",
+  "Special"
+];
+
+const AdminWeapons = () => {
+  const [weapons, setWeapons] = useState<Weapon[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingWeapon, setEditingWeapon] = useState<Weapon | null>(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    image_url: "",
+    category: "Assault",
+    is_active: true,
+    order_index: "0",
+  });
+
+  useEffect(() => {
+    fetchWeapons();
+  }, []);
+
+  const fetchWeapons = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("weapons")
+        .select("*")
+        .order("category", { ascending: true })
+        .order("order_index", { ascending: true });
+
+      if (error) throw error;
+      setWeapons(data || []);
+    } catch (error) {
+      console.error("Error fetching weapons:", error);
+      toast.error("Erro ao carregar armas");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!formData.name) {
+      toast.error("Preencha o nome da arma");
+      return;
+    }
+
+    try {
+      const weaponData = {
+        name: formData.name,
+        description: formData.description || null,
+        image_url: formData.image_url || null,
+        category: formData.category,
+        is_active: formData.is_active,
+        order_index: parseInt(formData.order_index) || 0,
+      };
+
+      if (editingWeapon) {
+        const { error } = await supabase
+          .from("weapons")
+          .update({ ...weaponData, updated_at: new Date().toISOString() })
+          .eq("id", editingWeapon.id);
+
+        if (error) throw error;
+        toast.success("Arma atualizada com sucesso!");
+      } else {
+        const { error } = await supabase.from("weapons").insert(weaponData);
+        if (error) throw error;
+        toast.success("Arma criada com sucesso!");
+      }
+
+      setIsDialogOpen(false);
+      resetForm();
+      fetchWeapons();
+    } catch (error) {
+      console.error("Error saving weapon:", error);
+      toast.error("Erro ao salvar arma");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Tem certeza que deseja remover esta arma?")) return;
+
+    try {
+      const { error } = await supabase.from("weapons").delete().eq("id", id);
+      if (error) throw error;
+      toast.success("Arma removida com sucesso!");
+      fetchWeapons();
+    } catch (error) {
+      console.error("Error deleting weapon:", error);
+      toast.error("Erro ao remover arma");
+    }
+  };
+
+  const handleEdit = (weapon: Weapon) => {
+    setEditingWeapon(weapon);
+    setFormData({
+      name: weapon.name,
+      description: weapon.description || "",
+      image_url: weapon.image_url || "",
+      category: weapon.category,
+      is_active: weapon.is_active,
+      order_index: weapon.order_index.toString(),
+    });
+    setIsDialogOpen(true);
+  };
+
+  const toggleActive = async (weapon: Weapon) => {
+    try {
+      const { error } = await supabase
+        .from("weapons")
+        .update({ is_active: !weapon.is_active, updated_at: new Date().toISOString() })
+        .eq("id", weapon.id);
+
+      if (error) throw error;
+      toast.success(`Arma ${!weapon.is_active ? "ativada" : "desativada"}!`);
+      fetchWeapons();
+    } catch (error) {
+      console.error("Error toggling weapon:", error);
+      toast.error("Erro ao atualizar arma");
+    }
+  };
+
+  const resetForm = () => {
+    setEditingWeapon(null);
+    setFormData({
+      name: "",
+      description: "",
+      image_url: "",
+      category: "Assault",
+      is_active: true,
+      order_index: "0",
+    });
+  };
+
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    
+    doc.setFontSize(20);
+    doc.text("Catálogo de Armas", 105, 20, { align: "center" });
+    
+    doc.setFontSize(12);
+    let y = 40;
+    
+    const groupedWeapons = weapons.reduce((acc, weapon) => {
+      if (!acc[weapon.category]) acc[weapon.category] = [];
+      acc[weapon.category].push(weapon);
+      return acc;
+    }, {} as Record<string, Weapon[]>);
+
+    Object.entries(groupedWeapons).forEach(([category, categoryWeapons]) => {
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+      }
+      
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text(category, 20, y);
+      y += 10;
+      
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      
+      categoryWeapons.forEach((weapon) => {
+        if (y > 280) {
+          doc.addPage();
+          y = 20;
+        }
+        
+        doc.text(`• ${weapon.name}${weapon.description ? ` - ${weapon.description}` : ""}`, 25, y);
+        y += 7;
+      });
+      
+      y += 5;
+    });
+
+    doc.save("catalogo-armas.pdf");
+    toast.success("PDF exportado com sucesso!");
+  };
+
+  const handleImportPDF = () => {
+    toast.info("Para importar, adicione as armas manualmente pelo formulário.");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-2">
+            <Sword className="w-5 h-5 text-primary" />
+            <CardTitle>Catálogo de Armas</CardTitle>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Button variant="outline" onClick={exportToPDF} className="gap-2">
+              <Download className="w-4 h-4" />
+              Exportar PDF
+            </Button>
+            <Button variant="outline" onClick={handleImportPDF} className="gap-2">
+              <Upload className="w-4 h-4" />
+              Importar
+            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) resetForm();
+            }}>
+              <DialogTrigger asChild>
+                <Button className="gap-2">
+                  <Plus className="w-4 h-4" />
+                  Nova Arma
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingWeapon ? "Editar Arma" : "Nova Arma"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {editingWeapon
+                      ? "Atualize as informações da arma."
+                      : "Adicione uma nova arma ao catálogo."}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="name">Nome da Arma *</Label>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      onChange={(e) =>
+                        setFormData({ ...formData, name: e.target.value })
+                      }
+                      placeholder="Ex: AK-47 Gold"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="category">Categoria *</Label>
+                    <Select
+                      value={formData.category}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, category: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WEAPON_CATEGORIES.map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {cat}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Descrição</Label>
+                    <Textarea
+                      id="description"
+                      value={formData.description}
+                      onChange={(e) =>
+                        setFormData({ ...formData, description: e.target.value })
+                      }
+                      placeholder="Descrição da arma..."
+                      rows={2}
+                    />
+                  </div>
+                  <div>
+                    <Label>Imagem da Arma</Label>
+                    <ImageUpload
+                      value={formData.image_url}
+                      onChange={(url) =>
+                        setFormData({ ...formData, image_url: url })
+                      }
+                      folder="weapons"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="order_index">Ordem de Exibição</Label>
+                    <Input
+                      id="order_index"
+                      type="number"
+                      value={formData.order_index}
+                      onChange={(e) =>
+                        setFormData({ ...formData, order_index: e.target.value })
+                      }
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="is_active"
+                      checked={formData.is_active}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, is_active: checked })
+                      }
+                    />
+                    <Label htmlFor="is_active">Arma Ativa</Label>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={handleSubmit}>
+                    {editingWeapon ? "Salvar" : "Criar Arma"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+        <CardDescription>
+          Gerencie o catálogo de armas permanentes disponíveis para seleção.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="text-center py-8 text-muted-foreground">
+            Carregando...
+          </div>
+        ) : weapons.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            Nenhuma arma cadastrada
+          </div>
+        ) : (
+          <div className="rounded-md border overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[60px]">Imagem</TableHead>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Categoria</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Ordem</TableHead>
+                  <TableHead className="w-[120px]">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {weapons.map((weapon) => (
+                  <TableRow key={weapon.id}>
+                    <TableCell>
+                      {weapon.image_url ? (
+                        <img
+                          src={weapon.image_url}
+                          alt={weapon.name}
+                          className="w-12 h-12 object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
+                          <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium">{weapon.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{weapon.category}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={weapon.is_active ? "default" : "secondary"}
+                        className="cursor-pointer"
+                        onClick={() => toggleActive(weapon)}
+                      >
+                        {weapon.is_active ? "Ativo" : "Inativo"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{weapon.order_index}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(weapon)}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(weapon.id)}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default AdminWeapons;

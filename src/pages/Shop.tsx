@@ -14,7 +14,7 @@ import Footer from "@/components/Footer";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NickVerificationModal from "@/components/NickVerificationModal";
-import WeaponRequestModal from "@/components/WeaponRequestModal";
+import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 
 interface ShopPlan {
   id: string;
@@ -25,6 +25,7 @@ interface ShopPlan {
   is_active: boolean;
   order_index: number;
   has_permanent_weapons: boolean;
+  weapon_count: number;
 }
 const Shop = () => {
   const [plans, setPlans] = useState<ShopPlan[]>([]);
@@ -93,7 +94,7 @@ const Shop = () => {
             id,
             cash_pins(pin_code, currency_type)
           ),
-          shop_plans(name, has_permanent_weapons)
+          shop_plans(name, has_permanent_weapons, weapon_count)
         `).eq("id", currentPurchase.purchaseId).single();
       if (purchase?.payment_status === "approved") {
         setPixDialog(false);
@@ -139,7 +140,8 @@ const Shop = () => {
             description: null,
             is_active: true,
             order_index: 0,
-            has_permanent_weapons: true
+            has_permanent_weapons: true,
+            weapon_count: shopPlan.weapon_count || 1
           });
         }
         
@@ -861,8 +863,8 @@ const Shop = () => {
         userId={user?.id || ""}
       />
 
-      {/* Weapon Request Modal */}
-      <WeaponRequestModal
+      {/* Weapon Catalog Modal */}
+      <WeaponCatalogModal
         open={showWeaponRequest}
         onClose={() => {
           setShowWeaponRequest(false);
@@ -870,6 +872,7 @@ const Shop = () => {
         }}
         playerNick={userNick || ""}
         planName={lastPurchasedPlan?.name || ""}
+        weaponCount={lastPurchasedPlan?.weapon_count || 1}
       />
 
       <Footer />

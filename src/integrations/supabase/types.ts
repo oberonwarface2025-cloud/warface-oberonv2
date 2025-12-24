@@ -467,6 +467,7 @@ export type Database = {
           order_index: number | null
           price: number
           updated_at: string | null
+          weapon_count: number
         }
         Insert: {
           cash_amount: number
@@ -481,6 +482,7 @@ export type Database = {
           order_index?: number | null
           price: number
           updated_at?: string | null
+          weapon_count?: number
         }
         Update: {
           cash_amount?: number
@@ -495,6 +497,7 @@ export type Database = {
           order_index?: number | null
           price?: number
           updated_at?: string | null
+          weapon_count?: number
         }
         Relationships: []
       }
@@ -615,6 +618,42 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      weapons: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          order_index: number
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          order_index?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          order_index?: number
+          updated_at?: string
         }
         Relationships: []
       }
