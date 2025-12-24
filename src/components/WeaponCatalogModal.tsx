@@ -174,7 +174,7 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
+      <DialogContent className="sm:max-w-5xl max-h-[95vh] min-h-0 overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sword className="w-5 h-5 text-primary" />
@@ -287,11 +287,8 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
             </div>
 
             {/* Weapons Grid with Scroll */}
-            <div
-              className="relative flex-1 min-h-0 border rounded-lg bg-muted/30"
-              style={{ maxHeight: "calc(95vh - 380px)" }}
-            >
-              <ScrollArea className="h-full" type="always" scrollHideDelay={0}>
+            <div className="relative flex-1 min-h-0 border rounded-lg bg-muted/30">
+              <ScrollArea className="h-full w-full" type="always" scrollHideDelay={0}>
                 {filteredWeapons.length === 0 ? (
                   <div className="text-center py-12 text-muted-foreground">
                     <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
