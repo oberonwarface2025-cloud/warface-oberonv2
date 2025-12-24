@@ -186,219 +186,212 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
   }, [selectedCategory, weapons, searchQuery]);
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-5xl h-[95vh] min-h-0 overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sword className="w-5 h-5 text-primary" />
-            {selectedCategory ? (
-              <>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={handleBackToCategories}
-                  className="mr-2 h-8 px-2"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-                Armas - {selectedCategory}
-              </>
-            ) : (
-              "Escolha a Classe"
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            {selectedCategory 
-              ? `Selecione ${weaponCount} arma(s) da classe ${selectedCategory}. A(s) arma(s) será(ão) creditada(s) na sua conta.`
-              : "Primeiro, selecione a classe para ver as armas disponíveis."
-            }
-          </DialogDescription>
-        </DialogHeader>
-
-        <Alert className="border-primary/50 bg-primary/10">
-          <Info className="h-4 w-4 text-primary" />
-          <AlertDescription>
-            <strong>Pacote:</strong> {planName} | <strong>Nick:</strong> {playerNick} | <strong>Selecionadas:</strong> {selectedWeapons.length}/{weaponCount}
-          </AlertDescription>
-        </Alert>
-
-        <div className="flex-1 min-h-0 overflow-hidden">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-          ) : weapons.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              Nenhuma arma disponível no catálogo
-            </div>
-          ) : !selectedCategory ? (
-            // Category Selection View
-            <div className="grid grid-cols-2 gap-4 py-4">
-              {availableCategories.map((category) => {
-                const config = CATEGORY_CONFIG[category as keyof typeof CATEGORY_CONFIG] || {
-                  icon: Sword,
-                  color: "from-gray-500 to-gray-600",
-                  bgColor: "bg-gray-500/10",
-                  borderColor: "border-gray-500/50",
-                };
-                const Icon = config.icon;
-                const categoryWeaponCount = weapons.filter((w) => w.category === category).length;
-
-                return (
-                  <div
-                    key={category}
-                    onClick={() => setSelectedCategory(category)}
-                    className={`relative cursor-pointer rounded-xl border-2 p-6 transition-all hover:scale-105 hover:shadow-lg ${config.bgColor} ${config.borderColor} hover:border-primary`}
-                  >
-                    <div className="flex flex-col items-center text-center gap-3">
-                      <div className={`p-4 rounded-full bg-gradient-to-br ${config.color}`}>
-                        <Icon className="w-8 h-8 text-white" />
-                      </div>
-                      <div>
-                        <h3 className="text-xl font-bold">{category}</h3>
-                        <p className="text-sm text-muted-foreground">{categoryWeaponCount} armas disponíveis</p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            // Weapons Selection View
-            <div className="flex flex-col h-full min-h-0">
-              {/* Search Bar */}
-              <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar arma pelo nome..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 pr-10 h-12 text-base"
-                />
-                {searchQuery && (
+      <Dialog open={open} onOpenChange={handleClose}>
+        <DialogContent className="w-[min(96vw,72rem)] h-[96vh] min-h-0 overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sword className="w-5 h-5 text-primary" />
+              {selectedCategory ? (
+                <>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+                    onClick={handleBackToCategories}
+                    className="mr-2 h-8 px-2"
                   >
-                    <X className="w-4 h-4" />
+                    <ArrowLeft className="w-4 h-4" />
                   </Button>
-                )}
-              </div>
-
-              {/* Results count */}
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-muted-foreground">{filteredWeapons.length} arma(s) encontrada(s)</span>
-                {searchQuery && (
-                  <Badge variant="secondary" className="gap-1">
-                    <Search className="w-3 h-3" />
-                    "{searchQuery}"
-                  </Badge>
-                )}
-              </div>
-
-              {/* Weapons Grid with native Scroll */}
-              <div className="relative flex-1 min-h-0 border rounded-lg bg-muted/30 overflow-hidden">
-                <div className="h-full w-full overflow-y-auto">
-                  {filteredWeapons.length === 0 ? (
-                    <div className="text-center py-12 text-muted-foreground">
-                      <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                      <p>Nenhuma arma encontrada</p>
-                      {searchQuery && (
-                        <Button variant="link" onClick={() => setSearchQuery("")} className="mt-2">
-                          Limpar busca
-                        </Button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 p-4">
-                      {filteredWeapons.map((weapon) => {
-                        const isSelected = selectedWeapons.find((w) => w.id === weapon.id);
-                        return (
-                          <div
-                            key={weapon.id}
-                            onClick={() => toggleWeaponSelection(weapon)}
-                            className={`relative cursor-pointer rounded-xl border-2 p-3 transition-all hover:shadow-xl hover:scale-[1.02] ${
-                              isSelected
-                                ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-lg"
-                                : "border-border hover:border-primary/50 bg-card"
-                            }`}
-                          >
-                            {isSelected && (
-                              <div className="absolute top-2 right-2 w-8 h-8 bg-primary rounded-full flex items-center justify-center z-10 shadow-lg">
-                                <Check className="w-5 h-5 text-primary-foreground" />
-                              </div>
-                            )}
-
-                            <div className="aspect-[16/10] mb-3 rounded-lg overflow-hidden bg-gradient-to-br from-muted to-muted/50 border">
-                              {weapon.image_url ? (
-                                <img
-                                  src={weapon.image_url}
-                                  alt={weapon.name}
-                                  className="w-full h-full object-contain p-2"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <ImageIcon className="w-12 h-12 text-muted-foreground" />
-                                </div>
-                              )}
-                            </div>
-
-                            <h4 className="font-bold text-sm leading-tight mb-1 line-clamp-2">{weapon.name}</h4>
-                            {weapon.description && (
-                              <p className="text-xs text-muted-foreground line-clamp-2">{weapon.description}</p>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {selectedWeapons.length > 0 && (
-          <div className="pt-4 border-t">
-            <p className="text-sm text-muted-foreground mb-2">Armas selecionadas:</p>
-            <div className="flex flex-wrap gap-2">
-              {selectedWeapons.map((weapon) => (
-                <Badge key={weapon.id} variant="secondary" className="gap-1 py-1 px-3">
-                  {weapon.name}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <DialogFooter className="flex gap-2 sm:gap-0">
-          <Button variant="outline" onClick={handleClose} disabled={submitting}>
-            Cancelar
-          </Button>
-          {selectedCategory && (
-            <Button 
-              onClick={handleSubmit} 
-              disabled={submitting || selectedWeapons.length === 0} 
-              className="gap-2"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Enviando...
+                  Armas - {selectedCategory}
                 </>
               ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Confirmar Seleção ({selectedWeapons.length})
-                </>
+                "Escolha a Classe"
               )}
-            </Button>
+            </DialogTitle>
+            <DialogDescription>
+              {selectedCategory
+                ? `Selecione ${weaponCount} arma(s) da classe ${selectedCategory}. A(s) arma(s) será(ão) creditada(s) na sua conta.`
+                : "Primeiro, selecione a classe para ver as armas disponíveis."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <Alert className="border-primary/50 bg-primary/10">
+            <Info className="h-4 w-4 text-primary" />
+            <AlertDescription>
+              <strong>Pacote:</strong> {planName} | <strong>Nick:</strong> {playerNick} |{" "}
+              <strong>Selecionadas:</strong> {selectedWeapons.length}/{weaponCount}
+            </AlertDescription>
+          </Alert>
+
+          {/* Scroll container (sempre com barra) */}
+          <div className="flex-1 min-h-0 overflow-y-scroll overscroll-contain touch-pan-y pr-2 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            ) : weapons.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">Nenhuma arma disponível no catálogo</div>
+            ) : !selectedCategory ? (
+              <div className="grid grid-cols-2 gap-4 py-4">
+                {availableCategories.map((category) => {
+                  const config = CATEGORY_CONFIG[category as keyof typeof CATEGORY_CONFIG] || {
+                    icon: Sword,
+                    color: "from-gray-500 to-gray-600",
+                    bgColor: "bg-gray-500/10",
+                    borderColor: "border-gray-500/50",
+                  };
+                  const Icon = config.icon;
+                  const categoryWeaponCount = weapons.filter((w) => w.category === category).length;
+
+                  return (
+                    <div
+                      key={category}
+                      onClick={() => setSelectedCategory(category)}
+                      className={`relative cursor-pointer rounded-xl border-2 p-6 transition-all hover:scale-105 hover:shadow-lg ${config.bgColor} ${config.borderColor} hover:border-primary`}
+                    >
+                      <div className="flex flex-col items-center text-center gap-3">
+                        <div className={`p-4 rounded-full bg-gradient-to-br ${config.color}`}>
+                          <Icon className="w-8 h-8 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-bold">{category}</h3>
+                          <p className="text-sm text-muted-foreground">{categoryWeaponCount} armas disponíveis</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-col min-h-0 py-4">
+                {/* Search Bar */}
+                <div className="relative mb-4">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar arma pelo nome..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 pr-10 h-12 text-base"
+                  />
+                  {searchQuery && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+
+                {/* Results count */}
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm text-muted-foreground">{filteredWeapons.length} arma(s) encontrada(s)</span>
+                  {searchQuery && (
+                    <Badge variant="secondary" className="gap-1">
+                      <Search className="w-3 h-3" />
+                      "{searchQuery}"
+                    </Badge>
+                  )}
+                </div>
+
+                {filteredWeapons.length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                    <p>Nenhuma arma encontrada</p>
+                    {searchQuery && (
+                      <Button variant="link" onClick={() => setSearchQuery("")} className="mt-2">
+                        Limpar busca
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 pb-6">
+                    {filteredWeapons.map((weapon) => {
+                      const isSelected = selectedWeapons.find((w) => w.id === weapon.id);
+                      return (
+                        <div
+                          key={weapon.id}
+                          onClick={() => toggleWeaponSelection(weapon)}
+                          className={`relative cursor-pointer rounded-xl border-2 p-3 transition-all hover:shadow-xl hover:scale-[1.02] ${
+                            isSelected
+                              ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-lg"
+                              : "border-border hover:border-primary/50 bg-card"
+                          }`}
+                        >
+                          {isSelected && (
+                            <div className="absolute top-2 right-2 w-8 h-8 bg-primary rounded-full flex items-center justify-center z-10 shadow-lg">
+                              <Check className="w-5 h-5 text-primary-foreground" />
+                            </div>
+                          )}
+
+                          <div className="aspect-[16/10] mb-3 rounded-lg overflow-hidden bg-gradient-to-br from-muted to-muted/50 border">
+                            {weapon.image_url ? (
+                              <img
+                                src={weapon.image_url}
+                                alt={weapon.name}
+                                loading="lazy"
+                                className="w-full h-full object-contain p-2"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <ImageIcon className="w-12 h-12 text-muted-foreground" />
+                              </div>
+                            )}
+                          </div>
+
+                          <h4 className="font-bold text-sm leading-tight mb-1 line-clamp-2">{weapon.name}</h4>
+                          {weapon.description && (
+                            <p className="text-xs text-muted-foreground line-clamp-2">{weapon.description}</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {selectedWeapons.length > 0 && (
+            <div className="pt-4 border-t">
+              <p className="text-sm text-muted-foreground mb-2">Armas selecionadas:</p>
+              <div className="flex flex-wrap gap-2">
+                {selectedWeapons.map((weapon) => (
+                  <Badge key={weapon.id} variant="secondary" className="gap-1 py-1 px-3">
+                    {weapon.name}
+                  </Badge>
+                ))}
+              </div>
+            </div>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+
+          <DialogFooter className="flex gap-2 sm:gap-0">
+            <Button variant="outline" onClick={handleClose} disabled={submitting}>
+              Cancelar
+            </Button>
+            {selectedCategory && (
+              <Button
+                onClick={handleSubmit}
+                disabled={submitting || selectedWeapons.length === 0}
+                className="gap-2"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    Confirmar Seleção ({selectedWeapons.length})
+                  </>
+                )}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
   );
 };
 
