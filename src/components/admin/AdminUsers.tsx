@@ -3,10 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign } from "lucide-react";
+import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -26,6 +27,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,6 +62,8 @@ const AdminUsers = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [editNickDialog, setEditNickDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
+  const [newNick, setNewNick] = useState("");
   const { toast } = useToast();
   const { user: currentUser, hasFinancialAccess } = useAuth();
 
@@ -223,6 +234,43 @@ const AdminUsers = () => {
     }
   };
 
+  const openEditNickDialog = (user: UserProfile) => {
+    setEditNickDialog({ open: true, user });
+    setNewNick(user.nick || "");
+  };
+
+  const handleUpdateNick = async () => {
+    if (!editNickDialog.user) return;
+    
+    setActionLoading(editNickDialog.user.id);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ nick: newNick.trim() || null, updated_at: new Date().toISOString() })
+        .eq("id", editNickDialog.user.id);
+
+      if (error) throw error;
+
+      setUsers(users.map(u => 
+        u.id === editNickDialog.user?.id ? { ...u, nick: newNick.trim() || null } : u
+      ));
+
+      toast({
+        title: "Sucesso!",
+        description: "Nick atualizado com sucesso.",
+      });
+      setEditNickDialog({ open: false, user: null });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível atualizar o nick.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const filteredUsers = users.filter(
     (user) =>
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -291,9 +339,19 @@ const AdminUsers = () => {
                   filteredUsers.map((user) => (
                     <TableRow key={user.id}>
                       <TableCell className="font-medium">
-                        {user.nick || (
-                          <span className="text-muted-foreground italic">Sem nick</span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {user.nick || (
+                            <span className="text-muted-foreground italic">Sem nick</span>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => openEditNickDialog(user)}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </Button>
+                        </div>
                       </TableCell>
                       <TableCell>{user.email}</TableCell>
                       <TableCell>
@@ -475,6 +533,37 @@ const AdminUsers = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Edit Nick Dialog */}
+      <Dialog open={editNickDialog.open} onOpenChange={(open) => !open && setEditNickDialog({ open: false, user: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Nick</DialogTitle>
+            <DialogDescription>
+              Altere o nick do usuário {editNickDialog.user?.email}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="nick">Nick</Label>
+              <Input
+                id="nick"
+                value={newNick}
+                onChange={(e) => setNewNick(e.target.value)}
+                placeholder="Digite o novo nick..."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditNickDialog({ open: false, user: null })}>
+              Cancelar
+            </Button>
+            <Button onClick={handleUpdateNick} disabled={actionLoading === editNickDialog.user?.id}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

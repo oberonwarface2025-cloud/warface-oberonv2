@@ -10,7 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet, Languages } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet, Languages, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import ImageUpload from "./ImageUpload";
@@ -45,6 +46,7 @@ const AdminWeapons = () => {
   const [isTranslating, setIsTranslating] = useState(false);
   const [isTranslatingAll, setIsTranslatingAll] = useState(false);
   const autoTranslateRanRef = useRef(false);
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -53,6 +55,13 @@ const AdminWeapons = () => {
     is_active: true,
     order_index: "0",
   });
+
+  const toggleCategory = (category: string) => {
+    setExpandedCategories(prev => ({
+      ...prev,
+      [category]: !prev[category]
+    }));
+  };
 
   useEffect(() => {
     fetchWeapons();
@@ -628,76 +637,88 @@ const AdminWeapons = () => {
             <p className="text-sm mt-2">Importe um PDF ou adicione armas manualmente</p>
           </div>
         ) : (
-          <div className="space-y-6">
-            {Object.entries(groupedWeapons).map(([category, categoryWeapons]) => (
-              <div key={category}>
-                <div className="flex items-center gap-2 mb-3">
-                  <h3 className="font-semibold text-lg">{category}</h3>
-                  <Badge variant="secondary">{categoryWeapons.length} armas</Badge>
-                </div>
-                <div className="rounded-md border overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[60px]">Imagem</TableHead>
-                        <TableHead>Nome</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Ordem</TableHead>
-                        <TableHead className="w-[120px]">Ações</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {categoryWeapons.map((weapon) => (
-                        <TableRow key={weapon.id}>
-                          <TableCell>
-                            {weapon.image_url ? (
-                              <img
-                                src={weapon.image_url}
-                                alt={weapon.name}
-                                className="w-12 h-12 object-cover rounded"
-                              />
-                            ) : (
-                              <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
-                                <ImageIcon className="w-6 h-6 text-muted-foreground" />
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="font-medium">{weapon.name}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={weapon.is_active ? "default" : "secondary"}
-                              className="cursor-pointer"
-                              onClick={() => toggleActive(weapon)}
-                            >
-                              {weapon.is_active ? "Ativo" : "Inativo"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{weapon.order_index}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleEdit(weapon)}
-                              >
-                                <Pencil className="w-4 h-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleDelete(weapon.id)}
-                              >
-                                <Trash2 className="w-4 h-4 text-destructive" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            ))}
+          <div className="space-y-4">
+            {Object.entries(groupedWeapons).map(([category, categoryWeapons]) => {
+              const isExpanded = expandedCategories[category] ?? false;
+              return (
+                <Collapsible key={category} open={isExpanded} onOpenChange={() => toggleCategory(category)}>
+                  <CollapsibleTrigger asChild>
+                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 hover:bg-muted cursor-pointer transition-colors">
+                      {isExpanded ? (
+                        <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                      ) : (
+                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                      )}
+                      <h3 className="font-semibold text-lg">{category}</h3>
+                      <Badge variant="secondary">{categoryWeapons.length} armas</Badge>
+                    </div>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="mt-2">
+                    <div className="rounded-md border overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-[60px]">Imagem</TableHead>
+                            <TableHead>Nome</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Ordem</TableHead>
+                            <TableHead className="w-[120px]">Ações</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {categoryWeapons.map((weapon) => (
+                            <TableRow key={weapon.id}>
+                              <TableCell>
+                                {weapon.image_url ? (
+                                  <img
+                                    src={weapon.image_url}
+                                    alt={weapon.name}
+                                    className="w-12 h-12 object-cover rounded"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
+                                    <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                                  </div>
+                                )}
+                              </TableCell>
+                              <TableCell className="font-medium">{weapon.name}</TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant={weapon.is_active ? "default" : "secondary"}
+                                  className="cursor-pointer"
+                                  onClick={() => toggleActive(weapon)}
+                                >
+                                  {weapon.is_active ? "Ativo" : "Inativo"}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>{weapon.order_index}</TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => handleEdit(weapon)}
+                                  >
+                                    <Pencil className="w-4 h-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => handleDelete(weapon.id)}
+                                  >
+                                    <Trash2 className="w-4 h-4 text-destructive" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              );
+            })}
           </div>
         )}
       </CardContent>
