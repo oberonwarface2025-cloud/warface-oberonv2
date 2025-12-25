@@ -36,23 +36,24 @@ const Auth = () => {
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    // Check if this is a password recovery redirect
-    const checkPasswordRecovery = async () => {
-      const { data: { session }, error } = await supabase.auth.getSession();
-      
-      // Check URL hash for recovery token (Supabase sends it in hash)
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      const type = hashParams.get('type');
-      const accessToken = hashParams.get('access_token');
-      
-      if (type === 'recovery' && accessToken) {
+    // Listen for PASSWORD_RECOVERY event from Supabase
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
         setShowResetPassword(true);
-        // Clear the hash from URL
-        window.history.replaceState(null, '', window.location.pathname);
       }
-    };
+    });
+
+    // Also check URL hash on mount for recovery token
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const type = hashParams.get('type');
+    const accessToken = hashParams.get('access_token');
     
-    checkPasswordRecovery();
+    if (type === 'recovery' && accessToken) {
+      setShowResetPassword(true);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
