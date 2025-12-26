@@ -74,6 +74,8 @@ const AdminWeapons = () => {
       const { data, error } = await supabase
         .from("weapons")
         .select("*")
+        // Supabase has a default limit of 1000 rows per query; our catalog can exceed that.
+        .range(0, 5000)
         .order("category", { ascending: true })
         .order("order_index", { ascending: true });
 

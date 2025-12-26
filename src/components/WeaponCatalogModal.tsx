@@ -76,6 +76,8 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
         .from("weapons")
         .select("id, name, description, image_url, category")
         .eq("is_active", true)
+        // Supabase has a default limit of 1000 rows per query; ensure we load all active weapons.
+        .range(0, 5000)
         .order("category", { ascending: true })
         .order("order_index", { ascending: true });
 
