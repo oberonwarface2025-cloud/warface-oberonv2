@@ -304,13 +304,45 @@ Deno.serve(async (req) => {
           console.log(`Assigned ${currencyType} PIN: ${selectedPin.id}`);
         }
 
-        if (assignedPins.length === 0) {
-          // No PINs were assigned
+        // If this plan doesn't have any currency configured, it's still a valid purchase (no PINs to assign).
+        if (currenciesToAssign.length === 0) {
           await supabaseAdmin
             .from('purchases')
-            .update({ 
+            .update({
+              payment_status: 'approved',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', purchase.id)
+
+          // Send Telegram notification (no PINs)
+          const playerNick = userProfile?.nick || 'Não informado'
+          const playerEmail = userProfile?.email || 'Não informado'
+          await sendTelegramNotification({
+            planName: shopPlan.name,
+            price: Number(shopPlan.price),
+            playerNick,
+            playerEmail,
+            cashAmount: shopPlan.cash_amount || 0,
+            crownAmount: shopPlan.crown_amount || 0,
+            gpAmount: shopPlan.gp_amount || 0,
+            paymentMethod,
+            purchaseDate: new Date().toISOString(),
+            hasWeapons: shopPlan.has_permanent_weapons || false,
+            weaponCount: shopPlan.weapon_count || 0,
+            selectedWeapons: null,
+            assignedPins: null,
+          })
+
+          return new Response('OK', { status: 200, headers: corsHeaders })
+        }
+
+        if (assignedPins.length === 0) {
+          // No PINs were assigned for a plan that requires PINs
+          await supabaseAdmin
+            .from('purchases')
+            .update({
               payment_status: 'error_no_pins',
-              updated_at: new Date().toISOString()
+              updated_at: new Date().toISOString(),
             })
             .eq('id', purchase.id)
           return new Response('OK', { status: 200, headers: corsHeaders })
