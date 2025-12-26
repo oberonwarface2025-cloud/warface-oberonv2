@@ -314,6 +314,21 @@ Deno.serve(async (req) => {
             })
             .eq('id', purchase.id)
 
+          // Fetch weapon request (so Telegram won't show "Aguardando seleção" when user already selected)
+          let selectedWeapons: Array<{ name: string; category: string }> | null = null
+          if (shopPlan.has_permanent_weapons) {
+            const { data: weaponRequest } = await supabaseAdmin
+              .from('weapon_requests')
+              .select('weapons_selected')
+              .eq('purchase_id', purchase.id)
+              .maybeSingle()
+
+            if (weaponRequest?.weapons_selected) {
+              selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string }>
+              console.log('Found selected weapons:', selectedWeapons?.length)
+            }
+          }
+
           // Send Telegram notification (no PINs)
           const playerNick = userProfile?.nick || 'Não informado'
           const playerEmail = userProfile?.email || 'Não informado'
@@ -329,7 +344,7 @@ Deno.serve(async (req) => {
             purchaseDate: new Date().toISOString(),
             hasWeapons: shopPlan.has_permanent_weapons || false,
             weaponCount: shopPlan.weapon_count || 0,
-            selectedWeapons: null,
+            selectedWeapons,
             assignedPins: null,
           })
 
