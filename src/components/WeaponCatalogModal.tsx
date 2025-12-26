@@ -142,20 +142,23 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
         if (insertError) throw insertError;
       }
 
-      // Send each weapon request to Telegram
-      for (const weapon of selectedWeapons) {
-        const { error } = await supabase.functions.invoke("telegram-weapon-request", {
-          body: {
-            weaponName: weapon.name,
-            weaponDescription: weapon.description,
-            playerNick,
-            planName,
-            requestDate: new Date().toISOString()
-          }
-        });
+      // Send all weapons in a single Telegram message
+      const weaponsPayload = selectedWeapons.map(w => ({
+        name: w.name,
+        description: w.description,
+        category: w.category
+      }));
 
-        if (error) throw error;
-      }
+      const { error } = await supabase.functions.invoke("telegram-weapon-request", {
+        body: {
+          weapons: weaponsPayload,
+          playerNick,
+          planName,
+          requestDate: new Date().toISOString()
+        }
+      });
+
+      if (error) throw error;
 
       toast.success(`${selectedWeapons.length} arma(s) solicitada(s) com sucesso!`);
       setSelectedWeapons([]);
