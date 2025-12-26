@@ -268,6 +268,32 @@ const AdminWeapons = () => {
     }
   };
 
+  const deleteAllWeaponsInCategory = async (category: string) => {
+    const categoryWeapons = weapons.filter(w => w.category === category);
+    if (categoryWeapons.length === 0) {
+      toast.info("Nenhuma arma nesta categoria");
+      return;
+    }
+
+    if (!confirm(`Tem certeza que deseja APAGAR TODAS as ${categoryWeapons.length} armas da categoria "${category}"?\n\nEsta ação NÃO pode ser desfeita!`)) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("weapons")
+        .delete()
+        .eq("category", category);
+
+      if (error) throw error;
+      toast.success(`${categoryWeapons.length} armas de ${category} foram removidas!`);
+      fetchWeapons();
+    } catch (error) {
+      console.error("Error deleting weapons:", error);
+      toast.error("Erro ao remover armas");
+    }
+  };
+
   const toggleAllWeapons = async (activate: boolean) => {
     try {
       const { error } = await supabase
@@ -725,6 +751,18 @@ const AdminWeapons = () => {
                         title={`Desativar todas de ${category}`}
                       >
                         <ToggleLeft className="w-4 h-4 text-red-500" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteAllWeaponsInCategory(category);
+                        }}
+                        title={`Apagar todas de ${category}`}
+                        className="hover:bg-destructive/10"
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
                       </Button>
                     </div>
                   </div>
