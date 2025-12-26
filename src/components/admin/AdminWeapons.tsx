@@ -31,6 +31,8 @@ const WEAPON_CATEGORIES = [
   { value: "Médico", label: "Médico (Medic)" },
   { value: "Engenheiro", label: "Engenheiro (Engineer)" },
   { value: "Sniper", label: "Sniper" },
+  { value: "Faca", label: "Faca (Knife)" },
+  { value: "Pistola", label: "Pistola (Pistol)" },
 ];
 
 const AdminWeapons = () => {
