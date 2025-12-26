@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet, Languages, ChevronDown, ChevronRight } from "lucide-react";
+import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet, Languages, ChevronDown, ChevronRight, ToggleLeft, ToggleRight } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import ImageUpload from "./ImageUpload";
@@ -250,6 +250,38 @@ const AdminWeapons = () => {
     }
   };
 
+  const toggleAllWeaponsInCategory = async (category: string, activate: boolean) => {
+    try {
+      const { error } = await supabase
+        .from("weapons")
+        .update({ is_active: activate, updated_at: new Date().toISOString() })
+        .eq("category", category);
+
+      if (error) throw error;
+      toast.success(`Todas as armas de ${category} foram ${activate ? "ativadas" : "desativadas"}!`);
+      fetchWeapons();
+    } catch (error) {
+      console.error("Error toggling weapons:", error);
+      toast.error("Erro ao atualizar armas");
+    }
+  };
+
+  const toggleAllWeapons = async (activate: boolean) => {
+    try {
+      const { error } = await supabase
+        .from("weapons")
+        .update({ is_active: activate, updated_at: new Date().toISOString() })
+        .neq("id", "");
+
+      if (error) throw error;
+      toast.success(`Todas as armas foram ${activate ? "ativadas" : "desativadas"}!`);
+      fetchWeapons();
+    } catch (error) {
+      console.error("Error toggling all weapons:", error);
+      toast.error("Erro ao atualizar armas");
+    }
+  };
+
   // Calcula o próximo order_index para uma categoria
   const getNextOrderIndex = (category: string) => {
     const categoryWeapons = weapons.filter(w => w.category === category);
@@ -414,6 +446,24 @@ const AdminWeapons = () => {
                 <Languages className="w-4 h-4" />
               )}
               Traduzir Russo
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => toggleAllWeapons(true)} 
+              className="gap-2"
+              title="Ativar todas as armas"
+            >
+              <ToggleRight className="w-4 h-4 text-green-500" />
+              Ativar Todas
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => toggleAllWeapons(false)} 
+              className="gap-2"
+              title="Desativar todas as armas"
+            >
+              <ToggleLeft className="w-4 h-4 text-red-500" />
+              Desativar Todas
             </Button>
             <Button variant="outline" onClick={exportToPDF} className="gap-2">
               <Download className="w-4 h-4" />
@@ -642,8 +692,8 @@ const AdminWeapons = () => {
               const isExpanded = expandedCategories[category] ?? false;
               return (
                 <Collapsible key={category} open={isExpanded} onOpenChange={() => toggleCategory(category)}>
-                  <CollapsibleTrigger asChild>
-                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 hover:bg-muted cursor-pointer transition-colors">
+                  <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                    <CollapsibleTrigger className="flex items-center gap-2 flex-1 cursor-pointer">
                       {isExpanded ? (
                         <ChevronDown className="w-5 h-5 text-muted-foreground" />
                       ) : (
@@ -651,8 +701,35 @@ const AdminWeapons = () => {
                       )}
                       <h3 className="font-semibold text-lg">{category}</h3>
                       <Badge variant="secondary">{categoryWeapons.length} armas</Badge>
+                      <Badge variant="outline" className="ml-2">
+                        {categoryWeapons.filter(w => w.is_active).length} ativas
+                      </Badge>
+                    </CollapsibleTrigger>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleAllWeaponsInCategory(category, true);
+                        }}
+                        title={`Ativar todas de ${category}`}
+                      >
+                        <ToggleRight className="w-4 h-4 text-green-500" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleAllWeaponsInCategory(category, false);
+                        }}
+                        title={`Desativar todas de ${category}`}
+                      >
+                        <ToggleLeft className="w-4 h-4 text-red-500" />
+                      </Button>
                     </div>
-                  </CollapsibleTrigger>
+                  </div>
                   <CollapsibleContent className="mt-2">
                     <div className="rounded-md border overflow-x-auto">
                       <Table>
