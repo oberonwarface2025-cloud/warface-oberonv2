@@ -46,13 +46,31 @@ function parseSpreadsheetToText(arrayBuffer: ArrayBuffer): string {
       
       allText += `\n=== PLANILHA: ${sheetName} ===\n`;
       
-      // Get all rows (up to 500 to avoid token limit)
-      const maxRows = Math.min(rows.length, 500);
+      // Get header row to identify columns
+      const headerRow = rows[0] || [];
+      const headers = headerRow.map((h, idx) => `Col${idx + 1}:${safeString(h) || `[${idx + 1}]`}`);
+      
+      if (headers.length > 0) {
+        allText += `COLUNAS: ${headers.join(" | ")}\n\n`;
+      }
+      
+      // Get all rows (up to 400 to avoid token limit)
+      const maxRows = Math.min(rows.length, 400);
       for (let i = 0; i < maxRows; i++) {
         const row = rows[i];
-        const cells = row.map(safeString).filter(c => c.length > 0);
-        if (cells.length > 0) {
-          allText += `Linha ${i + 1}: ${cells.join(" | ")}\n`;
+        // Keep ALL cells including empty ones to preserve column positions
+        const cells = row.map((cell, idx) => {
+          const value = safeString(cell);
+          // Highlight URLs
+          if (value && (value.includes("http") || value.includes(".png") || value.includes(".jpg"))) {
+            return `[URL:${value}]`;
+          }
+          return value || "-";
+        });
+        
+        // Only skip if ALL cells are empty
+        if (cells.some(c => c !== "-")) {
+          allText += `${i + 1}: ${cells.join(" | ")}\n`;
         }
       }
     }
@@ -68,29 +86,30 @@ function buildSystemPrompt() {
   return `Você é um extrator de dados especializado em catalogar armas de jogos FPS.
 
 TAREFA PRINCIPAL:
-Analise o documento e extraia TODAS as armas listadas, incluindo:
-1. O NOME da arma (pode estar em qualquer idioma - traduza russo/cirílico para português)
-2. O LINK/URL da imagem da arma (se disponível na planilha)
+Analise o documento e extraia TODAS as armas listadas com:
+1. O NOME da arma 
+2. O LINK/URL da imagem (procure em colunas como "FOTO", "IMAGEM", "IMAGE", "URL", "LINK")
+
+IMPORTANTE - COMO ENCONTRAR O LINK DA IMAGEM:
+- Procure por colunas marcadas com [URL:...] - esse é o link da imagem
+- URLs começam com "http" ou contêm ".png", ".jpg", ".jpeg", ".webp"
+- O link pode estar em uma coluna diferente do nome (ex: nome na coluna 2, link na coluna 5)
+- EXTRAIA O LINK COMPLETO SEM ASPAS, SEM CÓDIGOS EXTRAS
+- Se a coluna "FOTO" ou similar tiver um link, use esse link
 
 COMO IDENTIFICAR ARMAS:
-- Nomes como: AK-47, M4A1, Kriss Super V, AWP, Desert Eagle, etc.
-- Podem ter sufixos como: Gold, Custom, Platinum, Dourada, etc.
-- Podem estar em russo (cirílico) - traduza para português brasileiro
-- Ignore linhas que são cabeçalhos, títulos de seção ou textos explicativos
-
-COMO IDENTIFICAR LINKS DE IMAGEM:
-- URLs que contêm: .png, .jpg, .jpeg, .webp, .gif
-- URLs de CDN como: cdn.gmru.net, imgur.com, etc.
-- Se não houver link, use null
+- Nomes de armas: AK-47, M4A1, Kriss Super V, AWP, Desert Eagle, Faca, Kukri, etc.
+- Podem ter sufixos: Gold, Custom, Platinum, Dourada, etc.
+- Se estiver em russo (cirílico), TRADUZA para português
 
 REGRAS:
 1. Retorne APENAS JSON válido, sem markdown
-2. Mantenha siglas e números (AK-47, M16, MP5, etc.)
-3. Inclua TODAS as variantes (Gold, Custom, etc.) como itens separados
-4. Se o nome estiver em russo (cirílico), TRADUZA para português brasileiro
+2. SEMPRE inclua o link da imagem quando disponível
+3. Limpe os links: remova aspas, espaços extras, códigos estranhos
+4. Se não houver link de imagem, use null
 
-FORMATO DE RESPOSTA (JSON puro):
-{"weapons":[{"name":"Nome da Arma","image_url":"https://..."},{"name":"Outra Arma","image_url":null}]}`;
+FORMATO (JSON puro):
+{"weapons":[{"name":"Faca Executor","image_url":"https://cdn.example.com/faca.png"}]}`;
 }
 
 function cleanJsonFromModel(raw: string): string {
