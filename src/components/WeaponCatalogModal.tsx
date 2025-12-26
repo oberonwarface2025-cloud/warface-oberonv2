@@ -19,6 +19,8 @@ import {
   Crosshair,
   Search,
   X,
+  Swords,
+  CircleDot,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -41,11 +43,13 @@ interface WeaponCatalogModalProps {
   shopPlanId?: string;
 }
 
-const CATEGORY_CONFIG = {
+const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bgColor: string; borderColor: string }> = {
   "Fuzileiro": { icon: Target, color: "from-red-500 to-orange-500", bgColor: "bg-red-500/10", borderColor: "border-red-500/50" },
   "Médico": { icon: Heart, color: "from-green-500 to-emerald-500", bgColor: "bg-green-500/10", borderColor: "border-green-500/50" },
   "Engenheiro": { icon: Wrench, color: "from-yellow-500 to-amber-500", bgColor: "bg-yellow-500/10", borderColor: "border-yellow-500/50" },
   "Sniper": { icon: Crosshair, color: "from-blue-500 to-cyan-500", bgColor: "bg-blue-500/10", borderColor: "border-blue-500/50" },
+  "Faca": { icon: Swords, color: "from-purple-500 to-violet-500", bgColor: "bg-purple-500/10", borderColor: "border-purple-500/50" },
+  "Pistola": { icon: CircleDot, color: "from-pink-500 to-rose-500", bgColor: "bg-pink-500/10", borderColor: "border-pink-500/50" },
 };
 
 const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, purchaseId, userId, shopPlanId }: WeaponCatalogModalProps) => {
