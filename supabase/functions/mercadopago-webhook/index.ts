@@ -19,6 +19,7 @@ async function sendTelegramNotification(data: {
   hasWeapons: boolean
   weaponCount: number
   selectedWeapons: Array<{ name: string; category: string }> | null
+  assignedPins: Array<{ pinCode: string; currencyType: string }> | null
 }) {
   const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
   const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
@@ -69,6 +70,18 @@ ${weaponsList}
 `
     }
 
+    // Build PINs info
+    let pinsSection = ''
+    if (data.assignedPins && data.assignedPins.length > 0) {
+      const pinsList = data.assignedPins
+        .map((p) => `  • ${p.currencyType}: \`${p.pinCode}\``)
+        .join('\n')
+      pinsSection = `
+🔑 *PINs Atribuídos:*
+${pinsList}
+`
+    }
+
     // Create message with emojis and formatting
     const message = `
 🎮 *NOVA VENDA APROVADA!* 🎮
@@ -78,7 +91,7 @@ ${weaponsList}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${weaponsSection}
+${pinsSection}${weaponsSection}
 👤 *Nick:* ${data.playerNick}
 📧 *Email:* ${data.playerEmail}
 ${paymentMethodDisplay}
@@ -241,6 +254,7 @@ Deno.serve(async (req) => {
         console.log('Currencies to assign:', currenciesToAssign);
 
         const assignedPins: string[] = [];
+        const assignedPinsDetails: Array<{ pinCode: string; currencyType: string }> = [];
 
         for (const currencyType of currenciesToAssign) {
           const { data: availablePins, error: pinError } = await supabaseAdmin
@@ -286,6 +300,7 @@ Deno.serve(async (req) => {
           }
 
           assignedPins.push(selectedPin.id);
+          assignedPinsDetails.push({ pinCode: selectedPin.pin_code, currencyType: currencyType });
           console.log(`Assigned ${currencyType} PIN: ${selectedPin.id}`);
         }
 
@@ -347,7 +362,8 @@ Deno.serve(async (req) => {
           purchaseDate: new Date().toISOString(),
           hasWeapons: shopPlan.has_permanent_weapons || false,
           weaponCount: shopPlan.weapon_count || 0,
-          selectedWeapons: selectedWeapons
+          selectedWeapons: selectedWeapons,
+          assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null
         })
 
       } else if (paymentData.status !== 'approved') {
