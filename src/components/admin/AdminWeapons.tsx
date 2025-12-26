@@ -760,13 +760,28 @@ const AdminWeapons = () => {
                               </TableCell>
                               <TableCell className="font-medium">{weapon.name}</TableCell>
                               <TableCell>
-                                <Badge
-                                  variant={weapon.is_active ? "default" : "secondary"}
-                                  className="cursor-pointer"
-                                  onClick={() => toggleActive(weapon)}
-                                >
-                                  {weapon.is_active ? "Ativo" : "Inativo"}
-                                </Badge>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => toggleActive(weapon)}
+                                    title={weapon.is_active ? "Desativar arma" : "Ativar arma"}
+                                    className="p-1 h-auto"
+                                  >
+                                    {weapon.is_active ? (
+                                      <ToggleRight className="w-5 h-5 text-green-500" />
+                                    ) : (
+                                      <ToggleLeft className="w-5 h-5 text-red-500" />
+                                    )}
+                                  </Button>
+                                  <Badge
+                                    variant={weapon.is_active ? "default" : "secondary"}
+                                    className="cursor-pointer"
+                                    onClick={() => toggleActive(weapon)}
+                                  >
+                                    {weapon.is_active ? "Ativo" : "Inativo"}
+                                  </Badge>
+                                </div>
                               </TableCell>
                               <TableCell>{weapon.order_index}</TableCell>
                               <TableCell>
