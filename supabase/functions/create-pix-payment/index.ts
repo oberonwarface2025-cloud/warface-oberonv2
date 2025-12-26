@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { shopPlanId, couponCode } = await req.json()
+    const { shopPlanId, couponCode, selectedWeapons } = await req.json()
 
     if (!shopPlanId) {
       return new Response(
@@ -195,6 +195,26 @@ Deno.serve(async (req) => {
         JSON.stringify({ error: 'Failed to create purchase record' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
+    }
+
+    // If plan has permanent weapons and weapons were selected, save weapon request
+    if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0) {
+      const { error: weaponError } = await supabaseAdmin
+        .from('weapon_requests')
+        .insert({
+          user_id: user.id,
+          purchase_id: purchase.id,
+          shop_plan_id: shopPlanId,
+          weapon_count: shopPlan.weapon_count,
+          weapons_selected: selectedWeapons,
+          status: 'pending'
+        })
+      
+      if (weaponError) {
+        console.error('Error saving weapon request:', weaponError)
+      } else {
+        console.log('Weapon request saved:', selectedWeapons.length, 'weapons')
+      }
     }
 
     // Increment coupon usage if applied

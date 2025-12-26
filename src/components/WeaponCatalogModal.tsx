@@ -32,6 +32,12 @@ interface Weapon {
   category: string;
 }
 
+interface SelectedWeapon {
+  id: string;
+  name: string;
+  category: string;
+}
+
 interface WeaponCatalogModalProps {
   open: boolean;
   onClose: () => void;
@@ -41,6 +47,9 @@ interface WeaponCatalogModalProps {
   purchaseId?: string;
   userId?: string;
   shopPlanId?: string;
+  // New props for pre-payment selection
+  onWeaponsSelected?: (weapons: SelectedWeapon[]) => void;
+  mode?: 'selection' | 'request'; // 'selection' = before payment, 'request' = after payment (legacy)
 }
 
 const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bgColor: string; borderColor: string }> = {
@@ -52,7 +61,18 @@ const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: 
   "Pistola": { icon: CircleDot, color: "from-pink-500 to-rose-500", bgColor: "bg-pink-500/10", borderColor: "border-pink-500/50" },
 };
 
-const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, purchaseId, userId, shopPlanId }: WeaponCatalogModalProps) => {
+const WeaponCatalogModal = ({ 
+  open, 
+  onClose, 
+  playerNick, 
+  planName, 
+  weaponCount, 
+  purchaseId, 
+  userId, 
+  shopPlanId,
+  onWeaponsSelected,
+  mode = 'request'
+}: WeaponCatalogModalProps) => {
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWeapons, setSelectedWeapons] = useState<Weapon[]>([]);
@@ -118,6 +138,20 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
       return;
     }
 
+    // If mode is 'selection', just return the selected weapons without saving to DB
+    if (mode === 'selection' && onWeaponsSelected) {
+      const weaponsData: SelectedWeapon[] = selectedWeapons.map(w => ({
+        id: w.id,
+        name: w.name,
+        category: w.category
+      }));
+      onWeaponsSelected(weaponsData);
+      setSelectedWeapons([]);
+      setSelectedCategory(null);
+      return;
+    }
+
+    // Legacy mode: save to DB and send Telegram notification
     setSubmitting(true);
     try {
       // Save weapon request to database if purchaseId is provided
@@ -205,6 +239,10 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
     return result;
   }, [selectedCategory, weapons, searchQuery]);
 
+  const buttonText = mode === 'selection' 
+    ? `Confirmar e Continuar (${selectedWeapons.length})`
+    : `Confirmar Seleção (${selectedWeapons.length})`;
+
   return (
       <Dialog open={open} onOpenChange={handleClose}>
         <DialogContent className="w-[98vw] max-w-7xl h-[98vh] min-h-0 overflow-hidden flex flex-col">
@@ -229,7 +267,7 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
             </DialogTitle>
             <DialogDescription>
               {selectedCategory
-                ? `Selecione ${weaponCount} arma(s) da classe ${selectedCategory}. A(s) arma(s) será(ão) creditada(s) na sua conta.`
+                ? `Selecione ${weaponCount} arma(s) da classe ${selectedCategory}. ${mode === 'selection' ? 'Após confirmar, você será direcionado para o pagamento.' : 'A(s) arma(s) será(ão) creditada(s) na sua conta.'}`
                 : "Primeiro, selecione a classe para ver as armas disponíveis."}
             </DialogDescription>
           </DialogHeader>
@@ -404,7 +442,7 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    Confirmar Seleção ({selectedWeapons.length})
+                    {buttonText}
                   </>
                 )}
               </Button>
