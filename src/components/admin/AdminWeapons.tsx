@@ -362,9 +362,9 @@ const AdminWeapons = () => {
   };
 
   const handleImportFile = async (file: File) => {
-    const validExtensions = ['.pdf', '.xlsx', '.xls', '.csv'];
-    const fileExt = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
-    
+    const validExtensions = [".pdf", ".xlsx", ".xls", ".csv"];
+    const fileExt = file.name.toLowerCase().substring(file.name.lastIndexOf("."));
+
     if (!validExtensions.includes(fileExt)) {
       toast.error("Por favor, selecione um arquivo PDF, Excel (.xlsx, .xls) ou CSV");
       return;
@@ -379,28 +379,24 @@ const AdminWeapons = () => {
         return;
       }
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('category', importCategory);
+      const payload = new FormData();
+      payload.append("file", file);
+      payload.append("category", importCategory);
 
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-weapons-file`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${session.access_token}`,
-          },
-          body: formData,
-        }
-      );
+      const { data, error } = await supabase.functions.invoke("parse-weapons-file", {
+        body: payload,
+      });
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Erro ao importar arquivo');
+      if (error) {
+        console.error("parse-weapons-file invoke error:", error);
+        throw new Error(error.message || "Erro ao importar arquivo");
       }
 
-      toast.success(`${result.imported} armas importadas com sucesso!`);
+      if (!data?.success) {
+        throw new Error(data?.error || "Erro ao importar arquivo");
+      }
+
+      toast.success(`${data.imported ?? 0} armas importadas com sucesso!`);
       setIsImportDialogOpen(false);
       fetchWeapons();
     } catch (error) {
@@ -409,7 +405,7 @@ const AdminWeapons = () => {
     } finally {
       setIsImporting(false);
       if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+        fileInputRef.current.value = "";
       }
     }
   };
