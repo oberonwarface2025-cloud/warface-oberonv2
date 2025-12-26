@@ -72,17 +72,28 @@ const WeaponCatalogModal = ({ open, onClose, playerNick, planName, weaponCount, 
   const fetchWeapons = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("weapons")
-        .select("id, name, description, image_url, category")
-        .eq("is_active", true)
-        // Supabase has a default limit of 1000 rows per query; ensure we load all active weapons.
-        .range(0, 5000)
-        .order("category", { ascending: true })
-        .order("order_index", { ascending: true });
+      // PostgREST has a default limit of 1000 rows. Fetch in pages to ensure all weapons load.
+      const pageSize = 1000;
+      let from = 0;
+      const all: Weapon[] = [];
 
-      if (error) throw error;
-      setWeapons(data || []);
+      while (true) {
+        const { data, error } = await supabase
+          .from("weapons")
+          .select("id, name, description, image_url, category")
+          .eq("is_active", true)
+          .order("category", { ascending: true })
+          .order("order_index", { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) throw error;
+        const chunk = (data || []) as Weapon[];
+        all.push(...chunk);
+        if (chunk.length < pageSize) break;
+        from += pageSize;
+      }
+
+      setWeapons(all);
     } catch (error) {
       console.error("Error fetching weapons:", error);
       toast.error("Erro ao carregar catálogo de armas");
