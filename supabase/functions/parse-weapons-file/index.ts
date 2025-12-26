@@ -36,13 +36,32 @@ function normalizeUrl(raw: string): string {
   // Remove surrounding quotes
   const unquoted = s.replace(/^['"`]+|['"`]+$/g, "");
   // If there's a URL anywhere in the string, extract it
-  const match = unquoted.match(/https?:\/\/[^\s"'<>\]]+/i);
+  const match = unquoted.match(/https?:\/\/[^\s"'<>\]\)]+/i);
   return (match?.[0] ?? unquoted).trim();
+}
+
+function extractUrlFromFormula(formula: string): string | null {
+  // Extract URL from formulas like =@image("https://...") or =IMAGE("https://...")
+  const patterns = [
+    /=@?image\s*\(\s*["']([^"']+)["']/i,
+    /=@?IMAGEM\s*\(\s*["']([^"']+)["']/i,
+    /=@?HYPERLINK\s*\(\s*["']([^"']+)["']/i,
+    /["'](https?:\/\/[^"'\s\)]+)["']/i,
+    /(https?:\/\/[^\s"'\)\]]+)/i,
+  ];
+  
+  for (const pattern of patterns) {
+    const match = formula.match(pattern);
+    if (match && match[1]) {
+      return normalizeUrl(match[1]);
+    }
+  }
+  return null;
 }
 
 function parseSpreadsheetToText(arrayBuffer: ArrayBuffer): string {
   try {
-    // cellHTML helps preserve hyperlink metadata in some files
+    // cellHTML helps preserve hyperlink metadata, cellFormula to get formulas
     const workbook = XLSX.read(arrayBuffer, { type: "array", cellHTML: true, cellFormula: true });
 
     let allText = "";
@@ -58,7 +77,7 @@ function parseSpreadsheetToText(arrayBuffer: ArrayBuffer): string {
       const maxRows = Math.min(range.e.r - range.s.r + 1, 500);
       const maxCols = Math.min(range.e.c - range.s.c + 1, 40);
 
-      // Header row
+      // Header row - identify columns
       const headerCells: string[] = [];
       for (let c = 0; c < maxCols; c++) {
         const addr = XLSX.utils.encode_cell({ r: range.s.r, c: range.s.c + c });
@@ -80,13 +99,31 @@ function parseSpreadsheetToText(arrayBuffer: ArrayBuffer): string {
 
           const display = safeString(cell?.w ?? cell?.v);
           const linkTarget = safeString(cell?.l?.Target ?? cell?.l?.target);
+          const formula = safeString(cell?.f);
 
+          let extractedUrl = "";
+
+          // 1. Check hyperlink first (best source)
           if (linkTarget) {
-            const url = normalizeUrl(linkTarget);
-            // Keep the display text but also surface the real hyperlink target clearly
-            cells.push(`${display || "-"} [URL:${url}]`);
-          } else if (display && (display.includes("http") || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(display))) {
-            cells.push(`[URL:${normalizeUrl(display)}]`);
+            extractedUrl = normalizeUrl(linkTarget);
+          }
+          
+          // 2. Check formula for =@image("url") or similar
+          if (!extractedUrl && formula) {
+            const urlFromFormula = extractUrlFromFormula(formula);
+            if (urlFromFormula) {
+              extractedUrl = urlFromFormula;
+            }
+          }
+          
+          // 3. Check if the display value itself contains a URL
+          if (!extractedUrl && display && (display.includes("http") || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(display))) {
+            extractedUrl = normalizeUrl(display);
+          }
+
+          // Build cell text
+          if (extractedUrl) {
+            cells.push(`${display || "-"} [URL:${extractedUrl}]`);
           } else {
             cells.push(display || "-");
           }
