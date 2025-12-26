@@ -71,22 +71,32 @@ const AdminWeapons = () => {
 
   const fetchWeapons = async () => {
     try {
-      const { data, error } = await supabase
-        .from("weapons")
-        .select("*")
-        // Supabase has a default limit of 1000 rows per query; our catalog can exceed that.
-        .range(0, 5000)
-        .order("category", { ascending: true })
-        .order("order_index", { ascending: true });
+      // PostgREST has a default limit of 1000 rows. Fetch in pages to ensure all weapons load.
+      const pageSize = 1000;
+      let from = 0;
+      const all: Weapon[] = [];
 
-      if (error) throw error;
-      const list = (data || []) as Weapon[];
-      setWeapons(list);
+      while (true) {
+        const { data, error } = await supabase
+          .from("weapons")
+          .select("*")
+          .order("category", { ascending: true })
+          .order("order_index", { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) throw error;
+        const chunk = (data || []) as Weapon[];
+        all.push(...chunk);
+        if (chunk.length < pageSize) break;
+        from += pageSize;
+      }
+
+      setWeapons(all);
 
       // Auto-corrige armas em russo (1x por sessão da página) para evitar "atraso" no catálogo/loja
-      if (!autoTranslateRanRef.current && list.some((w) => /[\u0400-\u04FF]/.test(w.name))) {
+      if (!autoTranslateRanRef.current && all.some((w) => /[\u0400-\u04FF]/.test(w.name))) {
         autoTranslateRanRef.current = true;
-        void translateWeaponsList(list, { silent: true });
+        void translateWeaponsList(all, { silent: true });
       }
     } catch (error) {
       console.error("Error fetching weapons:", error);
@@ -95,7 +105,6 @@ const AdminWeapons = () => {
       setLoading(false);
     }
   };
-
   // Função para traduzir nome - retorna o nome traduzido
   const translateName = async (name: string): Promise<string> => {
     const hasCyrillic = /[\u0400-\u04FF]/.test(name);
