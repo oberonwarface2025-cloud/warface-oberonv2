@@ -8,13 +8,7 @@ const corsHeaders = {
 };
 
 type AiWeapon = { name: string; image_url?: string | null };
-
 type Category = string;
-
-type ParsedInput =
-  | { kind: "csv"; csvText: string }
-  | { kind: "pdf"; mimeType: string; base64: string }
-  | { kind: "spreadsheet"; previewText: string };
 
 function getFileExt(fileName: string) {
   const lower = fileName.toLowerCase();
@@ -22,16 +16,7 @@ function getFileExt(fileName: string) {
   return lastDot >= 0 ? lower.slice(lastDot) : "";
 }
 
-function guessMimeType(fileExt: string) {
-  if (fileExt === ".pdf") return "application/pdf";
-  if (fileExt === ".xlsx") return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  if (fileExt === ".xls") return "application/vnd.ms-excel";
-  if (fileExt === ".csv") return "text/csv";
-  return "application/octet-stream";
-}
-
 function toBase64(arrayBuffer: ArrayBuffer) {
-  // Avoid spreading huge arrays
   const bytes = new Uint8Array(arrayBuffer);
   let binary = "";
   const chunkSize = 0x8000;
@@ -46,94 +31,86 @@ function safeString(cell: unknown) {
   return String(cell).trim();
 }
 
-function buildTablePreview(rows: unknown[][], maxRows: number, maxCols: number) {
-  const sliced = rows.slice(0, maxRows).map((r) => r.slice(0, maxCols).map(safeString));
-  const hasAny = sliced.some((r) => r.some((c) => c));
-  if (!hasAny) return "";
-
-  // TSV is compact and easy for LLM
-  return sliced.map((r) => r.join("\t")).join("\n");
-}
-
-function parseSpreadsheetPreview(arrayBuffer: ArrayBuffer) {
-  const workbook = XLSX.read(arrayBuffer, { type: "array" });
-  const firstSheetName = workbook.SheetNames?.[0];
-  if (!firstSheetName) return "";
-  const sheet = workbook.Sheets[firstSheetName];
-  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, blankrows: false }) as unknown[][];
-  return buildTablePreview(rows, 220, 20);
+function parseSpreadsheetToText(arrayBuffer: ArrayBuffer): string {
+  try {
+    const workbook = XLSX.read(arrayBuffer, { type: "array" });
+    
+    let allText = "";
+    
+    // Process all sheets
+    for (const sheetName of workbook.SheetNames) {
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, blankrows: false }) as unknown[][];
+      
+      if (rows.length === 0) continue;
+      
+      allText += `\n=== PLANILHA: ${sheetName} ===\n`;
+      
+      // Get all rows (up to 500 to avoid token limit)
+      const maxRows = Math.min(rows.length, 500);
+      for (let i = 0; i < maxRows; i++) {
+        const row = rows[i];
+        const cells = row.map(safeString).filter(c => c.length > 0);
+        if (cells.length > 0) {
+          allText += `Linha ${i + 1}: ${cells.join(" | ")}\n`;
+        }
+      }
+    }
+    
+    return allText.trim();
+  } catch (e) {
+    console.error("Error parsing spreadsheet:", e);
+    return "";
+  }
 }
 
 function buildSystemPrompt() {
-  return `Você é um extrator de dados de documentos de armas de jogos.
+  return `Você é um extrator de dados especializado em catalogar armas de jogos FPS.
 
-TAREFA:
-- Extrair TODOS os nomes das armas e links de imagens (se disponíveis) do documento enviado.
-- Se algum nome estiver em russo (Cirílico), TRADUZA para português brasileiro ANTES de retornar.
+TAREFA PRINCIPAL:
+Analise o documento e extraia TODAS as armas listadas, incluindo:
+1. O NOME da arma (pode estar em qualquer idioma - traduza russo/cirílico para português)
+2. O LINK/URL da imagem da arma (se disponível na planilha)
 
-REGRAS IMPORTANTES:
-1. Mantenha números, códigos e siglas como estão (ex: AK-47, M16, etc.)
-2. Se o nome já contiver partes em inglês ou português, mantenha-as
-3. Retorne APENAS um JSON válido no formato especificado (sem markdown)
-4. Se houver variantes (Gold, Platinum, etc), inclua cada uma separadamente
-5. Ignore textos que não sejam nomes de armas ou links
-6. Procure por colunas como: "Nome", "Arma", "Weapon", "Name", "Imagem", "Image", "URL", "Link"
+COMO IDENTIFICAR ARMAS:
+- Nomes como: AK-47, M4A1, Kriss Super V, AWP, Desert Eagle, etc.
+- Podem ter sufixos como: Gold, Custom, Platinum, Dourada, etc.
+- Podem estar em russo (cirílico) - traduza para português brasileiro
+- Ignore linhas que são cabeçalhos, títulos de seção ou textos explicativos
 
-FORMATO DE RESPOSTA (JSON puro, sem markdown):
-{
-  "weapons": [
-    {"name": "Nome em PT-BR", "image_url": "https://exemplo.com/imagem1.png"},
-    {"name": "Nome em PT-BR", "image_url": null}
-  ]
-}`;
+COMO IDENTIFICAR LINKS DE IMAGEM:
+- URLs que contêm: .png, .jpg, .jpeg, .webp, .gif
+- URLs de CDN como: cdn.gmru.net, imgur.com, etc.
+- Se não houver link, use null
+
+REGRAS:
+1. Retorne APENAS JSON válido, sem markdown
+2. Mantenha siglas e números (AK-47, M16, MP5, etc.)
+3. Inclua TODAS as variantes (Gold, Custom, etc.) como itens separados
+4. Se o nome estiver em russo (cirílico), TRADUZA para português brasileiro
+
+FORMATO DE RESPOSTA (JSON puro):
+{"weapons":[{"name":"Nome da Arma","image_url":"https://..."},{"name":"Outra Arma","image_url":null}]}`;
 }
 
-function buildUserContent(parsed: ParsedInput, fileExt: string) {
-  if (parsed.kind === "csv") {
-    return [
-      {
-        type: "text",
-        text:
-          `Extraia todos os nomes de armas e links de imagens deste arquivo CSV. Retorne APENAS o JSON.\n\n` +
-          `Conteúdo do CSV (pode conter cabeçalhos):\n${parsed.csvText}`,
-      },
-    ];
-  }
-
-  if (parsed.kind === "spreadsheet") {
-    return [
-      {
-        type: "text",
-        text:
-          `Extraia todos os nomes de armas e links de imagens desta planilha ${fileExt.toUpperCase().replace(".", "")}. ` +
-          `Retorne APENAS o JSON.\n\n` +
-          `Abaixo está uma prévia da planilha em TSV (colunas separadas por TAB). ` +
-          `Use isso para identificar a coluna de nome e a coluna de link/imagem: \n\n${parsed.previewText}`,
-      },
-    ];
-  }
-
-  // pdf
-  return [
-    {
-      type: "text",
-      text: `Extraia todos os nomes de armas e links de imagens deste arquivo PDF. Retorne APENAS o JSON com a lista de armas.`,
-    },
-    {
-      type: "image_url",
-      image_url: {
-        url: `data:${parsed.mimeType};base64,${parsed.base64}`,
-      },
-    },
-  ];
-}
-
-function cleanJsonFromModel(raw: string) {
+function cleanJsonFromModel(raw: string): string {
   let clean = raw.trim();
+  
+  // Remove markdown code blocks
   if (clean.startsWith("```json")) clean = clean.slice(7);
   else if (clean.startsWith("```")) clean = clean.slice(3);
   if (clean.endsWith("```")) clean = clean.slice(0, -3);
-  return clean.trim();
+  
+  clean = clean.trim();
+  
+  // Try to find JSON object
+  const jsonStart = clean.indexOf("{");
+  const jsonEnd = clean.lastIndexOf("}");
+  if (jsonStart !== -1 && jsonEnd !== -1 && jsonEnd > jsonStart) {
+    clean = clean.slice(jsonStart, jsonEnd + 1);
+  }
+  
+  return clean;
 }
 
 serve(async (req) => {
@@ -150,7 +127,6 @@ serve(async (req) => {
     if (!category) throw new Error("Categoria não especificada");
 
     const fileExt = getFileExt(file.name);
-    const mimeType = guessMimeType(fileExt);
 
     console.log("parse-weapons-file: start", { name: file.name, size: file.size, category, fileExt });
 
@@ -160,30 +136,70 @@ serve(async (req) => {
     }
 
     const arrayBuffer = await file.arrayBuffer();
-
-    let parsedInput: ParsedInput;
+    
+    let documentContent: string;
+    let useVision = false;
 
     if (fileExt === ".csv") {
       const decoder = new TextDecoder("utf-8");
-      const csvText = decoder.decode(arrayBuffer);
-      parsedInput = { kind: "csv", csvText };
+      documentContent = decoder.decode(arrayBuffer);
     } else if (fileExt === ".xlsx" || fileExt === ".xls") {
-      const previewText = parseSpreadsheetPreview(arrayBuffer);
-      if (!previewText) {
+      documentContent = parseSpreadsheetToText(arrayBuffer);
+      if (!documentContent) {
         throw new Error("Não foi possível ler a planilha (vazia ou formato inválido)");
       }
-      parsedInput = { kind: "spreadsheet", previewText };
     } else if (fileExt === ".pdf") {
-      const base64 = toBase64(arrayBuffer);
-      parsedInput = { kind: "pdf", mimeType, base64 };
+      // For PDF, use vision
+      useVision = true;
+      documentContent = toBase64(arrayBuffer);
     } else {
       throw new Error("Formato de arquivo não suportado. Use PDF, XLSX, XLS ou CSV.");
     }
 
-    const systemPrompt = buildSystemPrompt();
-    const userContent = buildUserContent(parsedInput, fileExt);
+    // Log preview for debugging
+    if (!useVision) {
+      console.log("parse-weapons-file: document preview (first 1000 chars):", documentContent.substring(0, 1000));
+    }
 
-    console.log("parse-weapons-file: calling AI", { kind: parsedInput.kind, bytes: arrayBuffer.byteLength });
+    const systemPrompt = buildSystemPrompt();
+    
+    let messages: any[];
+    
+    if (useVision) {
+      messages = [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Extraia TODAS as armas deste PDF. Retorne apenas o JSON com nomes e links de imagens.",
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:application/pdf;base64,${documentContent}`,
+              },
+            },
+          ],
+        },
+      ];
+    } else {
+      messages = [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: `Analise este documento e extraia TODAS as armas com seus nomes e links de imagens.
+
+DOCUMENTO:
+${documentContent}
+
+Retorne APENAS o JSON no formato: {"weapons":[{"name":"...","image_url":"..."}]}`,
+        },
+      ];
+    }
+
+    console.log("parse-weapons-file: calling AI", { useVision, contentLength: documentContent.length });
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -193,24 +209,21 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userContent },
-        ],
-        max_tokens: 8192,
+        messages,
+        max_tokens: 16384,
         temperature: 0.1,
       }),
     });
 
     if (!response.ok) {
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Limite de requisições excedido. Tente novamente em alguns minutos." }), {
+        return new Response(JSON.stringify({ success: false, error: "Limite de requisições excedido. Tente novamente em alguns minutos." }), {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Créditos insuficientes. Adicione créditos ao workspace." }), {
+        return new Response(JSON.stringify({ success: false, error: "Créditos insuficientes. Adicione créditos ao workspace." }), {
           status: 402,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -223,23 +236,35 @@ serve(async (req) => {
     const aiResponse = await response.json();
     const content = aiResponse.choices?.[0]?.message?.content;
 
+    console.log("parse-weapons-file: AI raw response (first 500 chars):", content?.substring(0, 500));
+
     if (!content) {
       throw new Error("Resposta vazia da IA");
     }
 
     let weaponsData: { weapons: AiWeapon[] };
     try {
-      weaponsData = JSON.parse(cleanJsonFromModel(content));
+      const cleanJson = cleanJsonFromModel(content);
+      console.log("parse-weapons-file: cleaned JSON (first 300 chars):", cleanJson.substring(0, 300));
+      weaponsData = JSON.parse(cleanJson);
     } catch (parseError) {
       console.error("Error parsing AI response:", content);
-      throw new Error("Erro ao processar resposta da IA");
+      throw new Error("Erro ao processar resposta da IA. Verifique o formato do arquivo.");
     }
 
     if (!weaponsData.weapons || !Array.isArray(weaponsData.weapons)) {
-      throw new Error("Formato de resposta inválido");
+      console.error("Invalid weapons data structure:", weaponsData);
+      throw new Error("Formato de resposta inválido da IA");
     }
 
     console.log("parse-weapons-file: parsed weapons", { count: weaponsData.weapons.length });
+
+    // Filter out empty names and clean data
+    const validWeapons = weaponsData.weapons.filter(w => w.name && w.name.trim().length > 0);
+
+    if (validWeapons.length === 0) {
+      throw new Error("Nenhuma arma foi identificada no arquivo. Verifique se a planilha contém nomes de armas.");
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -254,19 +279,13 @@ serve(async (req) => {
 
     const startIndex = (existingWeapons?.[0]?.order_index ?? -1) + 1;
 
-    const weaponsToInsert = weaponsData.weapons
-      .map((weapon, index) => ({
-        name: weapon.name,
-        category,
-        image_url: weapon.image_url || null,
-        is_active: true,
-        order_index: startIndex + index,
-      }))
-      .filter((w) => !!w.name);
-
-    if (weaponsToInsert.length === 0) {
-      throw new Error("Nenhuma arma foi identificada no arquivo. Verifique o formato da planilha/PDF.");
-    }
+    const weaponsToInsert = validWeapons.map((weapon, index) => ({
+      name: weapon.name.trim(),
+      category,
+      image_url: weapon.image_url?.trim() || null,
+      is_active: true,
+      order_index: startIndex + index,
+    }));
 
     const { data: insertedWeapons, error: insertError } = await supabase
       .from("weapons")
