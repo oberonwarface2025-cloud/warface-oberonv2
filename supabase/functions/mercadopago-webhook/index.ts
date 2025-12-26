@@ -16,6 +16,9 @@ async function sendTelegramNotification(data: {
   gpAmount: number
   paymentMethod: string
   purchaseDate: string
+  hasWeapons: boolean
+  weaponCount: number
+  selectedWeapons: Array<{ name: string; category: string }> | null
 }) {
   const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
   const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
@@ -50,6 +53,22 @@ async function sendTelegramNotification(data: {
     if (data.crownAmount > 0) currenciesInfo.push(`👑 Crown: ${data.crownAmount.toLocaleString('pt-BR')}`)
     if (data.gpAmount > 0) currenciesInfo.push(`🪙 GP: ${data.gpAmount.toLocaleString('pt-BR')}`)
 
+    // Build weapons info if applicable
+    let weaponsSection = ''
+    if (data.hasWeapons && data.selectedWeapons && data.selectedWeapons.length > 0) {
+      const weaponsList = data.selectedWeapons
+        .map((w, i) => `  ${i + 1}. ${w.name} (${w.category})`)
+        .join('\n')
+      weaponsSection = `
+🔫 *Armas Permanentes (${data.selectedWeapons.length}/${data.weaponCount}):*
+${weaponsList}
+`
+    } else if (data.hasWeapons) {
+      weaponsSection = `
+🔫 *Armas Permanentes:* ${data.weaponCount} arma(s) - Aguardando seleção
+`
+    }
+
     // Create message with emojis and formatting
     const message = `
 🎮 *NOVA VENDA APROVADA!* 🎮
@@ -58,8 +77,8 @@ async function sendTelegramNotification(data: {
 💰 *Valor:* R$ ${data.price.toFixed(2)}
 
 🎁 *Conteúdo do Pacote:*
-${currenciesInfo.join('\n')}
-
+${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
+${weaponsSection}
 👤 *Nick:* ${data.playerNick}
 📧 *Email:* ${data.playerEmail}
 ${paymentMethodDisplay}
@@ -298,6 +317,21 @@ Deno.serve(async (req) => {
 
         console.log(`Purchase completed with ${assignedPins.length} PIN(s)`);
 
+        // Fetch weapon request if plan has permanent weapons
+        let selectedWeapons: Array<{ name: string; category: string }> | null = null;
+        if (shopPlan.has_permanent_weapons) {
+          const { data: weaponRequest } = await supabaseAdmin
+            .from('weapon_requests')
+            .select('weapons_selected')
+            .eq('purchase_id', purchase.id)
+            .maybeSingle();
+          
+          if (weaponRequest?.weapons_selected) {
+            selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string }>;
+            console.log('Found selected weapons:', selectedWeapons?.length);
+          }
+        }
+
         // Send Telegram notification
         const playerNick = userProfile?.nick || 'Não informado'
         const playerEmail = userProfile?.email || 'Não informado'
@@ -310,7 +344,10 @@ Deno.serve(async (req) => {
           crownAmount: shopPlan.crown_amount || 0,
           gpAmount: shopPlan.gp_amount || 0,
           paymentMethod: paymentMethod,
-          purchaseDate: new Date().toISOString()
+          purchaseDate: new Date().toISOString(),
+          hasWeapons: shopPlan.has_permanent_weapons || false,
+          weaponCount: shopPlan.weapon_count || 0,
+          selectedWeapons: selectedWeapons
         })
 
       } else if (paymentData.status !== 'approved') {
