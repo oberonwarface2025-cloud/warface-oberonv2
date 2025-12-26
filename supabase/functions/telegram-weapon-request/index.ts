@@ -3,9 +3,17 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+interface WeaponInfo {
+  name: string
+  description?: string | null
+  category?: string
+}
+
 interface WeaponRequestData {
-  weaponName: string
+  // Support single weapon (legacy) or multiple weapons
+  weaponName?: string
   weaponDescription?: string
+  weapons?: WeaponInfo[]
   playerNick: string
   planName: string
   requestDate: string
@@ -31,7 +39,7 @@ Deno.serve(async (req) => {
     const body: WeaponRequestData = await req.json()
     console.log('Sending weapon request notification:', JSON.stringify(body))
 
-    const { weaponName, weaponDescription, playerNick, planName, requestDate } = body
+    const { weaponName, weaponDescription, weapons, playerNick, planName, requestDate } = body
 
     // Format date for Brazil timezone
     const date = new Date(requestDate)
@@ -48,10 +56,34 @@ Deno.serve(async (req) => {
       second: '2-digit'
     })
 
-    // Create message with emojis and formatting
-    const descriptionLine = weaponDescription ? `\n📝 *Descrição:* ${weaponDescription}` : ''
-    
-    const message = `
+    let message: string
+
+    // Check if multiple weapons were sent
+    if (weapons && weapons.length > 0) {
+      // Build weapon list
+      const weaponLines = weapons.map((w, index) => {
+        return `  ${index + 1}. ${w.name}${w.category ? ` (${w.category})` : ''}`
+      }).join('\n')
+
+      message = `
+🔫 *SOLICITAÇÃO DE ARMAS PERMANENTES* 🔫
+
+👤 *Nick do Jogador:* ${playerNick}
+📦 *Pacote:* ${planName}
+
+🎯 *Armas Solicitadas (${weapons.length}):*
+${weaponLines}
+
+📅 *Data:* ${formattedDate}
+⏰ *Hora:* ${formattedTime}
+
+⚠️ Aguardando entrega das armas!
+      `.trim()
+    } else {
+      // Legacy single weapon format
+      const descriptionLine = weaponDescription ? `\n📝 *Descrição:* ${weaponDescription}` : ''
+      
+      message = `
 🔫 *SOLICITAÇÃO DE ARMA PERMANENTE* 🔫
 
 🎯 *Arma Solicitada:* ${weaponName}${descriptionLine}
@@ -62,7 +94,8 @@ Deno.serve(async (req) => {
 ⏰ *Hora:* ${formattedTime}
 
 ⚠️ Aguardando entrega da arma!
-    `.trim()
+      `.trim()
+    }
 
     // Send message to Telegram
     const telegramResponse = await fetch(
