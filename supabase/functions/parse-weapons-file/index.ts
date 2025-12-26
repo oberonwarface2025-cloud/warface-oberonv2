@@ -31,50 +31,73 @@ function safeString(cell: unknown) {
   return String(cell).trim();
 }
 
+function normalizeUrl(raw: string): string {
+  const s = raw.trim();
+  // Remove surrounding quotes
+  const unquoted = s.replace(/^['"`]+|['"`]+$/g, "");
+  // If there's a URL anywhere in the string, extract it
+  const match = unquoted.match(/https?:\/\/[^\s"'<>\]]+/i);
+  return (match?.[0] ?? unquoted).trim();
+}
+
 function parseSpreadsheetToText(arrayBuffer: ArrayBuffer): string {
   try {
-    const workbook = XLSX.read(arrayBuffer, { type: "array" });
-    
+    // cellHTML helps preserve hyperlink metadata in some files
+    const workbook = XLSX.read(arrayBuffer, { type: "array", cellHTML: true, cellFormula: true });
+
     let allText = "";
-    
-    // Process all sheets
+
     for (const sheetName of workbook.SheetNames) {
       const sheet = workbook.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, blankrows: false }) as unknown[][];
-      
-      if (rows.length === 0) continue;
-      
+      const ref = sheet["!ref"]; 
+      if (!ref) continue;
+
       allText += `\n=== PLANILHA: ${sheetName} ===\n`;
-      
-      // Get header row to identify columns
-      const headerRow = rows[0] || [];
-      const headers = headerRow.map((h, idx) => `Col${idx + 1}:${safeString(h) || `[${idx + 1}]`}`);
-      
-      if (headers.length > 0) {
-        allText += `COLUNAS: ${headers.join(" | ")}\n\n`;
+
+      const range = XLSX.utils.decode_range(ref);
+      const maxRows = Math.min(range.e.r - range.s.r + 1, 500);
+      const maxCols = Math.min(range.e.c - range.s.c + 1, 40);
+
+      // Header row
+      const headerCells: string[] = [];
+      for (let c = 0; c < maxCols; c++) {
+        const addr = XLSX.utils.encode_cell({ r: range.s.r, c: range.s.c + c });
+        const cell: any = (sheet as any)[addr];
+        const display = safeString(cell?.w ?? cell?.v);
+        headerCells.push(display || `[${c + 1}]`);
       }
-      
-      // Get all rows (up to 400 to avoid token limit)
-      const maxRows = Math.min(rows.length, 400);
-      for (let i = 0; i < maxRows; i++) {
-        const row = rows[i];
-        // Keep ALL cells including empty ones to preserve column positions
-        const cells = row.map((cell, idx) => {
-          const value = safeString(cell);
-          // Highlight URLs
-          if (value && (value.includes("http") || value.includes(".png") || value.includes(".jpg"))) {
-            return `[URL:${value}]`;
+      allText += `COLUNAS: ${headerCells.map((h, idx) => `Col${idx + 1}:${h}`).join(" | ")}\n\n`;
+
+      // Data rows
+      for (let r = 0; r < maxRows; r++) {
+        const rowIndex = range.s.r + r;
+        const cells: string[] = [];
+
+        for (let c = 0; c < maxCols; c++) {
+          const colIndex = range.s.c + c;
+          const addr = XLSX.utils.encode_cell({ r: rowIndex, c: colIndex });
+          const cell: any = (sheet as any)[addr];
+
+          const display = safeString(cell?.w ?? cell?.v);
+          const linkTarget = safeString(cell?.l?.Target ?? cell?.l?.target);
+
+          if (linkTarget) {
+            const url = normalizeUrl(linkTarget);
+            // Keep the display text but also surface the real hyperlink target clearly
+            cells.push(`${display || "-"} [URL:${url}]`);
+          } else if (display && (display.includes("http") || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(display))) {
+            cells.push(`[URL:${normalizeUrl(display)}]`);
+          } else {
+            cells.push(display || "-");
           }
-          return value || "-";
-        });
-        
-        // Only skip if ALL cells are empty
-        if (cells.some(c => c !== "-")) {
-          allText += `${i + 1}: ${cells.join(" | ")}\n`;
+        }
+
+        if (cells.some((c) => c !== "-")) {
+          allText += `${r + 1}: ${cells.join(" | ")}\n`;
         }
       }
     }
-    
+
     return allText.trim();
   } catch (e) {
     console.error("Error parsing spreadsheet:", e);
@@ -87,26 +110,19 @@ function buildSystemPrompt() {
 
 TAREFA PRINCIPAL:
 Analise o documento e extraia TODAS as armas listadas com:
-1. O NOME da arma 
+1. O NOME da arma
 2. O LINK/URL da imagem (procure em colunas como "FOTO", "IMAGEM", "IMAGE", "URL", "LINK")
 
 IMPORTANTE - COMO ENCONTRAR O LINK DA IMAGEM:
-- Procure por colunas marcadas com [URL:...] - esse é o link da imagem
-- URLs começam com "http" ou contêm ".png", ".jpg", ".jpeg", ".webp"
-- O link pode estar em uma coluna diferente do nome (ex: nome na coluna 2, link na coluna 5)
-- EXTRAIA O LINK COMPLETO SEM ASPAS, SEM CÓDIGOS EXTRAS
-- Se a coluna "FOTO" ou similar tiver um link, use esse link
-
-COMO IDENTIFICAR ARMAS:
-- Nomes de armas: AK-47, M4A1, Kriss Super V, AWP, Desert Eagle, Faca, Kukri, etc.
-- Podem ter sufixos: Gold, Custom, Platinum, Dourada, etc.
-- Se estiver em russo (cirílico), TRADUZA para português
+- Em planilhas, o link pode estar como HIPERLINK na célula: você verá algo como "#NAME? [URL:https://...]".
+- Sempre que existir [URL:...], use APENAS o conteúdo dentro de URL (sem aspas, sem códigos, sem texto extra).
+- URLs começam com "http" ou contêm extensões como .png/.jpg/.jpeg/.webp
+- O link pode estar em uma coluna diferente do nome (ex: nome na coluna 2, link na coluna 3)
 
 REGRAS:
 1. Retorne APENAS JSON válido, sem markdown
-2. SEMPRE inclua o link da imagem quando disponível
-3. Limpe os links: remova aspas, espaços extras, códigos estranhos
-4. Se não houver link de imagem, use null
+2. Inclua image_url somente com o link limpo (sem aspas)
+3. Se não houver link de imagem, use null
 
 FORMATO (JSON puro):
 {"weapons":[{"name":"Faca Executor","image_url":"https://cdn.example.com/faca.png"}]}`;
@@ -301,7 +317,7 @@ Retorne APENAS o JSON no formato: {"weapons":[{"name":"...","image_url":"..."}]}
     const weaponsToInsert = validWeapons.map((weapon, index) => ({
       name: weapon.name.trim(),
       category,
-      image_url: weapon.image_url?.trim() || null,
+      image_url: weapon.image_url ? normalizeUrl(weapon.image_url) : null,
       is_active: true,
       order_index: startIndex + index,
     }));
