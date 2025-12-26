@@ -27,6 +27,13 @@ interface ShopPlan {
   has_permanent_weapons: boolean;
   weapon_count: number;
 }
+
+interface SelectedWeapon {
+  id: string;
+  name: string;
+  category: string;
+}
+
 const Shop = () => {
   const [plans, setPlans] = useState<ShopPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,9 +61,10 @@ const Shop = () => {
   const [userNick, setUserNick] = useState<string | null>(null);
   const [nickConfirmed, setNickConfirmed] = useState(false);
   
-  // Weapon request states
-  const [showWeaponRequest, setShowWeaponRequest] = useState(false);
-  const [lastPurchasedPlan, setLastPurchasedPlan] = useState<ShopPlan | null>(null);
+  // Weapon selection states (BEFORE payment)
+  const [showWeaponSelection, setShowWeaponSelection] = useState(false);
+  const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
+  const [pendingPaymentMethod, setPendingPaymentMethod] = useState<'pix' | 'card' | null>(null);
   
   // Coupon states
   const [couponCode, setCouponCode] = useState("");
@@ -65,15 +73,12 @@ const Shop = () => {
     code: string;
     discount_percent: number;
   } | null>(null);
-  const {
-    theme
-  } = useTheme();
-  const {
-    user,
-    isAdmin
-  } = useAuth();
+  
+  const { theme } = useTheme();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
+
   useEffect(() => {
     fetchPlans();
     fetchAvailablePins();
@@ -82,12 +87,11 @@ const Shop = () => {
       fetchUserProfile();
     }
   }, [user]);
+
   useEffect(() => {
     if (!currentPurchase) return;
     const interval = setInterval(async () => {
-      const {
-        data: purchase
-      } = await supabase.from("purchases").select(`
+      const { data: purchase } = await supabase.from("purchases").select(`
           *,
           cash_pins(pin_code, currency_type),
           purchase_pins(
@@ -129,34 +133,17 @@ const Shop = () => {
           setPinDialog(true);
         }
         
-        // Check if plan has permanent weapons and show weapon request modal
-        const shopPlan = (purchase as any).shop_plans;
-        if (shopPlan?.has_permanent_weapons) {
-          setLastPurchasedPlan({
-            id: purchase.shop_plan_id,
-            name: shopPlan.name,
-            cash_amount: 0,
-            price: 0,
-            description: null,
-            is_active: true,
-            order_index: 0,
-            has_permanent_weapons: true,
-            weapon_count: shopPlan.weapon_count || 1
-          });
-        }
-        
         setCurrentPurchase(null);
+        setSelectedWeapons([]); // Clear selected weapons after purchase
         fetchAvailablePins();
       }
     }, 3000);
     return () => clearInterval(interval);
   }, [currentPurchase]);
+
   const fetchPlans = async () => {
     try {
-      const {
-        data,
-        error
-      } = await supabase.from("shop_plans").select("*").eq("is_active", true).order("order_index", {
+      const { data, error } = await supabase.from("shop_plans").select("*").eq("is_active", true).order("order_index", {
         ascending: true
       });
       if (error) throw error;
@@ -167,12 +154,10 @@ const Shop = () => {
       setLoading(false);
     }
   };
+
   const fetchAvailablePins = async () => {
     try {
-      const {
-        data,
-        error
-      } = await supabase.from("cash_pins").select("shop_plan_id, currency_type").eq("is_used", false);
+      const { data, error } = await supabase.from("cash_pins").select("shop_plan_id, currency_type").eq("is_used", false);
       if (error) throw error;
       
       // Group by shop_plan_id and count unique pins per currency type
@@ -198,12 +183,10 @@ const Shop = () => {
       console.error("Error fetching available pins:", error);
     }
   };
+
   const fetchCreditCardSetting = async () => {
     try {
-      const {
-        data,
-        error
-      } = await supabase.from("site_settings").select("value").eq("key", "credit_card_enabled").single();
+      const { data, error } = await supabase.from("site_settings").select("value").eq("key", "credit_card_enabled").single();
       if (!error && data) {
         setCreditCardEnabled(data.value === "true");
       }
@@ -234,15 +217,18 @@ const Shop = () => {
       console.error("Error fetching user profile:", error);
     }
   };
+
   const getPlanIcon = (index: number) => {
     const icons = [Coins, Gem, Crown, Trophy, Flame];
     const Icon = icons[index % icons.length];
     return Icon;
   };
+
   const getPlanColor = (index: number) => {
     const colors = ["from-yellow-500 to-orange-500", "from-cyan-500 to-blue-500", "from-purple-500 to-pink-500", "from-emerald-500 to-teal-500", "from-red-500 to-orange-500"];
     return colors[index % colors.length];
   };
+
   const handlePurchase = (plan: ShopPlan) => {
     if (!user) {
       toast.error("Faça login para comprar");
@@ -256,6 +242,7 @@ const Shop = () => {
     setSelectedPlan(plan);
     setCouponCode("");
     setAppliedCoupon(null);
+    setSelectedWeapons([]);
     setPaymentMethodDialog(true);
   };
 
@@ -315,17 +302,53 @@ const Shop = () => {
     if (!appliedCoupon) return price;
     return price - (price * appliedCoupon.discount_percent / 100);
   };
-  const handlePixPayment = async (plan: ShopPlan) => {
+
+  // Handle payment method selection - check if weapons need to be selected first
+  const handlePaymentMethodSelect = (method: 'pix' | 'card') => {
+    if (!selectedPlan) return;
+    
+    // If plan has permanent weapons and no weapons selected yet, show weapon selection first
+    if (selectedPlan.has_permanent_weapons && selectedWeapons.length === 0) {
+      setPendingPaymentMethod(method);
+      setPaymentMethodDialog(false);
+      setShowWeaponSelection(true);
+      return;
+    }
+    
+    // Otherwise proceed with payment
+    if (method === 'pix') {
+      handlePixPayment(selectedPlan);
+    } else {
+      handleCardPayment(selectedPlan);
+    }
+  };
+
+  // Called when weapons are selected from the modal
+  const handleWeaponsSelected = (weapons: SelectedWeapon[]) => {
+    setSelectedWeapons(weapons);
+    setShowWeaponSelection(false);
+    
+    // Now proceed with payment
+    if (selectedPlan && pendingPaymentMethod) {
+      if (pendingPaymentMethod === 'pix') {
+        handlePixPayment(selectedPlan, weapons);
+      } else {
+        handleCardPayment(selectedPlan, weapons);
+      }
+      setPendingPaymentMethod(null);
+    }
+  };
+
+  const handlePixPayment = async (plan: ShopPlan, weapons?: SelectedWeapon[]) => {
     setPaymentMethodDialog(false);
     setPurchasing(plan.id);
     try {
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke("create-pix-payment", {
+      const weaponsToSend = weapons || selectedWeapons;
+      const { data, error } = await supabase.functions.invoke("create-pix-payment", {
         body: {
           shopPlanId: plan.id,
-          couponCode: appliedCoupon?.code || null
+          couponCode: appliedCoupon?.code || null,
+          selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null
         }
       });
       if (error) throw error;
@@ -347,17 +370,17 @@ const Shop = () => {
       setPurchasing(null);
     }
   };
-  const handleCardPayment = async (plan: ShopPlan) => {
+
+  const handleCardPayment = async (plan: ShopPlan, weapons?: SelectedWeapon[]) => {
     setPaymentMethodDialog(false);
     setPurchasing(plan.id);
     try {
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke("create-card-payment", {
+      const weaponsToSend = weapons || selectedWeapons;
+      const { data, error } = await supabase.functions.invoke("create-card-payment", {
         body: {
           shopPlanId: plan.id,
-          couponCode: appliedCoupon?.code || null
+          couponCode: appliedCoupon?.code || null,
+          selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null
         }
       });
       if (error) throw error;
@@ -380,6 +403,13 @@ const Shop = () => {
   const handleTestPurchase = async (plan: ShopPlan) => {
     if (!user || !isAdmin) return;
     
+    // If plan has permanent weapons, show weapon selection first
+    if (plan.has_permanent_weapons && selectedWeapons.length === 0) {
+      setSelectedPlan(plan);
+      setShowWeaponSelection(true);
+      return;
+    }
+    
     setPurchasing(plan.id);
     try {
       // Create a test purchase that simulates approval immediately
@@ -397,13 +427,22 @@ const Shop = () => {
 
       if (purchaseError) throw purchaseError;
 
-      toast.success("Compra de teste criada com sucesso!");
-      
-      // If plan has permanent weapons, show weapon selector
-      if (plan.has_permanent_weapons) {
-        setLastPurchasedPlan(plan);
-        setTimeout(() => setShowWeaponRequest(true), 300);
+      // If plan has permanent weapons, save weapon request
+      if (plan.has_permanent_weapons && selectedWeapons.length > 0) {
+        await supabase
+          .from("weapon_requests")
+          .insert([{
+            user_id: user.id,
+            purchase_id: purchase.id,
+            shop_plan_id: plan.id,
+            weapon_count: plan.weapon_count,
+            weapons_selected: selectedWeapons as any,
+            status: 'pending'
+          }]);
       }
+
+      toast.success("Compra de teste criada com sucesso!");
+      setSelectedWeapons([]);
     } catch (error: any) {
       console.error("Error creating test purchase:", error);
       toast.error(error.message || "Erro ao criar compra de teste");
@@ -423,6 +462,7 @@ const Shop = () => {
       toast.error("Erro ao copiar");
     }
   };
+
   const copyPin = async (pin: string) => {
     try {
       await navigator.clipboard.writeText(pin);
@@ -431,6 +471,7 @@ const Shop = () => {
       toast.error("Erro ao copiar");
     }
   };
+
   const copyAllPins = async () => {
     if (purchasedPins.length === 0) return;
     try {
@@ -441,6 +482,7 @@ const Shop = () => {
       toast.error("Erro ao copiar");
     }
   };
+
   const getBestValue = () => {
     if (plans.length === 0) return null;
     return plans.reduce((best, plan) => {
@@ -449,7 +491,9 @@ const Shop = () => {
       return valueRatio > bestRatio ? plan : best;
     }, plans[0]);
   };
+
   const bestValuePlan = getBestValue();
+
   return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
       <Header />
       
@@ -574,6 +618,16 @@ const Shop = () => {
                             </span>
                           </div>
                         </div>
+
+                        {/* Permanent Weapons Badge */}
+                        {plan.has_permanent_weapons && (
+                          <div className="flex items-center justify-center gap-2 mb-4">
+                            <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/50 gap-1">
+                              <Sword className="w-3 h-3" />
+                              +{plan.weapon_count} Arma(s) Permanente(s)
+                            </Badge>
+                          </div>
+                        )}
 
                         {/* Price */}
                         <div className="text-center mb-6">
@@ -705,13 +759,7 @@ const Shop = () => {
       </Dialog>
 
       {/* PIN Result Dialog */}
-      <Dialog open={pinDialog} onOpenChange={(open) => {
-        setPinDialog(open);
-        // Show weapon request modal after closing PIN dialog if plan has permanent weapons
-        if (!open && lastPurchasedPlan?.has_permanent_weapons) {
-          setTimeout(() => setShowWeaponRequest(true), 300);
-        }
-      }}>
+      <Dialog open={pinDialog} onOpenChange={setPinDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-500">
@@ -754,15 +802,6 @@ const Shop = () => {
             <p className="text-xs text-muted-foreground text-center">
               {purchasedPins.length > 1 ? "Estes PINs também estão salvos em \"Minhas Compras\"" : "Este PIN também está salvo em \"Minhas Compras\""}
             </p>
-            
-            {lastPurchasedPlan?.has_permanent_weapons && (
-              <Alert className="border-orange-500/50 bg-orange-500/10">
-                <Sword className="h-4 w-4 text-orange-500" />
-                <AlertDescription className="text-orange-200">
-                  Este pacote inclui uma <strong>arma permanente</strong>! Ao fechar, você poderá escolher qual arma deseja receber.
-                </AlertDescription>
-              </Alert>
-            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -787,6 +826,16 @@ const Shop = () => {
           </DialogHeader>
           
           <div className="flex flex-col gap-4 py-4">
+            {/* Weapon Selection Notice */}
+            {selectedPlan?.has_permanent_weapons && (
+              <Alert className="border-orange-500/50 bg-orange-500/10">
+                <Sword className="h-4 w-4 text-orange-500" />
+                <AlertDescription className="text-orange-200">
+                  Este pacote inclui <strong>{selectedPlan.weapon_count} arma(s) permanente(s)</strong>! Você escolherá qual(is) arma(s) deseja antes de pagar.
+                </AlertDescription>
+              </Alert>
+            )}
+
             {/* Price Display */}
             <div className="p-4 rounded-xl bg-muted/50 border">
               <div className="flex items-center justify-between mb-2">
@@ -876,12 +925,14 @@ const Shop = () => {
               <Button 
                 variant="outline" 
                 className="w-full h-16 flex-col gap-1 hover:bg-primary/10 hover:border-primary" 
-                onClick={() => selectedPlan && handlePixPayment(selectedPlan)} 
+                onClick={() => handlePaymentMethodSelect('pix')} 
                 disabled={purchasing !== null}
               >
                 <div className="flex items-center gap-2">
                   <QrCode className="w-5 h-5 text-primary" />
-                  <span className="font-bold">Pagar com PIX</span>
+                  <span className="font-bold">
+                    {selectedPlan?.has_permanent_weapons ? "Escolher Armas e Pagar com PIX" : "Pagar com PIX"}
+                  </span>
                 </div>
                 <span className="text-xs text-muted-foreground">Pagamento instantâneo</span>
               </Button>
@@ -890,12 +941,14 @@ const Shop = () => {
                 <Button 
                   variant="outline" 
                   className="w-full h-16 flex-col gap-1 hover:bg-green-500/10 hover:border-green-500" 
-                  onClick={() => selectedPlan && handleCardPayment(selectedPlan)} 
+                  onClick={() => handlePaymentMethodSelect('card')} 
                   disabled={purchasing !== null}
                 >
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-5 h-5 text-green-500" />
-                    <span className="font-bold">Cartão de Crédito</span>
+                    <span className="font-bold">
+                      {selectedPlan?.has_permanent_weapons ? "Escolher Armas e Pagar com Cartão" : "Cartão de Crédito"}
+                    </span>
                   </div>
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
                     Checkout Mercado Pago <ExternalLink className="w-3 h-3" />
@@ -919,18 +972,20 @@ const Shop = () => {
         userId={user?.id || ""}
       />
 
-      {/* Weapon Catalog Modal */}
+      {/* Weapon Selection Modal (BEFORE payment) */}
       <WeaponCatalogModal
-        open={showWeaponRequest}
+        open={showWeaponSelection}
         onClose={() => {
-          setShowWeaponRequest(false);
-          setLastPurchasedPlan(null);
+          setShowWeaponSelection(false);
+          setPendingPaymentMethod(null);
         }}
         playerNick={userNick || ""}
-        planName={lastPurchasedPlan?.name || ""}
-        weaponCount={lastPurchasedPlan?.weapon_count || 1}
-        shopPlanId={lastPurchasedPlan?.id}
+        planName={selectedPlan?.name || ""}
+        weaponCount={selectedPlan?.weapon_count || 1}
+        shopPlanId={selectedPlan?.id}
         userId={user?.id}
+        onWeaponsSelected={handleWeaponsSelected}
+        mode="selection"
       />
 
       <Footer />
