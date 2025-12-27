@@ -119,7 +119,7 @@ const Auth = () => {
     if (!validateSignupForm()) return;
 
     setIsLoading(true);
-    const redirectUrl = `${window.location.origin}/`;
+    const redirectUrl = `${window.location.origin}/auth`;
 
     const { error } = await supabase.auth.signUp({
       email,

@@ -670,7 +670,7 @@ const Shop = () => {
                               </span>
                             </div>
                             <span className="text-xs text-muted-foreground uppercase tracking-wider">
-                              Cash Points
+                              WarCash
                             </span>
                           </div>
                         </div>
