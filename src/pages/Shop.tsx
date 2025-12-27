@@ -100,10 +100,7 @@ const Shop = () => {
           ),
           shop_plans(name, has_permanent_weapons, weapon_count)
         `).eq("id", currentPurchase.purchaseId).single();
-
-      if (!purchase) return;
-
-      if (purchase.payment_status === "approved") {
+      if (purchase?.payment_status === "approved") {
         setPixDialog(false);
 
         // Collect all PINs
@@ -131,33 +128,14 @@ const Shop = () => {
             currency_type: (purchase as any).cash_pins.currency_type || 'CASH'
           });
         }
-
         if (pins.length > 0) {
           setPurchasedPins(pins);
           setPinDialog(true);
-        } else {
-          toast.success("Pagamento confirmado!");
         }
-
+        
         setCurrentPurchase(null);
         setSelectedWeapons([]); // Clear selected weapons after purchase
         fetchAvailablePins();
-        return;
-      }
-
-      if (purchase.payment_status === "error_no_pins") {
-        setPixDialog(false);
-        setCurrentPurchase(null);
-        toast.error("Pagamento aprovado, mas não havia PINs disponíveis. Entre em contato com o suporte.");
-        fetchAvailablePins();
-        return;
-      }
-
-      if (purchase.payment_status === "rejected" || purchase.payment_status === "cancelled") {
-        setPixDialog(false);
-        setCurrentPurchase(null);
-        toast.error("Pagamento não foi aprovado.");
-        return;
       }
     }, 3000);
     return () => clearInterval(interval);
