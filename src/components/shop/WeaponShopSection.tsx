@@ -433,11 +433,11 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
     }
   };
 
-  const getPlanColor = (planType: string) => {
+  const getPlanBgClass = (planType: string) => {
     switch (planType) {
-      case "weapon_gold": return "from-yellow-500 to-amber-500";
-      case "weapon_custom": return "from-purple-500 to-pink-500";
-      default: return "from-cyan-500 to-blue-500";
+      case "weapon_gold": return "bg-yellow-500/10 border-yellow-500/30";
+      case "weapon_custom": return "bg-purple-500/10 border-purple-500/30";
+      default: return "bg-primary/10 border-primary/30";
     }
   };
 
@@ -491,28 +491,28 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
         <TabsContent value={selectedPlanType}>
           {/* Plan Info */}
           {plan && (
-            <div className={`p-4 rounded-xl bg-gradient-to-r ${getPlanColor(selectedPlanType)} bg-opacity-10 border border-primary/30 mb-6`}>
+            <div className={`p-4 rounded-xl ${getPlanBgClass(selectedPlanType)} border mb-6`}>
               <div className="flex items-center justify-between flex-wrap gap-4">
                 <div className="flex items-center gap-3">
                   {(() => {
                     const Icon = getPlanIcon(selectedPlanType);
-                    return <Icon className="w-6 h-6 text-primary" />;
+                    return <Icon className="w-6 h-6 text-foreground" />;
                   })()}
                   <div>
-                    <h3 className="font-bold">{plan.name}</h3>
+                    <h3 className="font-bold text-foreground">{plan.name}</h3>
                     <p className="text-sm text-muted-foreground">{plan.description}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-black">R$ {Number(plan.price).toFixed(2)}</div>
+                  <div className="text-2xl font-black text-foreground">R$ {Number(plan.price).toFixed(2)}</div>
                   <div className="text-sm text-muted-foreground">por arma</div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Category Filter for Variadas */}
-          {selectedPlanType === "weapon_variadas" && categories.length > 0 && (
+          {/* Category Filter - Available for all weapon types */}
+          {categories.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-4">
               <Button
                 variant={selectedCategory === null ? "default" : "outline"}
