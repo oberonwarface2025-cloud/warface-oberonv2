@@ -1,0 +1,756 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Sword,
+  Crown,
+  Sparkles,
+  Star,
+  QrCode,
+  Copy,
+  Check,
+  Loader2,
+  Target,
+  Heart,
+  Wrench,
+  Crosshair,
+  Swords,
+  CircleDot,
+  Ticket,
+  Image as ImageIcon,
+  Search,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+
+interface WeaponPlan {
+  id: string;
+  name: string;
+  price: number;
+  description: string | null;
+  weapon_count: number;
+  plan_type: string;
+}
+
+interface Weapon {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  category: string;
+  weapon_type: string;
+}
+
+interface SelectedWeapon {
+  id: string;
+  name: string;
+  category: string;
+}
+
+const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
+  "Fuzileiro": { icon: Target, color: "from-red-500 to-orange-500" },
+  "Médico": { icon: Heart, color: "from-green-500 to-emerald-500" },
+  "Engenheiro": { icon: Wrench, color: "from-yellow-500 to-amber-500" },
+  "Sniper": { icon: Crosshair, color: "from-blue-500 to-cyan-500" },
+  "Faca": { icon: Swords, color: "from-purple-500 to-violet-500" },
+  "Pistola": { icon: CircleDot, color: "from-pink-500 to-rose-500" },
+};
+
+interface WeaponShopSectionProps {
+  userNick: string | null;
+  nickConfirmed: boolean;
+  onShowNickVerification: () => void;
+}
+
+const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: WeaponShopSectionProps) => {
+  const [weaponPlans, setWeaponPlans] = useState<WeaponPlan[]>([]);
+  const [weapons, setWeapons] = useState<Weapon[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedPlanType, setSelectedPlanType] = useState<string>("weapon_gold");
+  const [selectedPlan, setSelectedPlan] = useState<WeaponPlan | null>(null);
+  const [selectedWeapon, setSelectedWeapon] = useState<Weapon | null>(null);
+  const [purchasing, setPurchasing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  
+  // PIX dialog states
+  const [pixDialog, setPixDialog] = useState(false);
+  const [currentPurchase, setCurrentPurchase] = useState<{
+    qrCode: string;
+    qrCodeBase64: string;
+    purchaseId: string;
+    planName: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+  
+  // Coupon states
+  const [couponCode, setCouponCode] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discount_percent: number;
+  } | null>(null);
+  
+  // Checkout dialog
+  const [checkoutDialog, setCheckoutDialog] = useState(false);
+
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchWeaponPlans();
+    fetchWeapons();
+  }, []);
+
+  useEffect(() => {
+    if (!currentPurchase) return;
+    const interval = setInterval(async () => {
+      const { data: purchase } = await supabase
+        .from("purchases")
+        .select("payment_status")
+        .eq("id", currentPurchase.purchaseId)
+        .single();
+        
+      if (purchase?.payment_status === "approved") {
+        setPixDialog(false);
+        setCurrentPurchase(null);
+        setSelectedWeapon(null);
+        setSelectedPlan(null);
+        toast.success("Pagamento confirmado! A arma será creditada na sua conta.");
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [currentPurchase]);
+
+  const fetchWeaponPlans = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("shop_plans")
+        .select("id, name, price, description, weapon_count, plan_type")
+        .in("plan_type", ["weapon_gold", "weapon_custom", "weapon_variadas"])
+        .eq("is_active", true)
+        .order("order_index", { ascending: true });
+
+      if (error) throw error;
+      setWeaponPlans(data || []);
+    } catch (error) {
+      console.error("Error fetching weapon plans:", error);
+    }
+  };
+
+  const fetchWeapons = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("weapons")
+        .select("id, name, description, image_url, category, weapon_type")
+        .eq("is_active", true)
+        .order("category", { ascending: true })
+        .order("order_index", { ascending: true });
+
+      if (error) throw error;
+      setWeapons(data || []);
+    } catch (error) {
+      console.error("Error fetching weapons:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getFilteredWeapons = () => {
+    let filtered = weapons;
+    
+    // Filter by weapon type based on selected plan
+    if (selectedPlanType === "weapon_gold") {
+      filtered = filtered.filter(w => w.weapon_type === "gold");
+    } else if (selectedPlanType === "weapon_custom") {
+      filtered = filtered.filter(w => w.weapon_type === "custom");
+    } else {
+      // variadas - show all weapons that are not gold or custom, grouped by class
+      filtered = filtered.filter(w => w.weapon_type === "variadas" || (!["gold", "custom"].includes(w.weapon_type)));
+    }
+    
+    // Filter by category if selected
+    if (selectedCategory) {
+      filtered = filtered.filter(w => w.category === selectedCategory);
+    }
+    
+    // Filter by search
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(w => 
+        w.name.toLowerCase().includes(query) ||
+        (w.description && w.description.toLowerCase().includes(query))
+      );
+    }
+    
+    return filtered;
+  };
+
+  const getAvailableCategories = () => {
+    let filtered = weapons;
+    if (selectedPlanType === "weapon_gold") {
+      filtered = filtered.filter(w => w.weapon_type === "gold");
+    } else if (selectedPlanType === "weapon_custom") {
+      filtered = filtered.filter(w => w.weapon_type === "custom");
+    } else {
+      filtered = filtered.filter(w => w.weapon_type === "variadas" || (!["gold", "custom"].includes(w.weapon_type)));
+    }
+    return [...new Set(filtered.map(w => w.category))];
+  };
+
+  const getCurrentPlan = () => {
+    return weaponPlans.find(p => p.plan_type === selectedPlanType);
+  };
+
+  const handleSelectWeapon = (weapon: Weapon) => {
+    setSelectedWeapon(weapon);
+  };
+
+  const handlePurchase = () => {
+    if (!user) {
+      toast.error("Faça login para comprar");
+      navigate("/auth");
+      return;
+    }
+    
+    if (!nickConfirmed) {
+      onShowNickVerification();
+      return;
+    }
+    
+    if (!selectedWeapon) {
+      toast.error("Selecione uma arma primeiro");
+      return;
+    }
+    
+    const plan = getCurrentPlan();
+    if (!plan) {
+      toast.error("Plano não encontrado");
+      return;
+    }
+    
+    setSelectedPlan(plan);
+    setCheckoutDialog(true);
+  };
+
+  const validateCoupon = async () => {
+    if (!couponCode.trim()) {
+      toast.error("Digite um código de cupom");
+      return;
+    }
+
+    setCouponLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("discount_coupons")
+        .select("code, discount_percent, quantity, used_count, is_active")
+        .eq("code", couponCode.toUpperCase())
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        toast.error("Cupom não encontrado");
+        setAppliedCoupon(null);
+        return;
+      }
+
+      if (!data.is_active) {
+        toast.error("Este cupom está desativado");
+        setAppliedCoupon(null);
+        return;
+      }
+
+      if (data.used_count >= data.quantity) {
+        toast.error("Este cupom já foi totalmente utilizado");
+        setAppliedCoupon(null);
+        return;
+      }
+
+      setAppliedCoupon({
+        code: data.code,
+        discount_percent: data.discount_percent,
+      });
+      toast.success(`Cupom aplicado! ${data.discount_percent}% de desconto`);
+    } catch (error) {
+      console.error("Error validating coupon:", error);
+      toast.error("Erro ao validar cupom");
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const getDiscountedPrice = (price: number) => {
+    if (!appliedCoupon) return price;
+    return price - (price * appliedCoupon.discount_percent / 100);
+  };
+
+  const handlePixPayment = async () => {
+    if (!selectedPlan || !selectedWeapon) return;
+    
+    setCheckoutDialog(false);
+    setPurchasing(true);
+    
+    try {
+      const weaponsToSend: SelectedWeapon[] = [{
+        id: selectedWeapon.id,
+        name: selectedWeapon.name,
+        category: selectedWeapon.category
+      }];
+      
+      const { data, error } = await supabase.functions.invoke("create-pix-payment", {
+        body: {
+          shopPlanId: selectedPlan.id,
+          couponCode: appliedCoupon?.code || null,
+          selectedWeapons: weaponsToSend
+        }
+      });
+      
+      if (error) throw error;
+      
+      if (data.qrCode && data.qrCodeBase64) {
+        setCurrentPurchase({
+          qrCode: data.qrCode,
+          qrCodeBase64: data.qrCodeBase64,
+          purchaseId: data.purchaseId,
+          planName: selectedPlan.name
+        });
+        setPixDialog(true);
+      } else {
+        toast.error("Erro ao gerar QR code");
+      }
+    } catch (error: any) {
+      console.error("Error creating payment:", error);
+      toast.error(error.message || "Erro ao criar pagamento");
+    } finally {
+      setPurchasing(false);
+    }
+  };
+
+  const copyToClipboard = async () => {
+    if (!currentPurchase?.qrCode) return;
+    try {
+      await navigator.clipboard.writeText(currentPurchase.qrCode);
+      setCopied(true);
+      toast.success("Código PIX copiado!");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      toast.error("Erro ao copiar");
+    }
+  };
+
+  const plan = getCurrentPlan();
+  const filteredWeapons = getFilteredWeapons();
+  const categories = getAvailableCategories();
+
+  const getPlanIcon = (planType: string) => {
+    switch (planType) {
+      case "weapon_gold": return Crown;
+      case "weapon_custom": return Sparkles;
+      default: return Sword;
+    }
+  };
+
+  const getPlanColor = (planType: string) => {
+    switch (planType) {
+      case "weapon_gold": return "from-yellow-500 to-amber-500";
+      case "weapon_custom": return "from-purple-500 to-pink-500";
+      default: return "from-cyan-500 to-blue-500";
+    }
+  };
+
+  const getPlanLabel = (planType: string) => {
+    switch (planType) {
+      case "weapon_gold": return "Armas Gold";
+      case "weapon_custom": return "Armas Custom";
+      default: return "Armas Variadas";
+    }
+  };
+
+  return (
+    <div className="mt-16">
+      {/* Section Header */}
+      <div className="text-center mb-8">
+        <div className="flex items-center justify-center gap-3 mb-4">
+          <div className="p-3 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl">
+            <Sword className="w-8 h-8 text-white" />
+          </div>
+          <h2 className="text-3xl font-black">
+            <span className="text-foreground">COMPRAR</span>{" "}
+            <span className="text-orange-500">ARMAS</span>
+          </h2>
+        </div>
+        <p className="text-muted-foreground">
+          Escolha sua arma permanente e domine o campo de batalha
+        </p>
+      </div>
+
+      {/* Weapon Type Tabs */}
+      <Tabs value={selectedPlanType} onValueChange={(v) => {
+        setSelectedPlanType(v);
+        setSelectedWeapon(null);
+        setSelectedCategory(null);
+        setSearchQuery("");
+      }} className="w-full">
+        <TabsList className="grid w-full grid-cols-3 mb-6">
+          {["weapon_gold", "weapon_custom", "weapon_variadas"].map((type) => {
+            const Icon = getPlanIcon(type);
+            const p = weaponPlans.find(wp => wp.plan_type === type);
+            return (
+              <TabsTrigger key={type} value={type} className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Icon className="w-4 h-4" />
+                <span className="hidden sm:inline">{getPlanLabel(type)}</span>
+                {p && <Badge variant="secondary" className="ml-1">R${Number(p.price).toFixed(0)}</Badge>}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+
+        <TabsContent value={selectedPlanType}>
+          {/* Plan Info */}
+          {plan && (
+            <div className={`p-4 rounded-xl bg-gradient-to-r ${getPlanColor(selectedPlanType)} bg-opacity-10 border border-primary/30 mb-6`}>
+              <div className="flex items-center justify-between flex-wrap gap-4">
+                <div className="flex items-center gap-3">
+                  {(() => {
+                    const Icon = getPlanIcon(selectedPlanType);
+                    return <Icon className="w-6 h-6 text-primary" />;
+                  })()}
+                  <div>
+                    <h3 className="font-bold">{plan.name}</h3>
+                    <p className="text-sm text-muted-foreground">{plan.description}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-black">R$ {Number(plan.price).toFixed(2)}</div>
+                  <div className="text-sm text-muted-foreground">por arma</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Category Filter for Variadas */}
+          {selectedPlanType === "weapon_variadas" && categories.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-4">
+              <Button
+                variant={selectedCategory === null ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedCategory(null)}
+              >
+                Todas
+              </Button>
+              {categories.map((cat) => {
+                const config = CATEGORY_CONFIG[cat];
+                const Icon = config?.icon || Sword;
+                return (
+                  <Button
+                    key={cat}
+                    variant={selectedCategory === cat ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSelectedCategory(cat)}
+                    className="gap-1"
+                  >
+                    <Icon className="w-3 h-3" />
+                    {cat}
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Search */}
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <Input
+              placeholder="Buscar arma..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 pr-10"
+            />
+            {searchQuery && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* Weapons Grid */}
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : filteredWeapons.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <Sword className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <p>Nenhuma arma encontrada nesta categoria</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {filteredWeapons.map((weapon) => {
+                const isSelected = selectedWeapon?.id === weapon.id;
+                return (
+                  <div
+                    key={weapon.id}
+                    onClick={() => handleSelectWeapon(weapon)}
+                    className={`relative cursor-pointer rounded-xl border-2 p-3 transition-all hover:shadow-xl hover:scale-[1.02] ${
+                      isSelected
+                        ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-lg"
+                        : "border-border hover:border-primary/50 bg-card"
+                    }`}
+                  >
+                    {isSelected && (
+                      <div className="absolute top-2 right-2 w-6 h-6 bg-primary rounded-full flex items-center justify-center z-10">
+                        <Check className="w-4 h-4 text-primary-foreground" />
+                      </div>
+                    )}
+
+                    <div className="aspect-[16/10] mb-2 rounded-lg overflow-hidden bg-gradient-to-br from-muted to-muted/50 border">
+                      {weapon.image_url ? (
+                        <img
+                          src={weapon.image_url}
+                          alt={weapon.name}
+                          loading="lazy"
+                          className="w-full h-full object-contain p-2"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                      )}
+                    </div>
+
+                    <h4 className="font-bold text-xs leading-tight line-clamp-2">{weapon.name}</h4>
+                    <Badge variant="secondary" className="mt-1 text-xs">
+                      {weapon.category}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Purchase Button */}
+          {selectedWeapon && plan && (
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur border-t z-50">
+              <div className="container mx-auto flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted border">
+                    {selectedWeapon.image_url ? (
+                      <img src={selectedWeapon.image_url} alt={selectedWeapon.name} className="w-full h-full object-contain p-1" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Sword className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-bold text-sm">{selectedWeapon.name}</p>
+                    <p className="text-xs text-muted-foreground">{plan.name} - R$ {Number(plan.price).toFixed(2)}</p>
+                  </div>
+                </div>
+                <Button onClick={handlePurchase} disabled={purchasing} className="gap-2">
+                  {purchasing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Processando...
+                    </>
+                  ) : (
+                    <>
+                      <QrCode className="w-4 h-4" />
+                      Comprar com PIX
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* Checkout Dialog */}
+      <Dialog open={checkoutDialog} onOpenChange={(open) => {
+        setCheckoutDialog(open);
+        if (!open) {
+          setCouponCode("");
+          setAppliedCoupon(null);
+        }
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sword className="w-5 h-5 text-primary" />
+              Finalizar Compra
+            </DialogTitle>
+            <DialogDescription>
+              {selectedWeapon?.name}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex flex-col gap-4 py-4">
+            {/* Selected Weapon Preview */}
+            {selectedWeapon && (
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border">
+                <div className="w-16 h-12 rounded-lg overflow-hidden bg-background border">
+                  {selectedWeapon.image_url ? (
+                    <img src={selectedWeapon.image_url} alt={selectedWeapon.name} className="w-full h-full object-contain p-1" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Sword className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <p className="font-bold text-sm">{selectedWeapon.name}</p>
+                  <Badge variant="secondary" className="text-xs">{selectedWeapon.category}</Badge>
+                </div>
+              </div>
+            )}
+
+            {/* Price Display */}
+            {selectedPlan && (
+              <div className="p-4 rounded-xl bg-muted/50 border">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm text-muted-foreground">Valor original:</span>
+                  <span className={appliedCoupon ? "line-through text-muted-foreground" : "font-bold"}>
+                    R$ {Number(selectedPlan.price).toFixed(2)}
+                  </span>
+                </div>
+                {appliedCoupon && (
+                  <>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-green-500">Desconto ({appliedCoupon.discount_percent}%):</span>
+                      <span className="text-green-500">
+                        - R$ {(Number(selectedPlan.price) * appliedCoupon.discount_percent / 100).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between border-t pt-2">
+                      <span className="font-bold">Total:</span>
+                      <span className="font-bold text-lg text-primary">
+                        R$ {getDiscountedPrice(Number(selectedPlan.price)).toFixed(2)}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Coupon Section */}
+            <div className="space-y-2">
+              <Label>Cupom de Desconto</Label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Digite o código"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  disabled={!!appliedCoupon}
+                />
+                {appliedCoupon ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponCode("");
+                    }}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={validateCoupon}
+                    disabled={couponLoading || !couponCode.trim()}
+                  >
+                    {couponLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ticket className="w-4 h-4" />}
+                  </Button>
+                )}
+              </div>
+              {appliedCoupon && (
+                <Badge variant="secondary" className="gap-1">
+                  <Check className="w-3 h-3" />
+                  {appliedCoupon.code} - {appliedCoupon.discount_percent}% OFF
+                </Badge>
+              )}
+            </div>
+
+            <Button onClick={handlePixPayment} className="w-full gap-2 h-12">
+              <QrCode className="w-5 h-5" />
+              Pagar com PIX
+            </Button>
+
+            <p className="text-xs text-muted-foreground text-center">
+              A arma será creditada após confirmação do pagamento
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* PIX Payment Dialog */}
+      <Dialog open={pixDialog} onOpenChange={setPixDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <QrCode className="w-5 h-5 text-primary" />
+              Pagamento PIX
+            </DialogTitle>
+            <DialogDescription>
+              {currentPurchase?.planName} - Escaneie ou copie o código
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex flex-col items-center gap-6 py-4">
+            {currentPurchase?.qrCodeBase64 && (
+              <div className="relative p-2 bg-white rounded-2xl shadow-lg">
+                <img
+                  src={`data:image/png;base64,${currentPurchase.qrCodeBase64}`}
+                  alt="QR Code PIX"
+                  className="w-56 h-56 rounded-lg"
+                />
+              </div>
+            )}
+
+            <div className="w-full space-y-3">
+              <p className="text-sm text-muted-foreground text-center">
+                Ou copie o código PIX:
+              </p>
+              <div className="flex gap-2">
+                <code className="flex-1 p-3 text-xs bg-muted rounded-lg overflow-hidden text-ellipsis border">
+                  {currentPurchase?.qrCode?.substring(0, 50)}...
+                </code>
+                <Button size="icon" variant="outline" onClick={copyToClipboard}>
+                  {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-primary animate-pulse">
+              <div className="w-2 h-2 bg-primary rounded-full animate-ping" />
+              <span className="text-sm font-medium">Aguardando pagamento...</span>
+            </div>
+
+            <p className="text-xs text-muted-foreground text-center opacity-70">
+              Pagamentos via PIX não são reembolsáveis.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bottom padding when weapon selected */}
+      {selectedWeapon && <div className="h-24" />}
+    </div>
+  );
+};
+
+export default WeaponShopSection;
