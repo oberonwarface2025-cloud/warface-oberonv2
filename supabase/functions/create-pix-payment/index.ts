@@ -192,6 +192,7 @@ Deno.serve(async (req) => {
         payment_status: 'pending',
         qr_code: mpData.point_of_interaction?.transaction_data?.qr_code,
         qr_code_base64: mpData.point_of_interaction?.transaction_data?.qr_code_base64,
+        price_paid: Number(finalPrice.toFixed(2)),
       })
       .select()
       .single()
