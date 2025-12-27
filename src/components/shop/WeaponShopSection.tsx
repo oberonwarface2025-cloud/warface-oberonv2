@@ -28,6 +28,7 @@ import {
   Image as ImageIcon,
   Search,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -101,8 +102,9 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
   
   // Checkout dialog
   const [checkoutDialog, setCheckoutDialog] = useState(false);
+  const [testPurchasing, setTestPurchasing] = useState(false);
 
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -332,6 +334,78 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
       toast.error(error.message || "Erro ao criar pagamento");
     } finally {
       setPurchasing(false);
+    }
+  };
+
+  // Admin test purchase - simulates purchase and sends Telegram notification
+  const handleTestPurchase = async () => {
+    if (!user || !isAdmin) return;
+    
+    if (!selectedWeapon) {
+      toast.error("Selecione uma arma primeiro");
+      return;
+    }
+    
+    const plan = getCurrentPlan();
+    if (!plan) {
+      toast.error("Plano não encontrado");
+      return;
+    }
+    
+    setTestPurchasing(true);
+    
+    try {
+      const weaponsToSend: SelectedWeapon[] = [{
+        id: selectedWeapon.id,
+        name: selectedWeapon.name,
+        category: selectedWeapon.category
+      }];
+      
+      // Create test purchase in database
+      const { data: purchase, error: purchaseError } = await supabase
+        .from("purchases")
+        .insert({
+          user_id: user.id,
+          shop_plan_id: plan.id,
+          payment_status: "approved",
+          is_test: true,
+          payment_id: `TEST_WEAPON_${Date.now()}`
+        })
+        .select()
+        .single();
+
+      if (purchaseError) throw purchaseError;
+
+      // Save weapon request
+      await supabase
+        .from("weapon_requests")
+        .insert([{
+          user_id: user.id,
+          purchase_id: purchase.id,
+          shop_plan_id: plan.id,
+          weapon_count: 1,
+          weapons_selected: weaponsToSend as any,
+          status: 'pending'
+        }]);
+
+      // Send Telegram notification for test
+      await supabase.functions.invoke("telegram-weapon-request", {
+        body: {
+          userNick: userNick || user.email,
+          userEmail: user.email,
+          planName: plan.name,
+          weapons: weaponsToSend,
+          isTest: true
+        }
+      });
+
+      toast.success("Compra de teste criada e mensagem enviada ao Telegram!");
+      setSelectedWeapon(null);
+    } catch (error: any) {
+      console.error("Error creating test purchase:", error);
+      toast.error(error.message || "Erro ao criar compra de teste");
+    } finally {
+      setTestPurchasing(false);
     }
   };
 
@@ -574,6 +648,28 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
                     </>
                   )}
                 </Button>
+                
+                {/* Admin Test Button */}
+                {isAdmin && (
+                  <Button 
+                    onClick={handleTestPurchase} 
+                    disabled={testPurchasing}
+                    variant="outline"
+                    className="gap-2 border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white"
+                  >
+                    {testPurchasing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Testando...
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle className="w-4 h-4" />
+                        Teste Admin
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             </div>
           )}
