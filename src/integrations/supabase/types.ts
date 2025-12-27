@@ -404,6 +404,7 @@ export type Database = {
           is_test: boolean
           payment_id: string | null
           payment_status: string
+          price_paid: number | null
           qr_code: string | null
           qr_code_base64: string | null
           shop_plan_id: string
@@ -417,6 +418,7 @@ export type Database = {
           is_test?: boolean
           payment_id?: string | null
           payment_status?: string
+          price_paid?: number | null
           qr_code?: string | null
           qr_code_base64?: string | null
           shop_plan_id: string
@@ -430,6 +432,7 @@ export type Database = {
           is_test?: boolean
           payment_id?: string | null
           payment_status?: string
+          price_paid?: number | null
           qr_code?: string | null
           qr_code_base64?: string | null
           shop_plan_id?: string

@@ -30,6 +30,7 @@ interface PurchaseHistory {
   created_at: string;
   payment_status: string;
   user_id: string;
+  price_paid: number | null;
   profiles: { email: string; nick: string | null } | null;
   shop_plans: { name: string; cash_amount: number; price: number; has_permanent_weapons: boolean } | null;
   cash_pins: { pin_code: string } | null;
@@ -70,6 +71,7 @@ export const AdminHistory = () => {
           created_at,
           payment_status,
           user_id,
+          price_paid,
           shop_plans(name, cash_amount, price, has_permanent_weapons),
           cash_pins(pin_code)
         `)
@@ -174,8 +176,8 @@ export const AdminHistory = () => {
     doc.setFontSize(9);
     doc.text(`Gerado em: ${format(new Date(), "dd/MM/yyyy HH:mm", { locale: ptBR })}`, pageWidth / 2, 34, { align: "center" });
     
-    // Calculate totals
-    const totalRevenue = filteredPurchases.reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
+    // Calculate totals - use price_paid if available, fallback to shop_plans.price
+    const totalRevenue = filteredPurchases.reduce((sum, p) => sum + (p.price_paid ?? p.shop_plans?.price ?? 0), 0);
     const totalCash = filteredPurchases.reduce((sum, p) => sum + (p.shop_plans?.cash_amount || 0), 0);
     
     // Summary box
@@ -233,7 +235,8 @@ export const AdminHistory = () => {
       const userStr = purchase.profiles?.nick || purchase.profiles?.email?.split("@")[0] || "—";
       const planStr = purchase.shop_plans?.name || "—";
       const cashStr = purchase.shop_plans?.cash_amount?.toLocaleString('pt-BR') || "—";
-      const priceStr = purchase.shop_plans ? `R$ ${purchase.shop_plans.price.toFixed(2)}` : "—";
+      const priceValue = purchase.price_paid ?? purchase.shop_plans?.price ?? 0;
+      const priceStr = `R$ ${priceValue.toFixed(2)}`;
       
       doc.text(dateStr, 16, yPos);
       doc.text(userStr.substring(0, 20), 45, yPos);
@@ -388,7 +391,11 @@ export const AdminHistory = () => {
                             )}
                           </TableCell>
                           <TableCell className="font-medium text-primary">
-                            {purchase.shop_plans ? `R$ ${purchase.shop_plans.price.toFixed(2)}` : "—"}
+                            {purchase.price_paid 
+                              ? `R$ ${purchase.price_paid.toFixed(2)}` 
+                              : purchase.shop_plans 
+                                ? `R$ ${purchase.shop_plans.price.toFixed(2)}` 
+                                : "—"}
                           </TableCell>
                           <TableCell className="font-mono text-xs">
                             {purchase.cash_pins?.pin_code || "—"}
