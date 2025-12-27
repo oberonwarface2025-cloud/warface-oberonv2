@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword, Crosshair } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
@@ -36,6 +36,7 @@ interface SelectedWeapon {
 }
 
 const Shop = () => {
+  const [activeShop, setActiveShop] = useState<'cash' | 'weapons'>('cash');
   const [plans, setPlans] = useState<ShopPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState<string | null>(null);
@@ -516,23 +517,61 @@ const Shop = () => {
                   Voltar
                 </Button>
 
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="relative">
-                    <div className="absolute inset-0 bg-primary/50 blur-xl rounded-full" />
-                    <div className="relative p-4 bg-gradient-to-br from-primary to-primary/50 rounded-2xl">
-                      <ShoppingCart className="w-10 h-10 text-primary-foreground" />
+                {/* Shop Type Tabs */}
+                <div className="flex gap-2 mb-6">
+                  <button
+                    onClick={() => setActiveShop('cash')}
+                    className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
+                      activeShop === 'cash' 
+                        ? 'bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/30' 
+                        : 'bg-card/50 border border-border hover:border-primary/50 hover:bg-card'
+                    }`}
+                  >
+                    <div className={`p-2 rounded-lg ${activeShop === 'cash' ? 'bg-white/20' : 'bg-primary/10'}`}>
+                      <ShoppingCart className={`w-6 h-6 ${activeShop === 'cash' ? 'text-white' : 'text-primary'}`} />
                     </div>
-                  </div>
-                  <div>
-                    <h1 className="text-4xl md:text-5xl font-black tracking-tight">
-                      <span className="text-foreground">LOJA DE</span>{" "}
-                      <span className="text-primary">CASH</span>
-                    </h1>
-                    <p className="text-muted-foreground mt-1">
-                      ​FAÇA LOGIN PARA COMPRAR!    
-                    </p>
-                  </div>
+                    <div className="text-left">
+                      <div className={`text-lg font-bold ${activeShop === 'cash' ? 'text-white' : 'text-foreground'}`}>
+                        LOJA DE <span className={activeShop === 'cash' ? 'text-yellow-300' : 'text-primary'}>CASH</span>
+                      </div>
+                      <div className={`text-xs ${activeShop === 'cash' ? 'text-white/70' : 'text-muted-foreground'}`}>
+                        Comprar moedas e pacotes
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveShop('weapons')}
+                    className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
+                      activeShop === 'weapons' 
+                        ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/30' 
+                        : 'bg-card/50 border border-border hover:border-orange-500/50 hover:bg-card'
+                    }`}
+                  >
+                    <div className={`p-2 rounded-lg ${activeShop === 'weapons' ? 'bg-white/20' : 'bg-orange-500/10'}`}>
+                      <Crosshair className={`w-6 h-6 ${activeShop === 'weapons' ? 'text-white' : 'text-orange-500'}`} />
+                    </div>
+                    <div className="text-left">
+                      <div className={`text-lg font-bold ${activeShop === 'weapons' ? 'text-white' : 'text-foreground'}`}>
+                        LOJA DE <span className={activeShop === 'weapons' ? 'text-yellow-300' : 'text-orange-500'}>ARMAS</span>
+                      </div>
+                      <div className={`text-xs ${activeShop === 'weapons' ? 'text-white/70' : 'text-muted-foreground'}`}>
+                        Comprar armas permanentes
+                      </div>
+                    </div>
+                    {activeShop !== 'weapons' && (
+                      <div className="absolute -top-1 -right-1 px-2 py-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full animate-pulse">
+                        NOVO
+                      </div>
+                    )}
+                  </button>
                 </div>
+
+                {activeShop === 'cash' && (
+                  <p className="text-muted-foreground">
+                    ​FAÇA LOGIN PARA COMPRAR!    
+                  </p>
+                )}
               </div>
 
               {user && <Button variant="outline" onClick={() => navigate("/my-purchases")} className="gap-2 border-primary/50 hover:bg-primary/10 hover:border-primary">
@@ -544,24 +583,36 @@ const Shop = () => {
         </div>
 
         <div className="container mx-auto px-4">
-          {/* Plans Grid */}
-          {loading ? <div className="flex items-center justify-center py-20">
-              <div className="relative">
-                <div className="absolute inset-0 bg-primary/30 blur-xl rounded-full animate-pulse" />
-                <div className="relative flex flex-col items-center gap-4">
-                  <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                  <span className="text-muted-foreground">Carregando ofertas...</span>
-                </div>
-              </div>
-            </div> : plans.length === 0 ? <div className="text-center py-20">
-              <div className="inline-flex p-6 bg-card rounded-2xl border border-border mb-6">
-                <Coins className="w-16 h-16 text-muted-foreground" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">Nenhum plano disponível</h3>
-              <p className="text-muted-foreground">
-                Volte em breve para conferir novas ofertas
-              </p>
-            </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {/* Weapons Shop Section */}
+          {activeShop === 'weapons' && (
+            <WeaponShopSection 
+              userNick={userNick}
+              nickConfirmed={nickConfirmed}
+              onShowNickVerification={() => setShowNickVerification(true)}
+            />
+          )}
+
+          {/* Cash Shop Section */}
+          {activeShop === 'cash' && (
+            <>
+              {/* Plans Grid */}
+              {loading ? <div className="flex items-center justify-center py-20">
+                  <div className="relative">
+                    <div className="absolute inset-0 bg-primary/30 blur-xl rounded-full animate-pulse" />
+                    <div className="relative flex flex-col items-center gap-4">
+                      <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                      <span className="text-muted-foreground">Carregando ofertas...</span>
+                    </div>
+                  </div>
+                </div> : plans.length === 0 ? <div className="text-center py-20">
+                  <div className="inline-flex p-6 bg-card rounded-2xl border border-border mb-6">
+                    <Coins className="w-16 h-16 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-xl font-bold mb-2">Nenhum plano disponível</h3>
+                  <p className="text-muted-foreground">
+                    Volte em breve para conferir novas ofertas
+                  </p>
+                </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {plans.map((plan, index) => {
             const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
             const available = availablePins[plan.id] || 0;
@@ -690,39 +741,34 @@ const Shop = () => {
                     </div>
                   </div>;
           })}
-            </div>}
+              </div>}
 
-          {/* Features Section */}
-          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[{
-            icon: Shield,
-            title: "Pagamento Seguro",
-            desc: "Transações via PIX com confirmação instantânea"
-          }, {
-            icon: Zap,
-            title: "Entrega Imediata",
-            desc: "PIN disponível assim que o pagamento for confirmado"
-          }, {
-            icon: Sparkles,
-            title: "Suporte 24/7",
-            desc: "Equipe pronta para ajudar em qualquer problema"
-          }].map((feature, i) => <div key={i} className="flex items-start gap-4 p-6 bg-card/50 rounded-xl border border-border">
-                <div className="p-3 bg-primary/10 rounded-lg">
-                  <feature.icon className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <h4 className="font-bold mb-1">{feature.title}</h4>
-                  <p className="text-sm text-muted-foreground">{feature.desc}</p>
-                </div>
-              </div>)}
-          </div>
-
-          {/* Weapon Shop Section */}
-          <WeaponShopSection 
-            userNick={userNick}
-            nickConfirmed={nickConfirmed}
-            onShowNickVerification={() => setShowNickVerification(true)}
-          />
+            {/* Features Section */}
+            <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[{
+              icon: Shield,
+              title: "Pagamento Seguro",
+              desc: "Transações via PIX com confirmação instantânea"
+            }, {
+              icon: Zap,
+              title: "Entrega Imediata",
+              desc: "PIN disponível assim que o pagamento for confirmado"
+            }, {
+              icon: Sparkles,
+              title: "Suporte 24/7",
+              desc: "Equipe pronta para ajudar em qualquer problema"
+            }].map((feature, i) => <div key={i} className="flex items-start gap-4 p-6 bg-card/50 rounded-xl border border-border">
+                  <div className="p-3 bg-primary/10 rounded-lg">
+                    <feature.icon className="w-6 h-6 text-primary" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold mb-1">{feature.title}</h4>
+                    <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                  </div>
+                </div>)}
+            </div>
+            </>
+          )}
         </div>
       </main>
 
