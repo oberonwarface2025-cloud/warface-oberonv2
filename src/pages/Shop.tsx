@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NickVerificationModal from "@/components/NickVerificationModal";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
+import WeaponShopSection from "@/components/shop/WeaponShopSection";
 
 interface ShopPlan {
   id: string;
@@ -143,9 +144,13 @@ const Shop = () => {
 
   const fetchPlans = async () => {
     try {
-      const { data, error } = await supabase.from("shop_plans").select("*").eq("is_active", true).order("order_index", {
-        ascending: true
-      });
+      // Fetch only cash plans (exclude weapon-only plans)
+      const { data, error } = await supabase
+        .from("shop_plans")
+        .select("*")
+        .eq("is_active", true)
+        .or("plan_type.eq.cash,plan_type.is.null")
+        .order("order_index", { ascending: true });
       if (error) throw error;
       setPlans(data || []);
     } catch (error) {
@@ -711,6 +716,13 @@ const Shop = () => {
                 </div>
               </div>)}
           </div>
+
+          {/* Weapon Shop Section */}
+          <WeaponShopSection 
+            userNick={userNick}
+            nickConfirmed={nickConfirmed}
+            onShowNickVerification={() => setShowNickVerification(true)}
+          />
         </div>
       </main>
 

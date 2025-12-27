@@ -22,6 +22,7 @@ interface Weapon {
   description: string | null;
   image_url: string | null;
   category: string;
+  weapon_type: string;
   is_active: boolean;
   order_index: number;
 }
@@ -33,6 +34,12 @@ const WEAPON_CATEGORIES = [
   { value: "Sniper", label: "Sniper" },
   { value: "Faca", label: "Faca (Knife)" },
   { value: "Pistola", label: "Pistola (Pistol)" },
+];
+
+const WEAPON_TYPES = [
+  { value: "gold", label: "Gold (Arma Gold)" },
+  { value: "custom", label: "Custom (Arma Custom)" },
+  { value: "variadas", label: "Variadas (Arma Normal)" },
 ];
 
 const AdminWeapons = () => {
@@ -54,6 +61,7 @@ const AdminWeapons = () => {
     description: "",
     image_url: "",
     category: "Fuzileiro",
+    weapon_type: "variadas",
     is_active: true,
     order_index: "0",
   });
@@ -143,11 +151,13 @@ const AdminWeapons = () => {
         description: formData.description || null,
         image_url: formData.image_url || null,
         category: formData.category,
+        weapon_type: formData.weapon_type,
         is_active: formData.is_active,
         order_index: parseInt(formData.order_index) || 0,
       };
 
       const savedCategory = formData.category;
+      const savedWeaponType = formData.weapon_type;
       const savedOrderIndex = parseInt(formData.order_index) || 0;
 
       if (editingWeapon) {
@@ -173,6 +183,7 @@ const AdminWeapons = () => {
           description: "",
           image_url: "",
           category: savedCategory,
+          weapon_type: savedWeaponType,
           is_active: true,
           order_index: (savedOrderIndex + 1).toString(),
         });
@@ -241,6 +252,7 @@ const AdminWeapons = () => {
       description: weapon.description || "",
       image_url: weapon.image_url || "",
       category: weapon.category,
+      weapon_type: weapon.weapon_type || "variadas",
       is_active: weapon.is_active,
       order_index: weapon.order_index.toString(),
     });
@@ -347,6 +359,7 @@ const AdminWeapons = () => {
       description: "",
       image_url: "",
       category: lastUsedCategory,
+      weapon_type: "variadas",
       is_active: true,
       order_index: nextOrder.toString(),
     });
@@ -643,6 +656,27 @@ const AdminWeapons = () => {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="weapon_type">Tipo de Arma (Loja) *</Label>
+                    <Select
+                      value={formData.weapon_type}
+                      onValueChange={(value) => setFormData({ ...formData, weapon_type: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WEAPON_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Define em qual categoria da loja esta arma aparecerá
+                    </p>
                   </div>
                   <div>
                     <Label htmlFor="description">Descrição</Label>

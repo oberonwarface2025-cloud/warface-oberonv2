@@ -465,6 +465,7 @@ export type Database = {
           is_active: boolean | null
           name: string
           order_index: number | null
+          plan_type: string
           price: number
           updated_at: string | null
           weapon_count: number
@@ -480,6 +481,7 @@ export type Database = {
           is_active?: boolean | null
           name: string
           order_index?: number | null
+          plan_type?: string
           price: number
           updated_at?: string | null
           weapon_count?: number
@@ -495,6 +497,7 @@ export type Database = {
           is_active?: boolean | null
           name?: string
           order_index?: number | null
+          plan_type?: string
           price?: number
           updated_at?: string | null
           weapon_count?: number
@@ -668,6 +671,7 @@ export type Database = {
           name: string
           order_index: number
           updated_at: string
+          weapon_type: string
         }
         Insert: {
           category?: string
@@ -679,6 +683,7 @@ export type Database = {
           name: string
           order_index?: number
           updated_at?: string
+          weapon_type?: string
         }
         Update: {
           category?: string
@@ -690,6 +695,7 @@ export type Database = {
           name?: string
           order_index?: number
           updated_at?: string
+          weapon_type?: string
         }
         Relationships: []
       }
