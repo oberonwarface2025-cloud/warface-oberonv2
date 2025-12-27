@@ -19,14 +19,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+interface WeaponSelected {
+  id: string;
+  name: string;
+  category: string;
+}
+
 interface PurchaseHistory {
   id: string;
   created_at: string;
   payment_status: string;
   user_id: string;
   profiles: { email: string; nick: string | null } | null;
-  shop_plans: { name: string; cash_amount: number; price: number } | null;
+  shop_plans: { name: string; cash_amount: number; price: number; has_permanent_weapons: boolean } | null;
   cash_pins: { pin_code: string } | null;
+  weapon_requests: { weapons_selected: WeaponSelected[] | null } | null;
 }
 
 interface DownloadLog {
@@ -63,11 +70,20 @@ export const AdminHistory = () => {
           created_at,
           payment_status,
           user_id,
-          shop_plans(name, cash_amount, price),
+          shop_plans(name, cash_amount, price, has_permanent_weapons),
           cash_pins(pin_code)
         `)
         .order("created_at", { ascending: false })
         .limit(100);
+
+      // Fetch weapon requests for purchases with permanent weapons
+      const purchaseIds = purchasesData?.map(p => p.id) || [];
+      const { data: weaponRequestsData } = await supabase
+        .from("weapon_requests")
+        .select("purchase_id, weapons_selected")
+        .in("purchase_id", purchaseIds);
+
+      const weaponRequestsMap = new Map(weaponRequestsData?.map(wr => [wr.purchase_id, wr]) || []);
 
       // Fetch profiles separately to get user info
       let purchasesWithProfiles: PurchaseHistory[] = [];
@@ -82,7 +98,8 @@ export const AdminHistory = () => {
         
         purchasesWithProfiles = purchasesData.map(purchase => ({
           ...purchase,
-          profiles: profilesMap.get(purchase.user_id) || null
+          profiles: profilesMap.get(purchase.user_id) || null,
+          weapon_requests: weaponRequestsMap.get(purchase.id) || null
         })) as unknown as PurchaseHistory[];
       }
       setPurchases(purchasesWithProfiles);
@@ -329,6 +346,7 @@ export const AdminHistory = () => {
                         <TableHead>Usuário</TableHead>
                         <TableHead>Nick</TableHead>
                         <TableHead>Pacote</TableHead>
+                        <TableHead>Armas</TableHead>
                         <TableHead>Valor</TableHead>
                         <TableHead>PIN</TableHead>
                         <TableHead>Status</TableHead>
@@ -348,10 +366,25 @@ export const AdminHistory = () => {
                           </TableCell>
                           <TableCell>
                             {purchase.shop_plans?.name || "—"}
-                            {purchase.shop_plans && (
+                            {purchase.shop_plans && purchase.shop_plans.cash_amount > 0 && (
                               <span className="text-xs text-muted-foreground ml-1">
                                 ({purchase.shop_plans.cash_amount} Cash)
                               </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {purchase.weapon_requests?.weapons_selected && purchase.weapon_requests.weapons_selected.length > 0 ? (
+                              <div className="flex flex-col gap-1">
+                                {purchase.weapon_requests.weapons_selected.map((weapon, idx) => (
+                                  <Badge key={idx} variant="outline" className="text-xs w-fit">
+                                    {weapon.name}
+                                  </Badge>
+                                ))}
+                              </div>
+                            ) : purchase.shop_plans?.has_permanent_weapons ? (
+                              <span className="text-muted-foreground">Não selecionadas</span>
+                            ) : (
+                              "—"
                             )}
                           </TableCell>
                           <TableCell className="font-medium text-primary">
