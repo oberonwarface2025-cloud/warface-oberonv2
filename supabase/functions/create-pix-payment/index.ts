@@ -91,28 +91,35 @@ Deno.serve(async (req) => {
 
     console.log(`Price calculation: Original=${originalPrice}, Discount=${discountPercent}%, Final=${finalPrice}`)
 
-    // Determine which currency types the plan needs
+    // Check if this is a weapon-only plan (no currencies needed)
+    const isWeaponOnlyPlan = shopPlan.plan_type?.startsWith('weapon_') || shopPlan.has_permanent_weapons
+
+    // Determine which currency types the plan needs (only for non-weapon plans)
     const requiredCurrencies: string[] = [];
-    if (shopPlan.cash_amount > 0) requiredCurrencies.push('CASH');
-    if (shopPlan.crown_amount > 0) requiredCurrencies.push('CROWN');
-    if (shopPlan.gp_amount > 0) requiredCurrencies.push('GP');
+    if (!isWeaponOnlyPlan) {
+      if (shopPlan.cash_amount > 0) requiredCurrencies.push('CASH');
+      if (shopPlan.crown_amount > 0) requiredCurrencies.push('CROWN');
+      if (shopPlan.gp_amount > 0) requiredCurrencies.push('GP');
 
-    // Check if there are available PINs for each required currency
-    for (const currency of requiredCurrencies) {
-      const { data: availablePins, error: pinsError } = await supabaseAdmin
-        .from('cash_pins')
-        .select('id')
-        .eq('shop_plan_id', shopPlanId)
-        .eq('currency_type', currency)
-        .eq('is_used', false)
-        .limit(1)
+      // Check if there are available PINs for each required currency (only for non-weapon plans)
+      for (const currency of requiredCurrencies) {
+        const { data: availablePins, error: pinsError } = await supabaseAdmin
+          .from('cash_pins')
+          .select('id')
+          .eq('shop_plan_id', shopPlanId)
+          .eq('currency_type', currency)
+          .eq('is_used', false)
+          .limit(1)
 
-      if (pinsError || !availablePins || availablePins.length === 0) {
-        return new Response(
-          JSON.stringify({ error: `No ${currency} PINs available for this package` }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        if (pinsError || !availablePins || availablePins.length === 0) {
+          return new Response(
+            JSON.stringify({ error: `No ${currency} PINs available for this package` }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
       }
+    } else {
+      console.log('Weapon plan detected - skipping PIN check')
     }
 
     // Get Mercado Pago access token from database
