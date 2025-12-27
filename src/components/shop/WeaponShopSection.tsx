@@ -54,6 +54,7 @@ interface SelectedWeapon {
   id: string;
   name: string;
   category: string;
+  image_url?: string | null;
 }
 
 const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
@@ -77,7 +78,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
   const [loading, setLoading] = useState(true);
   const [selectedPlanType, setSelectedPlanType] = useState<string>("weapon_gold");
   const [selectedPlan, setSelectedPlan] = useState<WeaponPlan | null>(null);
-  const [selectedWeapon, setSelectedWeapon] = useState<Weapon | null>(null);
+  const [cart, setCart] = useState<SelectedWeapon[]>([]);
   const [purchasing, setPurchasing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -124,9 +125,9 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
       if (purchase?.payment_status === "approved") {
         setPixDialog(false);
         setCurrentPurchase(null);
-        setSelectedWeapon(null);
+        setCart([]);
         setSelectedPlan(null);
-        toast.success("Pagamento confirmado! A arma será creditada na sua conta.");
+        toast.success("Pagamento confirmado! As armas serão creditadas na sua conta.");
       }
     }, 3000);
     return () => clearInterval(interval);
@@ -212,8 +213,28 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
     return weaponPlans.find(p => p.plan_type === selectedPlanType);
   };
 
-  const handleSelectWeapon = (weapon: Weapon) => {
-    setSelectedWeapon(weapon);
+  const handleToggleWeapon = (weapon: Weapon) => {
+    setCart(prev => {
+      const isInCart = prev.some(w => w.id === weapon.id);
+      if (isInCart) {
+        return prev.filter(w => w.id !== weapon.id);
+      } else {
+        return [...prev, {
+          id: weapon.id,
+          name: weapon.name,
+          category: weapon.category,
+          image_url: weapon.image_url
+        }];
+      }
+    });
+  };
+
+  const removeFromCart = (weaponId: string) => {
+    setCart(prev => prev.filter(w => w.id !== weaponId));
+  };
+
+  const clearCart = () => {
+    setCart([]);
   };
 
   const handlePurchase = () => {
@@ -228,8 +249,8 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
       return;
     }
     
-    if (!selectedWeapon) {
-      toast.error("Selecione uma arma primeiro");
+    if (cart.length === 0) {
+      toast.error("Adicione armas ao carrinho primeiro");
       return;
     }
     
@@ -296,23 +317,24 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
   };
 
   const handlePixPayment = async () => {
-    if (!selectedPlan || !selectedWeapon) return;
+    if (!selectedPlan || cart.length === 0) return;
     
     setCheckoutDialog(false);
     setPurchasing(true);
     
     try {
-      const weaponsToSend: SelectedWeapon[] = [{
-        id: selectedWeapon.id,
-        name: selectedWeapon.name,
-        category: selectedWeapon.category
-      }];
+      const weaponsToSend: SelectedWeapon[] = cart.map(w => ({
+        id: w.id,
+        name: w.name,
+        category: w.category
+      }));
       
       const { data, error } = await supabase.functions.invoke("create-pix-payment", {
         body: {
           shopPlanId: selectedPlan.id,
           couponCode: appliedCoupon?.code || null,
-          selectedWeapons: weaponsToSend
+          selectedWeapons: weaponsToSend,
+          weaponCount: cart.length
         }
       });
       
@@ -341,8 +363,8 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
   const handleTestPurchase = async () => {
     if (!user || !isAdmin) return;
     
-    if (!selectedWeapon) {
-      toast.error("Selecione uma arma primeiro");
+    if (cart.length === 0) {
+      toast.error("Adicione armas ao carrinho primeiro");
       return;
     }
     
@@ -355,11 +377,11 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
     setTestPurchasing(true);
     
     try {
-      const weaponsToSend: SelectedWeapon[] = [{
-        id: selectedWeapon.id,
-        name: selectedWeapon.name,
-        category: selectedWeapon.category
-      }];
+      const weaponsToSend: SelectedWeapon[] = cart.map(w => ({
+        id: w.id,
+        name: w.name,
+        category: w.category
+      }));
       
       // Create test purchase in database
       const { data: purchase, error: purchaseError } = await supabase
@@ -383,7 +405,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
           user_id: user.id,
           purchase_id: purchase.id,
           shop_plan_id: plan.id,
-          weapon_count: 1,
+          weapon_count: cart.length,
           weapons_selected: weaponsToSend as any,
           status: 'pending'
         }]);
@@ -400,13 +422,24 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
       });
 
       toast.success("Compra de teste criada e mensagem enviada ao Telegram!");
-      setSelectedWeapon(null);
+      setCart([]);
     } catch (error: any) {
       console.error("Error creating test purchase:", error);
       toast.error(error.message || "Erro ao criar compra de teste");
     } finally {
       setTestPurchasing(false);
     }
+  };
+
+  const getTotalPrice = () => {
+    if (!plan) return 0;
+    return cart.length * Number(plan.price);
+  };
+
+  const getDiscountedTotal = () => {
+    const total = getTotalPrice();
+    if (!appliedCoupon) return total;
+    return total - (total * appliedCoupon.discount_percent / 100);
   };
 
   const copyToClipboard = async () => {
@@ -470,7 +503,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
       {/* Weapon Type Tabs */}
       <Tabs value={selectedPlanType} onValueChange={(v) => {
         setSelectedPlanType(v);
-        setSelectedWeapon(null);
+        setCart([]);
         setSelectedCategory(null);
         setSearchQuery("");
       }} className="w-full">
@@ -574,18 +607,18 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               {filteredWeapons.map((weapon) => {
-                const isSelected = selectedWeapon?.id === weapon.id;
+                const isInCart = cart.some(w => w.id === weapon.id);
                 return (
                   <div
                     key={weapon.id}
-                    onClick={() => handleSelectWeapon(weapon)}
+                    onClick={() => handleToggleWeapon(weapon)}
                     className={`relative cursor-pointer rounded-xl border-2 p-3 transition-all hover:shadow-xl hover:scale-[1.02] ${
-                      isSelected
+                      isInCart
                         ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-lg"
                         : "border-border hover:border-primary/50 bg-card"
                     }`}
                   >
-                    {isSelected && (
+                    {isInCart && (
                       <div className="absolute top-2 right-2 w-6 h-6 bg-primary rounded-full flex items-center justify-center z-10">
                         <Check className="w-4 h-4 text-primary-foreground" />
                       </div>
@@ -616,60 +649,101 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
             </div>
           )}
 
-          {/* Purchase Button */}
-          {selectedWeapon && plan && (
+          {/* Cart Summary */}
+          {cart.length > 0 && plan && (
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur border-t z-50">
-              <div className="container mx-auto flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted border">
-                    {selectedWeapon.image_url ? (
-                      <img src={selectedWeapon.image_url} alt={selectedWeapon.name} className="w-full h-full object-contain p-1" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Sword className="w-6 h-6 text-muted-foreground" />
+              <div className="container mx-auto">
+                {/* Cart Items Preview */}
+                <div className="flex items-center gap-2 mb-3 overflow-x-auto pb-2">
+                  <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
+                    Carrinho ({cart.length}):
+                  </span>
+                  <div className="flex gap-2">
+                    {cart.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center gap-1 bg-muted rounded-lg px-2 py-1 group"
+                      >
+                        <div className="w-8 h-6 rounded overflow-hidden bg-background border flex-shrink-0">
+                          {item.image_url ? (
+                            <img src={item.image_url} alt={item.name} className="w-full h-full object-contain" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Sword className="w-3 h-3 text-muted-foreground" />
+                            </div>
+                          )}
+                        </div>
+                        <span className="text-xs font-medium truncate max-w-[80px]">{item.name}</span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeFromCart(item.id);
+                          }}
+                          className="w-4 h-4 rounded-full bg-destructive/80 hover:bg-destructive flex items-center justify-center ml-1"
+                        >
+                          <X className="w-3 h-3 text-destructive-foreground" />
+                        </button>
                       </div>
-                    )}
+                    ))}
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearCart}
+                    className="text-destructive hover:text-destructive whitespace-nowrap"
+                  >
+                    Limpar
+                  </Button>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="font-bold text-sm">{selectedWeapon.name}</p>
-                    <p className="text-xs text-muted-foreground">{plan.name} - R$ {Number(plan.price).toFixed(2)}</p>
+                    <p className="font-bold text-lg">
+                      Total: R$ {getTotalPrice().toFixed(2)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {cart.length} arma{cart.length > 1 ? 's' : ''} × R$ {Number(plan.price).toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button onClick={handlePurchase} disabled={purchasing} className="gap-2">
+                      {purchasing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Processando...
+                        </>
+                      ) : (
+                        <>
+                          <QrCode className="w-4 h-4" />
+                          Comprar com PIX
+                        </>
+                      )}
+                    </Button>
+                    
+                    {/* Admin Test Button */}
+                    {isAdmin && (
+                      <Button 
+                        onClick={handleTestPurchase} 
+                        disabled={testPurchasing}
+                        variant="outline"
+                        className="gap-2 border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white"
+                      >
+                        {testPurchasing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Testando...
+                          </>
+                        ) : (
+                          <>
+                            <AlertTriangle className="w-4 h-4" />
+                            Teste Admin
+                          </>
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </div>
-                <Button onClick={handlePurchase} disabled={purchasing} className="gap-2">
-                  {purchasing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Processando...
-                    </>
-                  ) : (
-                    <>
-                      <QrCode className="w-4 h-4" />
-                      Comprar com PIX
-                    </>
-                  )}
-                </Button>
-                
-                {/* Admin Test Button */}
-                {isAdmin && (
-                  <Button 
-                    onClick={handleTestPurchase} 
-                    disabled={testPurchasing}
-                    variant="outline"
-                    className="gap-2 border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white"
-                  >
-                    {testPurchasing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Testando...
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle className="w-4 h-4" />
-                        Teste Admin
-                      </>
-                    )}
-                  </Button>
-                )}
               </div>
             </div>
           )}
@@ -691,37 +765,47 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
               Finalizar Compra
             </DialogTitle>
             <DialogDescription>
-              {selectedWeapon?.name}
+              {cart.length} arma{cart.length > 1 ? 's' : ''} selecionada{cart.length > 1 ? 's' : ''}
             </DialogDescription>
           </DialogHeader>
           
           <div className="flex flex-col gap-4 py-4">
-            {/* Selected Weapon Preview */}
-            {selectedWeapon && (
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border">
-                <div className="w-16 h-12 rounded-lg overflow-hidden bg-background border">
-                  {selectedWeapon.image_url ? (
-                    <img src={selectedWeapon.image_url} alt={selectedWeapon.name} className="w-full h-full object-contain p-1" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Sword className="w-6 h-6 text-muted-foreground" />
-                    </div>
-                  )}
+            {/* Cart Items Preview */}
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {cart.map((item) => (
+                <div key={item.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted/50 border">
+                  <div className="w-12 h-8 rounded overflow-hidden bg-background border flex-shrink-0">
+                    {item.image_url ? (
+                      <img src={item.image_url} alt={item.name} className="w-full h-full object-contain p-1" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Sword className="w-4 h-4 text-muted-foreground" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm truncate">{item.name}</p>
+                    <Badge variant="secondary" className="text-xs">{item.category}</Badge>
+                  </div>
+                  <button
+                    onClick={() => removeFromCart(item.id)}
+                    className="w-6 h-6 rounded-full bg-destructive/80 hover:bg-destructive flex items-center justify-center flex-shrink-0"
+                  >
+                    <X className="w-4 h-4 text-destructive-foreground" />
+                  </button>
                 </div>
-                <div>
-                  <p className="font-bold text-sm">{selectedWeapon.name}</p>
-                  <Badge variant="secondary" className="text-xs">{selectedWeapon.category}</Badge>
-                </div>
-              </div>
-            )}
+              ))}
+            </div>
 
             {/* Price Display */}
             {selectedPlan && (
               <div className="p-4 rounded-xl bg-muted/50 border">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-muted-foreground">Valor original:</span>
+                  <span className="text-sm text-muted-foreground">
+                    {cart.length} arma{cart.length > 1 ? 's' : ''} × R$ {Number(selectedPlan.price).toFixed(2)}
+                  </span>
                   <span className={appliedCoupon ? "line-through text-muted-foreground" : "font-bold"}>
-                    R$ {Number(selectedPlan.price).toFixed(2)}
+                    R$ {getTotalPrice().toFixed(2)}
                   </span>
                 </div>
                 {appliedCoupon && (
@@ -729,13 +813,13 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm text-green-500">Desconto ({appliedCoupon.discount_percent}%):</span>
                       <span className="text-green-500">
-                        - R$ {(Number(selectedPlan.price) * appliedCoupon.discount_percent / 100).toFixed(2)}
+                        - R$ {(getTotalPrice() * appliedCoupon.discount_percent / 100).toFixed(2)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between border-t pt-2">
                       <span className="font-bold">Total:</span>
                       <span className="font-bold text-lg text-primary">
-                        R$ {getDiscountedPrice(Number(selectedPlan.price)).toFixed(2)}
+                        R$ {getDiscountedTotal().toFixed(2)}
                       </span>
                     </div>
                   </>
@@ -781,13 +865,13 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
               )}
             </div>
 
-            <Button onClick={handlePixPayment} className="w-full gap-2 h-12">
+            <Button onClick={handlePixPayment} disabled={cart.length === 0} className="w-full gap-2 h-12">
               <QrCode className="w-5 h-5" />
               Pagar com PIX
             </Button>
 
             <p className="text-xs text-muted-foreground text-center">
-              A arma será creditada após confirmação do pagamento
+              As armas serão creditadas após confirmação do pagamento
             </p>
           </div>
         </DialogContent>
@@ -843,8 +927,8 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
         </DialogContent>
       </Dialog>
 
-      {/* Bottom padding when weapon selected */}
-      {selectedWeapon && <div className="h-24" />}
+      {/* Bottom padding when cart has items */}
+      {cart.length > 0 && <div className="h-32" />}
     </div>
   );
 };
