@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ShoppingCart, Download, RefreshCw, FileText, CalendarIcon, Lock } from "lucide-react";
+import { Loader2, ShoppingCart, Download, RefreshCw, FileText, CalendarIcon, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format, startOfMonth, endOfMonth, setMonth, setYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -18,6 +18,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface WeaponSelected {
   id: string;
@@ -57,6 +66,11 @@ export const AdminHistory = () => {
   const [selectedMonth, setSelectedMonth] = useState<string>(String(new Date().getMonth()));
   const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
   const { hasFinancialAccess } = useAuth();
+  
+  // Edit price modal state
+  const [editingPurchase, setEditingPurchase] = useState<PurchaseHistory | null>(null);
+  const [editPriceValue, setEditPriceValue] = useState<string>("");
+  const [savingPrice, setSavingPrice] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -127,6 +141,40 @@ export const AdminHistory = () => {
   useEffect(() => {
     fetchData();
   }, [hasFinancialAccess]);
+
+  const handleEditPrice = (purchase: PurchaseHistory) => {
+    setEditingPurchase(purchase);
+    const currentPrice = purchase.price_paid ?? purchase.shop_plans?.price ?? 0;
+    setEditPriceValue(currentPrice.toFixed(2));
+  };
+
+  const handleSavePrice = async () => {
+    if (!editingPurchase) return;
+    
+    const newPrice = parseFloat(editPriceValue.replace(",", "."));
+    if (isNaN(newPrice) || newPrice < 0) {
+      toast.error("Valor inválido");
+      return;
+    }
+
+    setSavingPrice(true);
+    const { error } = await supabase
+      .from("purchases")
+      .update({ price_paid: newPrice })
+      .eq("id", editingPurchase.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar preço");
+      console.error(error);
+    } else {
+      toast.success("Preço atualizado com sucesso!");
+      setPurchases(prev => 
+        prev.map(p => p.id === editingPurchase.id ? { ...p, price_paid: newPrice } : p)
+      );
+      setEditingPurchase(null);
+    }
+    setSavingPrice(false);
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -353,6 +401,7 @@ export const AdminHistory = () => {
                         <TableHead>Valor</TableHead>
                         <TableHead>PIN</TableHead>
                         <TableHead>Status</TableHead>
+                        <TableHead className="w-10"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -403,6 +452,16 @@ export const AdminHistory = () => {
                           <TableCell>
                             {getStatusBadge(purchase.payment_status)}
                           </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEditPrice(purchase)}
+                              title="Editar preço pago"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -412,6 +471,48 @@ export const AdminHistory = () => {
             </Card>
           </TabsContent>
         )}
+
+        {/* Edit Price Modal */}
+        <Dialog open={!!editingPurchase} onOpenChange={(open) => !open && setEditingPurchase(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar Preço Pago</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Usuário</Label>
+                <p className="text-sm text-muted-foreground">
+                  {editingPurchase?.profiles?.nick || editingPurchase?.profiles?.email || "—"}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label>Pacote</Label>
+                <p className="text-sm text-muted-foreground">
+                  {editingPurchase?.shop_plans?.name || "—"}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="price">Preço Pago (R$)</Label>
+                <Input
+                  id="price"
+                  type="text"
+                  value={editPriceValue}
+                  onChange={(e) => setEditPriceValue(e.target.value)}
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditingPurchase(null)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleSavePrice} disabled={savingPrice}>
+                {savingPrice && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Salvar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <TabsContent value="downloads">
           <Card>
