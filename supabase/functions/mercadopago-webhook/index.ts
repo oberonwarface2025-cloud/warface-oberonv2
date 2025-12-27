@@ -240,101 +240,116 @@ Deno.serve(async (req) => {
 
       // If payment is approved and purchase not yet completed
       if (paymentData.status === 'approved' && purchase.payment_status !== 'approved') {
-        console.log('Payment approved, assigning PIN(s)...')
+        console.log('Payment approved, processing...')
 
         const shopPlan = purchase.shop_plans;
-        console.log(`Plan: ${shopPlan.name}, cash: ${shopPlan.cash_amount}, crown: ${shopPlan.crown_amount}, gp: ${shopPlan.gp_amount}`);
+        console.log(`Plan: ${shopPlan.name}, type: ${shopPlan.plan_type}, cash: ${shopPlan.cash_amount}, crown: ${shopPlan.crown_amount}, gp: ${shopPlan.gp_amount}`);
 
-        // Determine which currency types the plan has
-        const currenciesToAssign: string[] = [];
-        if (shopPlan.cash_amount > 0) currenciesToAssign.push('CASH');
-        if (shopPlan.crown_amount > 0) currenciesToAssign.push('CROWN');
-        if (shopPlan.gp_amount > 0) currenciesToAssign.push('GP');
-
-        console.log('Currencies to assign:', currenciesToAssign);
+        // Check if this is a weapon-only plan (no PINs needed)
+        const isWeaponOnlyPlan = shopPlan.plan_type?.startsWith('weapon_') || 
+          (shopPlan.has_permanent_weapons && shopPlan.cash_amount === 0 && shopPlan.crown_amount === 0 && shopPlan.gp_amount === 0);
 
         const assignedPins: string[] = [];
         const assignedPinsDetails: Array<{ pinCode: string; currencyType: string }> = [];
 
-        for (const currencyType of currenciesToAssign) {
-          const { data: availablePins, error: pinError } = await supabaseAdmin
-            .from('cash_pins')
-            .select('*')
-            .eq('shop_plan_id', purchase.shop_plan_id)
-            .eq('currency_type', currencyType)
-            .eq('is_used', false)
-            .limit(1)
+        // Only process PINs if this is NOT a weapon-only plan
+        if (!isWeaponOnlyPlan) {
+          // Determine which currency types the plan has
+          const currenciesToAssign: string[] = [];
+          if (shopPlan.cash_amount > 0) currenciesToAssign.push('CASH');
+          if (shopPlan.crown_amount > 0) currenciesToAssign.push('CROWN');
+          if (shopPlan.gp_amount > 0) currenciesToAssign.push('GP');
 
-          if (pinError || !availablePins || availablePins.length === 0) {
-            console.error(`No available ${currencyType} PIN for plan ${purchase.shop_plan_id}`);
-            continue;
+          console.log('Currencies to assign:', currenciesToAssign);
+
+          for (const currencyType of currenciesToAssign) {
+            const { data: availablePins, error: pinError } = await supabaseAdmin
+              .from('cash_pins')
+              .select('*')
+              .eq('shop_plan_id', purchase.shop_plan_id)
+              .eq('currency_type', currencyType)
+              .eq('is_used', false)
+              .limit(1)
+
+            if (pinError || !availablePins || availablePins.length === 0) {
+              console.error(`No available ${currencyType} PIN for plan ${purchase.shop_plan_id}`);
+              continue;
+            }
+
+            const selectedPin = availablePins[0];
+
+            // Mark PIN as used and assign to user
+            const { error: updatePinError } = await supabaseAdmin
+              .from('cash_pins')
+              .update({
+                is_used: true,
+                purchased_by: purchase.user_id,
+                purchased_at: new Date().toISOString(),
+              })
+              .eq('id', selectedPin.id)
+
+            if (updatePinError) {
+              console.error(`Error updating ${currencyType} PIN:`, updatePinError);
+              continue;
+            }
+
+            // Link PIN to purchase via purchase_pins table
+            const { error: linkError } = await supabaseAdmin
+              .from('purchase_pins')
+              .insert({
+                purchase_id: purchase.id,
+                cash_pin_id: selectedPin.id
+              });
+
+            if (linkError) {
+              console.error(`Error linking ${currencyType} PIN to purchase:`, linkError);
+            }
+
+            assignedPins.push(selectedPin.id);
+            assignedPinsDetails.push({ pinCode: selectedPin.pin_code, currencyType: currencyType });
+            console.log(`Assigned ${currencyType} PIN: ${selectedPin.id}`);
           }
 
-          const selectedPin = availablePins[0];
-
-          // Mark PIN as used and assign to user
-          const { error: updatePinError } = await supabaseAdmin
-            .from('cash_pins')
-            .update({
-              is_used: true,
-              purchased_by: purchase.user_id,
-              purchased_at: new Date().toISOString(),
-            })
-            .eq('id', selectedPin.id)
-
-          if (updatePinError) {
-            console.error(`Error updating ${currencyType} PIN:`, updatePinError);
-            continue;
+          if (assignedPins.length === 0 && currenciesToAssign.length > 0) {
+            // No PINs were assigned but were expected
+            await supabaseAdmin
+              .from('purchases')
+              .update({ 
+                payment_status: 'error_no_pins',
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', purchase.id)
+            return new Response('OK', { status: 200, headers: corsHeaders })
           }
-
-          // Link PIN to purchase via purchase_pins table
-          const { error: linkError } = await supabaseAdmin
-            .from('purchase_pins')
-            .insert({
-              purchase_id: purchase.id,
-              cash_pin_id: selectedPin.id
-            });
-
-          if (linkError) {
-            console.error(`Error linking ${currencyType} PIN to purchase:`, linkError);
-          }
-
-          assignedPins.push(selectedPin.id);
-          assignedPinsDetails.push({ pinCode: selectedPin.pin_code, currencyType: currencyType });
-          console.log(`Assigned ${currencyType} PIN: ${selectedPin.id}`);
+        } else {
+          console.log('Weapon-only plan detected - skipping PIN assignment');
         }
 
-        if (assignedPins.length === 0) {
-          // No PINs were assigned
-          await supabaseAdmin
-            .from('purchases')
-            .update({ 
-              payment_status: 'error_no_pins',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', purchase.id)
-          return new Response('OK', { status: 200, headers: corsHeaders })
+        // Update purchase with approved status
+        const updateData: any = {
+          payment_status: 'approved',
+          updated_at: new Date().toISOString(),
+        };
+        
+        // Only set cash_pin_id if we have assigned PINs
+        if (assignedPins.length > 0) {
+          updateData.cash_pin_id = assignedPins[0];
         }
 
-        // Update purchase with approved status and first PIN (for backward compatibility)
         const { error: updatePurchaseError } = await supabaseAdmin
           .from('purchases')
-          .update({
-            payment_status: 'approved',
-            cash_pin_id: assignedPins[0], // Keep first PIN for backward compatibility
-            updated_at: new Date().toISOString(),
-          })
+          .update(updateData)
           .eq('id', purchase.id)
 
         if (updatePurchaseError) {
           console.error('Error updating purchase:', updatePurchaseError)
         }
 
-        console.log(`Purchase completed with ${assignedPins.length} PIN(s)`);
+        console.log(`Purchase completed. PINs: ${assignedPins.length}, Weapon plan: ${isWeaponOnlyPlan}`);
 
         // Fetch weapon request if plan has permanent weapons
         let selectedWeapons: Array<{ name: string; category: string }> | null = null;
-        if (shopPlan.has_permanent_weapons) {
+        if (shopPlan.has_permanent_weapons || isWeaponOnlyPlan) {
           const { data: weaponRequest } = await supabaseAdmin
             .from('weapon_requests')
             .select('weapons_selected')
@@ -360,7 +375,7 @@ Deno.serve(async (req) => {
           gpAmount: shopPlan.gp_amount || 0,
           paymentMethod: paymentMethod,
           purchaseDate: new Date().toISOString(),
-          hasWeapons: shopPlan.has_permanent_weapons || false,
+          hasWeapons: shopPlan.has_permanent_weapons || isWeaponOnlyPlan,
           weaponCount: shopPlan.weapon_count || 0,
           selectedWeapons: selectedWeapons,
           assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null
