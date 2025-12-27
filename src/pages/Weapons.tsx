@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: 
 };
 
 const Weapons = () => {
+  const { isAdmin } = useAuth();
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -54,9 +56,6 @@ const Weapons = () => {
   const fetchWeapons = async () => {
     setLoading(true);
     try {
-      // Admin needs to see all weapons (active and inactive)
-      // We'll use service role or just fetch all - but RLS only allows active for non-admins
-      // For public viewing, we show all that the user can see
       const pageSize = 1000;
       let from = 0;
       const all: Weapon[] = [];
@@ -87,15 +86,21 @@ const Weapons = () => {
   // Get unique categories from weapons
   const availableCategories = [...new Set(weapons.map(w => w.category))];
 
-  // Filter weapons
+  // Filter weapons - non-admins only see active weapons
   const filteredWeapons = useMemo(() => {
     let result = weapons;
+
+    // Non-admins only see active weapons
+    if (!isAdmin) {
+      result = result.filter(w => w.is_active);
+    }
 
     if (selectedCategory) {
       result = result.filter(w => w.category === selectedCategory);
     }
 
-    if (showActiveOnly !== null) {
+    // Status filter only available for admins
+    if (isAdmin && showActiveOnly !== null) {
       result = result.filter(w => w.is_active === showActiveOnly);
     }
 
@@ -108,7 +113,7 @@ const Weapons = () => {
     }
 
     return result;
-  }, [weapons, selectedCategory, showActiveOnly, searchQuery]);
+  }, [weapons, selectedCategory, showActiveOnly, searchQuery, isAdmin]);
 
   // Group weapons by category
   const weaponsByCategory = useMemo(() => {
@@ -147,12 +152,14 @@ const Weapons = () => {
               <Eye className="w-4 h-4 text-green-500" />
               {totalActive} Ativas
             </Badge>
-            <Badge variant="secondary" className="text-sm py-1 px-3 gap-2">
-              <EyeOff className="w-4 h-4 text-red-500" />
-              {totalInactive} Inativas
-            </Badge>
+            {isAdmin && (
+              <Badge variant="secondary" className="text-sm py-1 px-3 gap-2">
+                <EyeOff className="w-4 h-4 text-red-500" />
+                {totalInactive} Inativas
+              </Badge>
+            )}
             <Badge variant="outline" className="text-sm py-1 px-3">
-              {weapons.length} Total
+              {isAdmin ? weapons.length : totalActive} Total
             </Badge>
           </div>
         </div>
@@ -209,36 +216,38 @@ const Weapons = () => {
               })}
             </div>
 
-            {/* Status Filter */}
-            <div className="flex gap-2">
-              <Button
-                variant={showActiveOnly === null ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowActiveOnly(null)}
-                className="h-10"
-              >
-                <Filter className="w-4 h-4 mr-1" />
-                Todas
-              </Button>
-              <Button
-                variant={showActiveOnly === true ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowActiveOnly(true)}
-                className="h-10 gap-1"
-              >
-                <Eye className="w-4 h-4" />
-                Ativas
-              </Button>
-              <Button
-                variant={showActiveOnly === false ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowActiveOnly(false)}
-                className="h-10 gap-1"
-              >
-                <EyeOff className="w-4 h-4" />
-                Inativas
-              </Button>
-            </div>
+            {/* Status Filter - Only for admins */}
+            {isAdmin && (
+              <div className="flex gap-2">
+                <Button
+                  variant={showActiveOnly === null ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setShowActiveOnly(null)}
+                  className="h-10"
+                >
+                  <Filter className="w-4 h-4 mr-1" />
+                  Todas
+                </Button>
+                <Button
+                  variant={showActiveOnly === true ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setShowActiveOnly(true)}
+                  className="h-10 gap-1"
+                >
+                  <Eye className="w-4 h-4" />
+                  Ativas
+                </Button>
+                <Button
+                  variant={showActiveOnly === false ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setShowActiveOnly(false)}
+                  className="h-10 gap-1"
+                >
+                  <EyeOff className="w-4 h-4" />
+                  Inativas
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Results count */}
@@ -246,7 +255,7 @@ const Weapons = () => {
             <span className="text-sm text-muted-foreground">
               {filteredWeapons.length} arma(s) encontrada(s)
             </span>
-            {(searchQuery || selectedCategory || showActiveOnly !== null) && (
+            {(searchQuery || selectedCategory || (isAdmin && showActiveOnly !== null)) && (
               <Button
                 variant="ghost"
                 size="sm"
