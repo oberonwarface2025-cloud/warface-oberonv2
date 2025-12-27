@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 interface ShopPlan {
@@ -36,8 +36,19 @@ interface DiscountCoupon {
   created_at: string;
 }
 
+interface WeaponPlan {
+  id: string;
+  name: string;
+  price: number;
+  description: string | null;
+  is_active: boolean;
+  plan_type: string;
+  weapon_count: number;
+}
+
 const AdminShop = () => {
   const [plans, setPlans] = useState<ShopPlan[]>([]);
+  const [weaponPlans, setWeaponPlans] = useState<WeaponPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<ShopPlan | null>(null);
@@ -68,6 +79,7 @@ const AdminShop = () => {
 
   useEffect(() => {
     fetchPlans();
+    fetchWeaponPlans();
     fetchCoupons();
   }, []);
 
@@ -76,6 +88,7 @@ const AdminShop = () => {
       const { data, error } = await supabase
         .from("shop_plans")
         .select("*")
+        .or("plan_type.eq.cash,plan_type.is.null")
         .order("order_index", { ascending: true });
 
       if (error) throw error;
@@ -85,6 +98,53 @@ const AdminShop = () => {
       toast.error("Erro ao carregar planos");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchWeaponPlans = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("shop_plans")
+        .select("id, name, price, description, is_active, plan_type, weapon_count")
+        .in("plan_type", ["weapon_gold", "weapon_custom", "weapon_variadas"])
+        .order("order_index", { ascending: true });
+
+      if (error) throw error;
+      setWeaponPlans(data || []);
+    } catch (error) {
+      console.error("Error fetching weapon plans:", error);
+    }
+  };
+
+  const toggleWeaponPlan = async (plan: WeaponPlan) => {
+    try {
+      const { error } = await supabase
+        .from("shop_plans")
+        .update({ is_active: !plan.is_active, updated_at: new Date().toISOString() })
+        .eq("id", plan.id);
+
+      if (error) throw error;
+      toast.success(`${plan.name} ${!plan.is_active ? "ativado" : "desativado"}!`);
+      fetchWeaponPlans();
+    } catch (error) {
+      console.error("Error toggling weapon plan:", error);
+      toast.error("Erro ao atualizar plano");
+    }
+  };
+
+  const updateWeaponPlanPrice = async (planId: string, newPrice: number) => {
+    try {
+      const { error } = await supabase
+        .from("shop_plans")
+        .update({ price: newPrice, updated_at: new Date().toISOString() })
+        .eq("id", planId);
+
+      if (error) throw error;
+      toast.success("Preço atualizado!");
+      fetchWeaponPlans();
+    } catch (error) {
+      console.error("Error updating price:", error);
+      toast.error("Erro ao atualizar preço");
     }
   };
 
@@ -300,8 +360,103 @@ const AdminShop = () => {
     });
   };
 
+  const getWeaponPlanIcon = (planType: string) => {
+    switch (planType) {
+      case "weapon_gold": return Crown;
+      case "weapon_custom": return Sparkles;
+      default: return Sword;
+    }
+  };
+
+  const getWeaponPlanColor = (planType: string) => {
+    switch (planType) {
+      case "weapon_gold": return "text-yellow-500 bg-yellow-500/10 border-yellow-500/50";
+      case "weapon_custom": return "text-purple-500 bg-purple-500/10 border-purple-500/50";
+      default: return "text-cyan-500 bg-cyan-500/10 border-cyan-500/50";
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Weapon Plans Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Sword className="w-5 h-5 text-orange-500" />
+            <CardTitle>Loja de Armas</CardTitle>
+          </div>
+          <CardDescription>
+            Ative/desative e configure os preços das categorias de armas.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {weaponPlans.map((plan) => {
+              const Icon = getWeaponPlanIcon(plan.plan_type);
+              const colorClass = getWeaponPlanColor(plan.plan_type);
+              return (
+                <div
+                  key={plan.id}
+                  className={`relative p-4 rounded-xl border-2 ${colorClass} ${!plan.is_active ? 'opacity-50 grayscale' : ''}`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <Icon className="w-5 h-5" />
+                      <h3 className="font-bold">{plan.name}</h3>
+                    </div>
+                    <Switch
+                      checked={plan.is_active}
+                      onCheckedChange={() => toggleWeaponPlan(plan)}
+                    />
+                  </div>
+                  
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {plan.description || `${plan.weapon_count} arma(s) permanente(s)`}
+                  </p>
+                  
+                  <div className="flex items-center gap-2">
+                    <Label className="text-sm">Preço:</Label>
+                    <div className="flex items-center gap-1">
+                      <span className="text-sm text-muted-foreground">R$</span>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        className="w-24 h-8"
+                        defaultValue={Number(plan.price).toFixed(2)}
+                        onBlur={(e) => {
+                          const newPrice = parseFloat(e.target.value);
+                          if (!isNaN(newPrice) && newPrice !== Number(plan.price)) {
+                            updateWeaponPlanPrice(plan.id, newPrice);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            (e.target as HTMLInputElement).blur();
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                  
+                  <Badge 
+                    variant={plan.is_active ? "default" : "secondary"} 
+                    className="absolute top-2 right-2 text-xs"
+                  >
+                    {plan.is_active ? "Ativo" : "Inativo"}
+                  </Badge>
+                </div>
+              );
+            })}
+            
+            {weaponPlans.length === 0 && (
+              <div className="col-span-3 text-center py-8 text-muted-foreground">
+                Nenhum plano de armas encontrado
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
