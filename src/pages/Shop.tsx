@@ -523,18 +523,18 @@ const Shop = () => {
                     onClick={() => setActiveShop('cash')}
                     className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
                       activeShop === 'cash' 
-                        ? 'bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/30' 
-                        : 'bg-card/50 border border-border hover:border-primary/50 hover:bg-card'
+                        ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30' 
+                        : 'bg-card border border-border hover:border-primary/50'
                     }`}
                   >
                     <div className={`p-2 rounded-lg ${activeShop === 'cash' ? 'bg-white/20' : 'bg-primary/10'}`}>
-                      <ShoppingCart className={`w-6 h-6 ${activeShop === 'cash' ? 'text-white' : 'text-primary'}`} />
+                      <ShoppingCart className={`w-6 h-6 ${activeShop === 'cash' ? 'text-primary-foreground' : 'text-primary'}`} />
                     </div>
                     <div className="text-left">
-                      <div className={`text-lg font-bold ${activeShop === 'cash' ? 'text-white' : 'text-foreground'}`}>
-                        LOJA DE <span className={activeShop === 'cash' ? 'text-yellow-300' : 'text-primary'}>CASH</span>
+                      <div className={`text-lg font-bold ${activeShop === 'cash' ? 'text-primary-foreground' : 'text-foreground'}`}>
+                        LOJA DE CASH
                       </div>
-                      <div className={`text-xs ${activeShop === 'cash' ? 'text-white/70' : 'text-muted-foreground'}`}>
+                      <div className={`text-xs ${activeShop === 'cash' ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
                         Comprar moedas e pacotes
                       </div>
                     </div>
@@ -544,8 +544,8 @@ const Shop = () => {
                     onClick={() => setActiveShop('weapons')}
                     className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
                       activeShop === 'weapons' 
-                        ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/30' 
-                        : 'bg-card/50 border border-border hover:border-orange-500/50 hover:bg-card'
+                        ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30' 
+                        : 'bg-card border border-border hover:border-orange-500/50'
                     }`}
                   >
                     <div className={`p-2 rounded-lg ${activeShop === 'weapons' ? 'bg-white/20' : 'bg-orange-500/10'}`}>
@@ -553,7 +553,7 @@ const Shop = () => {
                     </div>
                     <div className="text-left">
                       <div className={`text-lg font-bold ${activeShop === 'weapons' ? 'text-white' : 'text-foreground'}`}>
-                        LOJA DE <span className={activeShop === 'weapons' ? 'text-yellow-300' : 'text-orange-500'}>ARMAS</span>
+                        LOJA DE ARMAS
                       </div>
                       <div className={`text-xs ${activeShop === 'weapons' ? 'text-white/70' : 'text-muted-foreground'}`}>
                         Comprar armas permanentes
