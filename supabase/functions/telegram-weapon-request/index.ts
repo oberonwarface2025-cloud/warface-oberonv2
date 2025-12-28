@@ -56,12 +56,28 @@ Deno.serve(async (req) => {
       second: '2-digit'
     })
 
+    // Classes that should NOT send Telegram notifications
+    const excludedCategories = ['Engenheiro', 'Médico', 'Medico']
+    
     let message: string
+    let filteredWeapons: WeaponInfo[] = []
 
     // Check if multiple weapons were sent
     if (weapons && weapons.length > 0) {
-      // Build weapon list
-      const weaponLines = weapons.map((w, index) => {
+      // Filter out excluded categories
+      filteredWeapons = weapons.filter(w => !excludedCategories.includes(w.category || ''))
+      
+      // If all weapons are from excluded categories, skip notification
+      if (filteredWeapons.length === 0) {
+        console.log('All weapons are from excluded categories (Engenheiro/Médico), skipping Telegram notification')
+        return new Response(JSON.stringify({ success: true, skipped: true, reason: 'excluded_categories' }), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      
+      // Build weapon list with only non-excluded weapons
+      const weaponLines = filteredWeapons.map((w, index) => {
         return `  ${index + 1}. ${w.name}${w.category ? ` (${w.category})` : ''}`
       }).join('\n')
 
@@ -71,7 +87,7 @@ Deno.serve(async (req) => {
 👤 *Nick do Jogador:* ${playerNick}
 📦 *Pacote:* ${planName}
 
-🎯 *Armas Solicitadas (${weapons.length}):*
+🎯 *Armas Solicitadas (${filteredWeapons.length}):*
 ${weaponLines}
 
 📅 *Data:* ${formattedDate}
@@ -80,7 +96,7 @@ ${weaponLines}
 ⚠️ Aguardando entrega das armas!
       `.trim()
     } else {
-      // Legacy single weapon format
+      // Legacy single weapon format - check category from description or skip if it's excluded
       const descriptionLine = weaponDescription ? `\n📝 *Descrição:* ${weaponDescription}` : ''
       
       message = `
