@@ -56,6 +56,7 @@ interface UserProfile {
 }
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
+const DEVELOPER_EMAILS = ["weltomtavares01@gmail.com", "warfaceoberon2025@gmail.com"];
 
 const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -108,7 +109,20 @@ const AdminUsers = () => {
     }
   };
 
-  const toggleAdminRole = async (userId: string, currentRole: string) => {
+  const toggleAdminRole = async (userId: string, currentRole: string, userEmail: string) => {
+    // Check if trying to remove admin from a developer account
+    if (currentRole === "admin" && DEVELOPER_EMAILS.includes(userEmail)) {
+      // Only the developer themselves can remove their own admin
+      if (currentUser?.email !== userEmail) {
+        toast({
+          title: "Ação não permitida",
+          description: "Apenas os desenvolvedores podem remover seu próprio status de admin.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     try {
       const newRole = currentRole === "admin" ? "user" : "admin";
 
@@ -396,41 +410,50 @@ const AdminUsers = () => {
                       <TableCell>{formatDate(user.created_at)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          {/* Toggle Admin Button */}
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant={user.role === "admin" ? "outline" : "default"}
-                                className="gap-1"
-                              >
-                                <Shield className="w-3 h-3" />
-                                {user.role === "admin" ? "Remover Admin" : "Tornar Admin"}
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>
-                                  {user.role === "admin"
-                                    ? "Remover privilégios de admin?"
-                                    : "Promover a administrador?"}
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  {user.role === "admin"
-                                    ? `Você está prestes a remover os privilégios de administrador de ${user.nick || user.email}.`
-                                    : `Você está prestes a dar privilégios de administrador para ${user.nick || user.email}. Esta pessoa terá acesso total ao painel administrativo.`}
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => toggleAdminRole(user.id, user.role || "user")}
+                          {/* Toggle Admin Button - Hide remove option for developers unless they are removing themselves */}
+                          {!(user.role === "admin" && DEVELOPER_EMAILS.includes(user.email) && currentUser?.email !== user.email) && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  variant={user.role === "admin" ? "outline" : "default"}
+                                  className="gap-1"
                                 >
-                                  Confirmar
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+                                  <Shield className="w-3 h-3" />
+                                  {user.role === "admin" ? "Remover Admin" : "Tornar Admin"}
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>
+                                    {user.role === "admin"
+                                      ? "Remover privilégios de admin?"
+                                      : "Promover a administrador?"}
+                                  </AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    {user.role === "admin"
+                                      ? `Você está prestes a remover os privilégios de administrador de ${user.nick || user.email}.`
+                                      : `Você está prestes a dar privilégios de administrador para ${user.nick || user.email}. Esta pessoa terá acesso total ao painel administrativo.`}
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => toggleAdminRole(user.id, user.role || "user", user.email)}
+                                  >
+                                    Confirmar
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
+                          {/* Show badge for protected developers */}
+                          {user.role === "admin" && DEVELOPER_EMAILS.includes(user.email) && currentUser?.email !== user.email && (
+                            <Badge variant="outline" className="gap-1 text-blue-600 border-blue-600/50 bg-blue-500/10">
+                              <Crown className="w-3 h-3" />
+                              Desenvolvedor
+                            </Badge>
+                          )}
 
                           {/* More Actions Dropdown */}
                           <DropdownMenu>
