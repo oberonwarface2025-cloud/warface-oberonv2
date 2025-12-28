@@ -47,7 +47,7 @@ const AdminSettings = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const CREDENTIALS_PASSWORD = "oberonpatricknavyk";
+  const CREDENTIALS_PASSWORD = "3598264835982648";
 
   const handleUnlockCredentials = () => {
     if (passwordInput === CREDENTIALS_PASSWORD) {
