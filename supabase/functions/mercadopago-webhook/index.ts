@@ -362,24 +362,41 @@ Deno.serve(async (req) => {
           }
         }
 
-        // Send Telegram notification
+        // Check if user is admin with financial access
+        const { data: userRole } = await supabaseAdmin
+          .from('user_roles')
+          .select('role, financial_access')
+          .eq('user_id', purchase.user_id)
+          .eq('role', 'admin')
+          .maybeSingle()
+        
+        const isAdminWithFinancialAccess = userRole?.role === 'admin' && userRole?.financial_access === true
+        const planPrice = Number(shopPlan.price)
+        
+        // Send Telegram notification only if price >= 100 OR user is admin with financial access
         const playerNick = userProfile?.nick || 'Não informado'
         const playerEmail = userProfile?.email || 'Não informado'
-        await sendTelegramNotification({
-          planName: shopPlan.name,
-          price: Number(shopPlan.price),
-          playerNick: playerNick,
-          playerEmail: playerEmail,
-          cashAmount: shopPlan.cash_amount || 0,
-          crownAmount: shopPlan.crown_amount || 0,
-          gpAmount: shopPlan.gp_amount || 0,
-          paymentMethod: paymentMethod,
-          purchaseDate: new Date().toISOString(),
-          hasWeapons: shopPlan.has_permanent_weapons || isWeaponOnlyPlan,
-          weaponCount: shopPlan.weapon_count || 0,
-          selectedWeapons: selectedWeapons,
-          assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null
-        })
+        
+        if (planPrice >= 100 || isAdminWithFinancialAccess) {
+          await sendTelegramNotification({
+            planName: shopPlan.name,
+            price: planPrice,
+            playerNick: playerNick,
+            playerEmail: playerEmail,
+            cashAmount: shopPlan.cash_amount || 0,
+            crownAmount: shopPlan.crown_amount || 0,
+            gpAmount: shopPlan.gp_amount || 0,
+            paymentMethod: paymentMethod,
+            purchaseDate: new Date().toISOString(),
+            hasWeapons: shopPlan.has_permanent_weapons || isWeaponOnlyPlan,
+            weaponCount: shopPlan.weapon_count || 0,
+            selectedWeapons: selectedWeapons,
+            assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null
+          })
+          console.log('Telegram notification sent - price >= 100 or admin purchase')
+        } else {
+          console.log(`Skipping Telegram notification - price ${planPrice} < 100 and not admin`)
+        }
 
       } else if (paymentData.status !== 'approved') {
         // Update purchase status
