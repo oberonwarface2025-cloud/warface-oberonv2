@@ -11,10 +11,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Loader2, KeyRound } from "lucide-react";
 
-// Only allow @gmail.com emails
-const gmailSchema = z.string().email({ message: "Email inválido" }).refine(
-  (email) => email.toLowerCase().endsWith("@gmail.com"),
-  { message: "Apenas emails @gmail.com são permitidos" }
+// Only allow @yahoo.com emails
+const yahooSchema = z.string().email({ message: "Email inválido" }).refine(
+  (email) => email.toLowerCase().endsWith("@yahoo.com"),
+  { message: "Email inválido" }
 );
 const passwordSchema = z.string().min(6, { message: "Senha deve ter pelo menos 6 caracteres" });
 const nickSchema = z.string().min(3, { message: "Nick deve ter pelo menos 3 caracteres" }).max(20, { message: "Nick deve ter no máximo 20 caracteres" });
@@ -65,7 +65,7 @@ const Auth = () => {
   const validateLoginForm = () => {
     const newErrors: { email?: string; password?: string } = {};
 
-    const emailResult = gmailSchema.safeParse(email);
+    const emailResult = yahooSchema.safeParse(email);
     if (!emailResult.success) {
       newErrors.email = emailResult.error.errors[0].message;
     }
@@ -82,7 +82,7 @@ const Auth = () => {
   const validateSignupForm = () => {
     const newErrors: { email?: string; password?: string; nick?: string } = {};
 
-    const emailResult = gmailSchema.safeParse(email);
+    const emailResult = yahooSchema.safeParse(email);
     if (!emailResult.success) {
       newErrors.email = emailResult.error.errors[0].message;
     }
@@ -155,7 +155,7 @@ const Auth = () => {
     e.preventDefault();
     setResetEmailError("");
 
-    const emailResult = gmailSchema.safeParse(resetEmail);
+    const emailResult = yahooSchema.safeParse(resetEmail);
     if (!emailResult.success) {
       setResetEmailError(emailResult.error.errors[0].message);
       return;
@@ -289,11 +289,10 @@ const Auth = () => {
           <CardContent>
             <form onSubmit={handleForgotPassword} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="reset-email">Email (Gmail)</Label>
+                <Label htmlFor="reset-email">Email</Label>
                 <Input
                   id="reset-email"
                   type="email"
-                  placeholder="seu@gmail.com"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
                   className={resetEmailError ? "border-destructive" : ""}
@@ -346,11 +345,10 @@ const Auth = () => {
             <TabsContent value="signin">
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="signin-email">Email (Gmail)</Label>
+                  <Label htmlFor="signin-email">Email</Label>
                   <Input
                     id="signin-email"
                     type="email"
-                    placeholder="seu@gmail.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className={errors.email ? "border-destructive" : ""}
@@ -405,11 +403,10 @@ const Auth = () => {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email (Gmail apenas)</Label>
+                  <Label htmlFor="signup-email">Email</Label>
                   <Input
                     id="signup-email"
                     type="email"
-                    placeholder="seu@gmail.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className={errors.email ? "border-destructive" : ""}
