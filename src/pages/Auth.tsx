@@ -289,7 +289,7 @@ const Auth = () => {
           <CardContent>
             <form onSubmit={handleForgotPassword} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="reset-email">Email</Label>
+                <Label htmlFor="reset-email">Email (Gmail)</Label>
                 <Input
                   id="reset-email"
                   type="email"
@@ -345,7 +345,7 @@ const Auth = () => {
             <TabsContent value="signin">
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="signin-email">Email</Label>
+                  <Label htmlFor="signin-email">Email (Gmail)</Label>
                   <Input
                     id="signin-email"
                     type="email"
@@ -403,7 +403,7 @@ const Auth = () => {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
+                  <Label htmlFor="signup-email">Email (Gmail)</Label>
                   <Input
                     id="signup-email"
                     type="email"
