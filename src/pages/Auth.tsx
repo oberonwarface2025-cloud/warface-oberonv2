@@ -11,11 +11,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Loader2, KeyRound } from "lucide-react";
 
-// Only allow @yahoo.com emails
+// General email validation for login
+const emailSchema = z.string().email({ message: "Email inválido" });
+
+// Only allow @yahoo.com emails for new signups
 const yahooSchema = z.string().email({ message: "Email inválido" }).refine(
   (email) => email.toLowerCase().endsWith("@yahoo.com"),
   { message: "Email inválido" }
 );
+
 const passwordSchema = z.string().min(6, { message: "Senha deve ter pelo menos 6 caracteres" });
 const nickSchema = z.string().min(3, { message: "Nick deve ter pelo menos 3 caracteres" }).max(20, { message: "Nick deve ter no máximo 20 caracteres" });
 
@@ -65,7 +69,7 @@ const Auth = () => {
   const validateLoginForm = () => {
     const newErrors: { email?: string; password?: string } = {};
 
-    const emailResult = yahooSchema.safeParse(email);
+    const emailResult = emailSchema.safeParse(email);
     if (!emailResult.success) {
       newErrors.email = emailResult.error.errors[0].message;
     }
@@ -155,7 +159,7 @@ const Auth = () => {
     e.preventDefault();
     setResetEmailError("");
 
-    const emailResult = yahooSchema.safeParse(resetEmail);
+    const emailResult = emailSchema.safeParse(resetEmail);
     if (!emailResult.success) {
       setResetEmailError(emailResult.error.errors[0].message);
       return;
