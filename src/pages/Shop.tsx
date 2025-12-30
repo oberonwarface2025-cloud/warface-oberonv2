@@ -77,6 +77,9 @@ const Shop = () => {
     code: string;
     discount_percent: number;
   } | null>(null);
+
+  // Weapon shop enabled state
+  const [weaponShopEnabled, setWeaponShopEnabled] = useState(true);
   
   const { theme } = useTheme();
   const { user, isAdmin } = useAuth();
@@ -87,6 +90,7 @@ const Shop = () => {
     fetchPlans();
     fetchAvailablePins();
     fetchCreditCardSetting();
+    fetchWeaponShopSetting();
     if (user) {
       fetchUserProfile();
     }
@@ -200,6 +204,22 @@ const Shop = () => {
       }
     } catch (error) {
       console.error("Error fetching credit card setting:", error);
+    }
+  };
+
+  const fetchWeaponShopSetting = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "weapon_shop_enabled")
+        .maybeSingle();
+
+      if (!error) {
+        setWeaponShopEnabled(data?.value !== "false");
+      }
+    } catch (error) {
+      console.error("Error fetching weapon shop setting:", error);
     }
   };
 
@@ -640,31 +660,33 @@ const Shop = () => {
                     </div>
                   </button>
 
-                  <button
-                    onClick={() => setActiveShop('weapons')}
-                    className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
-                      activeShop === 'weapons' 
-                        ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30' 
-                        : 'bg-card border border-border hover:border-orange-500/50'
-                    }`}
-                  >
-                    <div className={`p-2 rounded-lg ${activeShop === 'weapons' ? 'bg-white/20' : 'bg-orange-500/10'}`}>
-                      <Crosshair className={`w-6 h-6 ${activeShop === 'weapons' ? 'text-white' : 'text-orange-500'}`} />
-                    </div>
-                    <div className="text-left">
-                      <div className={`text-lg font-bold ${activeShop === 'weapons' ? 'text-white' : 'text-foreground'}`}>
-                        LOJA DE ARMAS
+                  {weaponShopEnabled && (
+                    <button
+                      onClick={() => setActiveShop('weapons')}
+                      className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
+                        activeShop === 'weapons' 
+                          ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30' 
+                          : 'bg-card border border-border hover:border-orange-500/50'
+                      }`}
+                    >
+                      <div className={`p-2 rounded-lg ${activeShop === 'weapons' ? 'bg-white/20' : 'bg-orange-500/10'}`}>
+                        <Crosshair className={`w-6 h-6 ${activeShop === 'weapons' ? 'text-white' : 'text-orange-500'}`} />
                       </div>
-                      <div className={`text-xs ${activeShop === 'weapons' ? 'text-white/70' : 'text-muted-foreground'}`}>
-                        Comprar armas permanentes
+                      <div className="text-left">
+                        <div className={`text-lg font-bold ${activeShop === 'weapons' ? 'text-white' : 'text-foreground'}`}>
+                          LOJA DE ARMAS
+                        </div>
+                        <div className={`text-xs ${activeShop === 'weapons' ? 'text-white/70' : 'text-muted-foreground'}`}>
+                          Comprar armas permanentes
+                        </div>
                       </div>
-                    </div>
-                    {activeShop !== 'weapons' && (
-                      <div className="absolute -top-1 -right-1 px-2 py-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full animate-pulse">
-                        NOVO
-                      </div>
-                    )}
-                  </button>
+                      {activeShop !== 'weapons' && (
+                        <div className="absolute -top-1 -right-1 px-2 py-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full animate-pulse">
+                          NOVO
+                        </div>
+                      )}
+                    </button>
+                  )}
                 </div>
 
                 {activeShop === 'cash' && (
@@ -684,7 +706,7 @@ const Shop = () => {
 
         <div className="container mx-auto px-4">
           {/* Weapons Shop Section */}
-          {activeShop === 'weapons' && (
+          {activeShop === 'weapons' && weaponShopEnabled && (
             <WeaponShopSection 
               userNick={userNick}
               nickConfirmed={nickConfirmed}
