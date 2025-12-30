@@ -160,14 +160,25 @@ const HeroSection = () => {
                 size="lg"
                 className={`font-bold text-lg px-8 py-6 gap-2 group relative overflow-hidden transition-all duration-300 hover:scale-105 active:scale-95 ${
                   isFuturista 
-                    ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_25px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_50px_hsl(var(--primary)/0.7)] animate-btn-glow" 
-                    : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_50px_hsl(var(--primary)/0.8)]"
+                    ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_35px_hsl(var(--primary)/0.7)] animate-btn-glow" 
+                    : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.6)] hover:shadow-[0_0_35px_hsl(var(--primary)/0.8)]"
                 }`}
+                style={{
+                  animation: !isFuturista ? "buttonPulse 2.5s ease-in-out infinite" : undefined
+                }}
                 onClick={scrollToDownload}
               >
-                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                <Download className="w-5 h-5 transition-all duration-300 group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:animate-bounce" />
-                <span className="relative">ALISTAR-SE AGORA</span>
+                {/* Light stripe animation */}
+                <span 
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background: "linear-gradient(90deg, transparent 0%, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%, transparent 100%)",
+                    animation: "buttonLightStripe 3s ease-in-out infinite",
+                    animationDelay: "1s"
+                  }}
+                />
+                <Download className="w-5 h-5 relative z-10 transition-all duration-300 group-hover:scale-110 group-hover:-translate-y-0.5" />
+                <span className="relative z-10">ALISTAR-SE AGORA</span>
               </Button>
               <Button
                 size="lg"
