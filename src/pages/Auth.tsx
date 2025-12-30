@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff } from "lucide-react";
-import authBackground from "@/assets/auth-background.jpg";
+import authBackgroundFallback from "@/assets/auth-background.jpg";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -14,6 +14,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [wallpaper, setWallpaper] = useState<string>(authBackgroundFallback);
   const navigate = useNavigate();
 
   const validateEmail = (email: string) => {
@@ -35,6 +36,20 @@ const Auth = () => {
         navigate("/");
       }
     });
+
+    // Fetch wallpaper from site settings
+    const fetchWallpaper = async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "hero_wallpaper")
+        .single();
+      
+      if (data?.value) {
+        setWallpaper(data.value);
+      }
+    };
+    fetchWallpaper();
 
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -77,7 +92,7 @@ const Auth = () => {
       {/* Background Image with Overlay */}
       <div 
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${authBackground})` }}
+        style={{ backgroundImage: `url(${wallpaper})` }}
       />
       
       {/* Dark Overlay with Gradient */}
