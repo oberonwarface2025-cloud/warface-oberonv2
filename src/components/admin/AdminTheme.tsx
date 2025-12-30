@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Palette, Monitor, Crosshair, Save } from "lucide-react";
+import { Palette, Monitor, Crosshair, Save, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 const AdminTheme = () => {
@@ -26,6 +26,13 @@ const AdminTheme = () => {
       description: "Tema tático vermelho/preto com visual FPS, efeitos de HUD e animações militares.",
       icon: Crosshair,
       preview: "bg-gradient-to-br from-red-800 to-black",
+    },
+    {
+      id: "futurista" as SiteTheme,
+      name: "Futurista",
+      description: "Tema cyberpunk com neon cyan/roxo, animações holográficas e visual de ficção científica.",
+      icon: Zap,
+      preview: "bg-gradient-to-br from-cyan-500 via-purple-600 to-black",
     },
   ];
 
@@ -61,7 +68,7 @@ const AdminTheme = () => {
           <RadioGroup
             value={selectedTheme}
             onValueChange={(value) => setSelectedTheme(value as SiteTheme)}
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            className="grid grid-cols-1 md:grid-cols-3 gap-4"
           >
             {themes.map((t) => {
               const Icon = t.icon;
@@ -75,22 +82,20 @@ const AdminTheme = () => {
                       : "border-border hover:border-primary/50"
                   }`}
                 >
-                  <div className="flex items-start gap-4">
-                    <RadioGroupItem value={t.id} id={t.id} className="mt-1" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Icon className="w-5 h-5 text-primary" />
-                        <span className="font-semibold">{t.name}</span>
-                        {theme === t.id && (
-                          <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded">
-                            Atual
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-3">{t.description}</p>
-                      <div className={`h-20 rounded-md ${t.preview} flex items-center justify-center`}>
-                        <span className="text-white/50 text-sm">Preview</span>
-                      </div>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value={t.id} id={t.id} />
+                      <Icon className="w-5 h-5 text-primary" />
+                      <span className="font-semibold">{t.name}</span>
+                      {theme === t.id && (
+                        <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded ml-auto">
+                          Atual
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{t.description}</p>
+                    <div className={`h-16 rounded-md ${t.preview} flex items-center justify-center`}>
+                      <span className="text-white/70 text-xs font-medium">Preview</span>
                     </div>
                   </div>
                 </Label>
@@ -119,6 +124,9 @@ const AdminTheme = () => {
           <p>• O tema selecionado será aplicado instantaneamente para todos os usuários do site.</p>
           <p>• Mudanças de tema são propagadas em tempo real.</p>
           <p>• Apenas administradores podem alterar o tema global.</p>
+          <p>• <strong>Clássico:</strong> Visual limpo e elegante, ideal para foco no conteúdo.</p>
+          <p>• <strong>Tático:</strong> Visual militar com efeitos HUD e animações de combate.</p>
+          <p>• <strong>Futurista:</strong> Visual cyberpunk com neons, hologramas e animações modernas.</p>
         </CardContent>
       </Card>
     </div>

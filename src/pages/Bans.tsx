@@ -5,7 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Search, Ban, AlertTriangle, Calendar, User } from "lucide-react";
+import { ArrowLeft, Search, Ban, AlertTriangle, Calendar, User, Zap } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
@@ -26,6 +26,7 @@ const Bans = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
+  const isFuturista = theme === "futurista";
 
   useEffect(() => {
     fetchBans();
@@ -68,28 +69,46 @@ const Bans = () => {
   };
 
   return (
-    <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
+    <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}>
       <Header />
       
-      <main className="container mx-auto px-4 pt-24 pb-12">
+      {/* Futurista decorative elements */}
+      {isFuturista && (
+        <div className="fixed inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute top-1/4 -left-20 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-secondary/10 rounded-full blur-3xl" />
+        </div>
+      )}
+      
+      <main className="container mx-auto px-4 pt-24 pb-12 relative z-10">
         <div className="mb-8">
           <Button
             variant="ghost"
             onClick={() => navigate("/")}
-            className={`mb-4 gap-2 ${isCombat ? "font-mono" : ""}`}
+            className={`mb-4 gap-2 ${isCombat ? "font-mono" : ""} ${isFuturista ? "text-primary hover:text-primary/80" : ""}`}
           >
             <ArrowLeft className="w-4 h-4" />
             {isCombat ? "// VOLTAR" : "Voltar"}
           </Button>
 
           <div className={`flex items-center gap-3 mb-2 ${isCombat ? "hud-bracket" : ""}`}>
-            <Ban className={`w-8 h-8 ${isCombat ? "text-primary" : "text-destructive"}`} />
-            <h1 className={`text-4xl font-bold ${isCombat ? "font-mono tracking-wider text-primary glitch-text" : "bg-gradient-to-r from-primary to-destructive bg-clip-text text-transparent"}`}>
-              {isCombat ? "LISTA DE BANIDOS" : "Lista de Banidos"}
+            {isFuturista ? (
+              <Zap className="w-8 h-8 text-primary animate-pulse" />
+            ) : (
+              <Ban className={`w-8 h-8 ${isCombat ? "text-primary" : "text-destructive"}`} />
+            )}
+            <h1 className={`text-4xl font-bold ${
+              isCombat ? "font-mono tracking-wider text-primary glitch-text" : 
+              isFuturista ? "text-shimmer" :
+              "bg-gradient-to-r from-primary to-destructive bg-clip-text text-transparent"
+            }`}>
+              {isCombat ? "LISTA DE BANIDOS" : isFuturista ? "REGISTROS DE EXCLUSÃO" : "Lista de Banidos"}
             </h1>
           </div>
           <p className={`text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-            {isCombat ? "// Jogadores marcados por violação de regras" : "Jogadores banidos por violação das regras do servidor"}
+            {isCombat ? "// Jogadores marcados por violação de regras" : 
+             isFuturista ? "◈ Jogadores excluídos do sistema por violação de protocolos" :
+             "Jogadores banidos por violação das regras do servidor"}
           </p>
         </div>
 
@@ -97,10 +116,14 @@ const Bans = () => {
         <div className={`relative mb-8 max-w-md ${isCombat ? "corner-cut" : ""}`}>
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder={isCombat ? "// BUSCAR NICK..." : "Buscar por nick..."}
+            placeholder={isCombat ? "// BUSCAR NICK..." : isFuturista ? "◈ Buscar jogador..." : "Buscar por nick..."}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`pl-10 ${isCombat ? "font-mono bg-background/50 border-primary/30 focus:border-primary" : ""}`}
+            className={`pl-10 ${
+              isCombat ? "font-mono bg-background/50 border-primary/30 focus:border-primary" : 
+              isFuturista ? "bg-background/50 border-primary/30 focus:border-primary rounded-xl" :
+              ""
+            }`}
           />
         </div>
 

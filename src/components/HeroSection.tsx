@@ -1,8 +1,9 @@
-import { Download, Play, Target, Crosshair, Map, Server, X } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server, Zap, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,8 @@ const HeroSection = () => {
     maps: "50+",
     uptime: "24/7"
   });
+  const { theme } = useTheme();
+  const isFuturista = theme === "futurista";
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -52,7 +55,6 @@ const HeroSection = () => {
 
   const getEmbedUrl = (url: string) => {
     if (!url) return "";
-    // Convert YouTube watch URL to embed URL
     const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/);
     if (youtubeMatch) {
       return `https://www.youtube.com/embed/${youtubeMatch[1]}?autoplay=1`;
@@ -70,45 +72,87 @@ const HeroSection = () => {
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center overflow-hidden pt-20"
+      className={`relative min-h-screen flex items-center overflow-hidden pt-20 ${
+        isFuturista ? "hex-pattern" : ""
+      }`}
     >
       {/* Background */}
       <div
         className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-300 ${loading ? 'opacity-0' : 'opacity-100'}`}
         style={{ backgroundImage: `url(${wallpaper})` }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/40" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/50" />
+        <div className={`absolute inset-0 ${
+          isFuturista 
+            ? "bg-gradient-to-r from-background via-background/90 to-transparent" 
+            : "bg-gradient-to-r from-background via-background/80 to-background/40"
+        }`} />
+        <div className={`absolute inset-0 ${
+          isFuturista
+            ? "bg-gradient-to-t from-background via-transparent to-background/80"
+            : "bg-gradient-to-t from-background via-transparent to-background/50"
+        }`} />
       </div>
+
+      {/* Futurista decorative elements */}
+      {isFuturista && (
+        <>
+          <div className="absolute top-1/4 left-10 w-64 h-64 bg-primary/20 rounded-full blur-3xl animate-float" />
+          <div className="absolute bottom-1/4 right-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "1s" }} />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-primary/10 rounded-full animate-rotate-slow opacity-30" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-secondary/10 rounded-full animate-rotate-slow opacity-20" style={{ animationDirection: "reverse" }} />
+        </>
+      )}
 
       {/* Content */}
       <div className="relative z-10 container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left Content */}
           <div className="animate-fade-in">
-            <h1 className="text-5xl md:text-7xl lg:text-8xl font-black leading-none mb-6">
-              <span className="text-white italic">WARFACE</span>
+            {isFuturista && (
+              <div className="flex items-center gap-2 mb-4">
+                <Sparkles className="w-5 h-5 text-secondary animate-pulse" />
+                <span className="text-sm text-secondary font-medium tracking-widest">PRÓXIMA GERAÇÃO</span>
+              </div>
+            )}
+            
+            <h1 className={`text-5xl md:text-7xl lg:text-8xl font-black leading-none mb-6 ${
+              isFuturista ? "tracking-tighter" : ""
+            }`}>
+              <span className={isFuturista ? "text-shimmer" : "text-white italic"}>WARFACE</span>
               <br />
-              <span className="text-primary">OBERON</span>
+              <span className={isFuturista ? "neon-glow text-primary" : "text-primary"}>OBERON</span>
             </h1>
             
-            <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-lg">
-              Entre na batalha mais intensa do mundo FPS. Combate tático, armas personalizáveis e mapas épicos te esperam.
+            <p className={`text-lg md:text-xl mb-8 max-w-lg ${
+              isFuturista ? "text-foreground/80" : "text-muted-foreground"
+            }`}>
+              {isFuturista 
+                ? "Mergulhe em combates futurísticos com armamento de última geração. A evolução do FPS começa aqui."
+                : "Entre na batalha mais intensa do mundo FPS. Combate tático, armas personalizáveis e mapas épicos te esperam."
+              }
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4">
               <Button
                 size="lg"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg px-8 py-6 gap-2"
+                className={`font-bold text-lg px-8 py-6 gap-2 ${
+                  isFuturista 
+                    ? "bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground animate-glow-pulse" 
+                    : "bg-primary hover:bg-primary/90 text-primary-foreground"
+                }`}
                 onClick={scrollToDownload}
               >
-                <Download className="w-5 h-5" />
-                ALISTAR-SE AGORA
+                {isFuturista ? <Zap className="w-5 h-5" /> : <Download className="w-5 h-5" />}
+                {isFuturista ? "INICIAR AGORA" : "ALISTAR-SE AGORA"}
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className="border-white/30 bg-white/5 hover:bg-white/10 text-white font-bold text-lg px-8 py-6 gap-2"
+                className={`font-bold text-lg px-8 py-6 gap-2 ${
+                  isFuturista 
+                    ? "border-primary/50 bg-primary/10 hover:bg-primary/20 text-primary" 
+                    : "border-white/30 bg-white/5 hover:bg-white/10 text-white"
+                }`}
                 onClick={() => setShowTrailer(true)}
                 disabled={!trailerUrl}
               >
@@ -120,35 +164,55 @@ const HeroSection = () => {
 
           {/* Right Stats Panel */}
           <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            <div className="relative border border-primary/50 bg-background/60 backdrop-blur-sm p-6">
+            <div className={`relative p-6 ${
+              isFuturista 
+                ? "border border-primary/30 bg-background/60 backdrop-blur-xl rounded-2xl neon-box" 
+                : "border border-primary/50 bg-background/60 backdrop-blur-sm"
+            }`}>
               {/* Corner decorations */}
-              <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-primary" />
-              <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-primary" />
-              <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-primary" />
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-primary" />
+              {!isFuturista && (
+                <>
+                  <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-primary" />
+                  <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-primary" />
+                  <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-primary" />
+                  <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-primary" />
+                </>
+              )}
               
-              <div className="text-xs text-primary font-mono mb-6 tracking-wider">
-                // ESTATÍSTICAS DE COMBATE
+              <div className={`text-xs font-mono mb-6 tracking-wider ${
+                isFuturista ? "text-secondary" : "text-primary"
+              }`}>
+                {isFuturista ? "◈ ESTATÍSTICAS EM TEMPO REAL" : "// ESTATÍSTICAS DE COMBATE"}
               </div>
               
               <div className="grid grid-cols-2 gap-6">
                 {statItems.map((stat, index) => (
                   <div
                     key={stat.label}
-                    className="relative"
+                    className={`relative ${isFuturista ? "p-3 rounded-lg bg-background/50 border border-primary/20 hover:border-primary/50 transition-all" : ""}`}
                     style={{ animationDelay: `${0.3 + index * 0.1}s` }}
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="text-3xl md:text-4xl font-black text-primary mb-1">
+                        <div className={`text-3xl md:text-4xl font-black mb-1 ${
+                          isFuturista ? "text-shimmer" : "text-primary"
+                        }`}>
                           {stat.value}
                         </div>
-                        <div className="text-xs text-muted-foreground tracking-wider">
+                        <div className={`text-xs tracking-wider ${
+                          isFuturista ? "text-foreground/60" : "text-muted-foreground"
+                        }`}>
                           {stat.label}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-full border border-primary/30 flex items-center justify-center">
-                        <stat.icon className="w-5 h-5 text-primary/60" />
+                      <div className={`w-10 h-10 rounded-full border flex items-center justify-center ${
+                        isFuturista 
+                          ? "border-secondary/50 bg-secondary/10" 
+                          : "border-primary/30"
+                      }`}>
+                        <stat.icon className={`w-5 h-5 ${
+                          isFuturista ? "text-secondary" : "text-primary/60"
+                        }`} />
                       </div>
                     </div>
                   </div>
@@ -161,7 +225,9 @@ const HeroSection = () => {
 
       {/* Trailer Modal */}
       <Dialog open={showTrailer} onOpenChange={setShowTrailer}>
-        <DialogContent className="sm:max-w-4xl p-0 bg-black border-primary/50 overflow-hidden">
+        <DialogContent className={`sm:max-w-4xl p-0 overflow-hidden ${
+          isFuturista ? "bg-background border-primary/30" : "bg-black border-primary/50"
+        }`}>
           <DialogTitle className="sr-only">Trailer</DialogTitle>
           <div className="relative aspect-video">
             {showTrailer && trailerUrl && (
