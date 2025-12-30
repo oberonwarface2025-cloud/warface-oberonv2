@@ -16,7 +16,12 @@ interface WeaponRequestData {
   weapons?: WeaponInfo[]
   playerNick: string
   planName: string
-  requestDate: string
+  planPrice?: number
+  cashAmount?: number
+  crownAmount?: number
+  gpAmount?: number
+  requestDate?: string
+  isTest?: boolean
 }
 
 Deno.serve(async (req) => {
@@ -39,10 +44,10 @@ Deno.serve(async (req) => {
     const body: WeaponRequestData = await req.json()
     console.log('Sending weapon request notification:', JSON.stringify(body))
 
-    const { weaponName, weaponDescription, weapons, playerNick, planName, requestDate } = body
+    const { weaponName, weaponDescription, weapons, playerNick, planName, planPrice, cashAmount, crownAmount, gpAmount, requestDate, isTest } = body
 
     // Format date for Brazil timezone
-    const date = new Date(requestDate)
+    const date = new Date(requestDate || new Date().toISOString())
     const formattedDate = date.toLocaleDateString('pt-BR', { 
       timeZone: 'America/Sao_Paulo',
       day: '2-digit',
@@ -57,6 +62,7 @@ Deno.serve(async (req) => {
     })
 
     let message: string
+    const testLabel = isTest ? ' _(TESTE)_' : ''
 
     // Check if multiple weapons were sent
     if (weapons && weapons.length > 0) {
@@ -65,11 +71,23 @@ Deno.serve(async (req) => {
         return `• ${w.name}${w.category ? ` _(${w.category})_` : ''}`
       }).join('\n')
 
+      // Build currency info
+      let currencyInfo = ''
+      if (cashAmount && cashAmount > 0) {
+        currencyInfo += `\n💰 *Cash:* ${cashAmount.toLocaleString('pt-BR')}`
+      }
+      if (crownAmount && crownAmount > 0) {
+        currencyInfo += `\n👑 *Crowns:* ${crownAmount.toLocaleString('pt-BR')}`
+      }
+      if (gpAmount && gpAmount > 0) {
+        currencyInfo += `\n🎖 *GP:* ${gpAmount.toLocaleString('pt-BR')}`
+      }
+
       message = `
-🔫 *PEDIDO DE ARMAS*
+🔫 *PEDIDO DE ARMAS*${testLabel}
 
 *Jogador:* ${playerNick}
-*Pacote:* ${planName}
+*Pacote:* ${planName}${planPrice ? `\n*Valor:* R$ ${planPrice.toFixed(2)}` : ''}${currencyInfo}
 
 *Armas (${weapons.length}):*
 ${weaponLines}
@@ -79,7 +97,7 @@ ${weaponLines}
     } else {
       // Legacy single weapon format
       message = `
-🔫 *PEDIDO DE ARMA*
+🔫 *PEDIDO DE ARMA*${testLabel}
 
 *Jogador:* ${playerNick}
 *Pacote:* ${planName}
