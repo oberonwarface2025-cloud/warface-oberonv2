@@ -21,6 +21,8 @@ interface ShopPlan {
   id: string;
   name: string;
   cash_amount: number;
+  crown_amount: number;
+  gp_amount: number;
   price: number;
   description: string | null;
   is_active: boolean;
@@ -446,13 +448,17 @@ const Shop = () => {
             status: 'pending'
           }]);
 
-        // Send Telegram notification for weapon test purchase
+        // Send Telegram notification for weapon test purchase with full plan details
         await supabase.functions.invoke("telegram-weapon-request", {
           body: {
-            userNick: userNick || user.email,
-            userEmail: user.email,
+            playerNick: userNick || user.email,
             planName: plan.name,
+            planPrice: Number(plan.price),
+            cashAmount: plan.cash_amount,
+            crownAmount: plan.crown_amount,
+            gpAmount: plan.gp_amount,
             weapons: selectedWeapons,
+            requestDate: new Date().toISOString(),
             isTest: true
           }
         });
