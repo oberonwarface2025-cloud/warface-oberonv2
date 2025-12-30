@@ -76,70 +76,32 @@ Deno.serve(async (req) => {
         })
       }
       
-      // Build weapon list with only non-excluded weapons
+      // Build weapon list
       const weaponLines = filteredWeapons.map((w, index) => {
-        return `│ ${index + 1}. ${w.name}${w.category ? ` _(${w.category})_` : ''}`
+        return `• ${w.name}${w.category ? ` _(${w.category})_` : ''}`
       }).join('\n')
 
       message = `
-━━━━━━━━━━━━━━━━━━━━
-🔫 *ARMAS PERMANENTES* 🔫
-━━━━━━━━━━━━━━━━━━━━
+🔫 *PEDIDO DE ARMAS*
 
-┌─────────────────────
-│ 👤 *JOGADOR*
-│ ${playerNick}
-└─────────────────────
+*Jogador:* ${playerNick}
+*Pacote:* ${planName}
 
-┌─────────────────────
-│ 📦 *PACOTE*
-│ ${planName}
-└─────────────────────
-
-┌─────────────────────
-│ 🎯 *ARMAS (${filteredWeapons.length})*
+*Armas (${filteredWeapons.length}):*
 ${weaponLines}
-└─────────────────────
 
-┌─────────────────────
-│ 📅 ${formattedDate}
-│ ⏰ ${formattedTime}
-└─────────────────────
-
-⚠️ *Aguardando entrega!*
-━━━━━━━━━━━━━━━━━━━━
+📅 ${formattedDate} às ${formattedTime}
       `.trim()
     } else {
-      // Legacy single weapon format - check category from description or skip if it's excluded
-      const descriptionLine = weaponDescription ? `\n│ 📝 ${weaponDescription}` : ''
-      
+      // Legacy single weapon format
       message = `
-━━━━━━━━━━━━━━━━━━━━
-🔫 *ARMA PERMANENTE* 🔫
-━━━━━━━━━━━━━━━━━━━━
+🔫 *PEDIDO DE ARMA*
 
-┌─────────────────────
-│ 🎯 *ARMA*
-│ ${weaponName}${descriptionLine}
-└─────────────────────
+*Jogador:* ${playerNick}
+*Pacote:* ${planName}
+*Arma:* ${weaponName}${weaponDescription ? `\n*Obs:* ${weaponDescription}` : ''}
 
-┌─────────────────────
-│ 👤 *JOGADOR*
-│ ${playerNick}
-└─────────────────────
-
-┌─────────────────────
-│ 📦 *PACOTE*
-│ ${planName}
-└─────────────────────
-
-┌─────────────────────
-│ 📅 ${formattedDate}
-│ ⏰ ${formattedTime}
-└─────────────────────
-
-⚠️ *Aguardando entrega!*
-━━━━━━━━━━━━━━━━━━━━
+📅 ${formattedDate} às ${formattedTime}
       `.trim()
     }
 
