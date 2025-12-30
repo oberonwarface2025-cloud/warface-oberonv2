@@ -68,7 +68,7 @@ const Shop = () => {
   // Weapon selection states (BEFORE payment)
   const [showWeaponSelection, setShowWeaponSelection] = useState(false);
   const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
-  const [pendingPaymentMethod, setPendingPaymentMethod] = useState<'pix' | 'card' | null>(null);
+  const [pendingPaymentMethod, setPendingPaymentMethod] = useState<'pix' | 'card' | 'test' | null>(null);
   
   // Coupon states
   const [couponCode, setCouponCode] = useState("");
@@ -336,12 +336,15 @@ const Shop = () => {
     setSelectedWeapons(weapons);
     setShowWeaponSelection(false);
     
-    // Now proceed with payment
+    // Now proceed with payment or test
     if (selectedPlan && pendingPaymentMethod) {
       if (pendingPaymentMethod === 'pix') {
         handlePixPayment(selectedPlan, weapons);
-      } else {
+      } else if (pendingPaymentMethod === 'card') {
         handleCardPayment(selectedPlan, weapons);
+      } else if (pendingPaymentMethod === 'test') {
+        // Execute test purchase with selected weapons
+        executeTestPurchaseWithWeapons(selectedPlan, weapons);
       }
       setPendingPaymentMethod(null);
     }
@@ -407,6 +410,68 @@ const Shop = () => {
     }
   };
 
+  // Execute test purchase with weapons already selected
+  const executeTestPurchaseWithWeapons = async (plan: ShopPlan, weapons: SelectedWeapon[]) => {
+    if (!user || !isAdmin) return;
+    
+    setPurchasing(plan.id);
+    try {
+      // Create a test purchase
+      const { data: purchase, error: purchaseError } = await supabase
+        .from("purchases")
+        .insert({
+          user_id: user.id,
+          shop_plan_id: plan.id,
+          payment_status: "approved",
+          is_test: true,
+          payment_id: `TEST_${Date.now()}`
+        })
+        .select()
+        .single();
+
+      if (purchaseError) throw purchaseError;
+
+      // Save weapon request
+      await supabase
+        .from("weapon_requests")
+        .insert([{
+          user_id: user.id,
+          purchase_id: purchase.id,
+          shop_plan_id: plan.id,
+          weapon_count: plan.weapon_count,
+          weapons_selected: weapons as any,
+          status: 'pending'
+        }]);
+
+      // Send Telegram notification for weapon test purchase with full plan details
+      const { error: telegramError } = await supabase.functions.invoke("telegram-weapon-request", {
+        body: {
+          playerNick: userNick || user.email,
+          planName: plan.name,
+          planPrice: Number(plan.price),
+          cashAmount: plan.cash_amount,
+          crownAmount: plan.crown_amount,
+          gpAmount: plan.gp_amount,
+          weapons: weapons,
+          requestDate: new Date().toISOString(),
+          isTest: true
+        }
+      });
+
+      if (telegramError) {
+        console.error("Telegram notification error:", telegramError);
+      }
+
+      toast.success("Compra de teste criada e notificação enviada ao Telegram!");
+      setSelectedWeapons([]);
+    } catch (error: any) {
+      console.error("Error creating test purchase:", error);
+      toast.error(error.message || "Erro ao criar compra de teste");
+    } finally {
+      setPurchasing(null);
+    }
+  };
+
   // Admin test purchase function
   const handleTestPurchase = async (plan: ShopPlan) => {
     if (!user || !isAdmin) return;
@@ -414,6 +479,7 @@ const Shop = () => {
     // If plan has permanent weapons, show weapon selection first
     if (plan.has_permanent_weapons && selectedWeapons.length === 0) {
       setSelectedPlan(plan);
+      setPendingPaymentMethod('test');
       setShowWeaponSelection(true);
       return;
     }
