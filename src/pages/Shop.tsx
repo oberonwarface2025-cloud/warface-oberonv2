@@ -433,7 +433,7 @@ const Shop = () => {
 
       if (purchaseError) throw purchaseError;
 
-      // If plan has permanent weapons, save weapon request
+      // If plan has permanent weapons, save weapon request and send telegram notification
       if (plan.has_permanent_weapons && selectedWeapons.length > 0) {
         await supabase
           .from("weapon_requests")
@@ -445,9 +445,31 @@ const Shop = () => {
             weapons_selected: selectedWeapons as any,
             status: 'pending'
           }]);
+
+        // Send Telegram notification for weapon test purchase
+        await supabase.functions.invoke("telegram-weapon-request", {
+          body: {
+            userNick: userNick || user.email,
+            userEmail: user.email,
+            planName: plan.name,
+            weapons: selectedWeapons,
+            isTest: true
+          }
+        });
+      } else {
+        // Send Telegram notification for cash plan test purchase
+        await supabase.functions.invoke("telegram-notify", {
+          body: {
+            planName: plan.name,
+            price: Number(plan.price),
+            playerNick: userNick || 'Não informado',
+            paymentMethod: 'teste',
+            purchaseDate: new Date().toISOString()
+          }
+        });
       }
 
-      toast.success("Compra de teste criada com sucesso!");
+      toast.success("Compra de teste criada e notificação enviada ao Telegram!");
       setSelectedWeapons([]);
     } catch (error: any) {
       console.error("Error creating test purchase:", error);
