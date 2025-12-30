@@ -1,4 +1,4 @@
-import { Download, Play, Target, Crosshair, Map, Server, Zap, Sparkles } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useState, useEffect } from "react";
@@ -96,10 +96,8 @@ const HeroSection = () => {
       {/* Futurista decorative elements */}
       {isFuturista && (
         <>
-          <div className="absolute top-1/4 left-10 w-64 h-64 bg-primary/20 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-1/4 right-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "1s" }} />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-primary/10 rounded-full animate-rotate-slow opacity-30" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-secondary/10 rounded-full animate-rotate-slow opacity-20" style={{ animationDirection: "reverse" }} />
+          <div className="absolute top-1/4 left-10 w-64 h-64 bg-primary/15 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute bottom-1/4 right-10 w-96 h-96 bg-secondary/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
         </>
       )}
 
@@ -110,8 +108,8 @@ const HeroSection = () => {
           <div className="animate-fade-in">
             {isFuturista && (
               <div className="flex items-center gap-2 mb-4">
-                <Sparkles className="w-5 h-5 text-secondary animate-pulse" />
-                <span className="text-sm text-secondary font-medium tracking-widest">PRÓXIMA GERAÇÃO</span>
+                <Target className="w-5 h-5 text-primary animate-pulse" />
+                <span className="text-sm text-primary font-medium tracking-widest uppercase">Combate Intenso</span>
               </div>
             )}
             
@@ -135,22 +133,22 @@ const HeroSection = () => {
             <div className="flex flex-col sm:flex-row gap-4">
               <Button
                 size="lg"
-                className={`font-bold text-lg px-8 py-6 gap-2 ${
+                className={`font-bold text-lg px-8 py-6 gap-2 transition-all duration-300 hover:scale-105 ${
                   isFuturista 
-                    ? "bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground animate-glow-pulse" 
+                    ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_25px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_40px_hsl(var(--primary)/0.6)]" 
                     : "bg-primary hover:bg-primary/90 text-primary-foreground"
                 }`}
                 onClick={scrollToDownload}
               >
-                {isFuturista ? <Zap className="w-5 h-5" /> : <Download className="w-5 h-5" />}
-                {isFuturista ? "INICIAR AGORA" : "ALISTAR-SE AGORA"}
+                <Download className="w-5 h-5" />
+                ALISTAR-SE AGORA
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className={`font-bold text-lg px-8 py-6 gap-2 ${
+                className={`font-bold text-lg px-8 py-6 gap-2 transition-all duration-300 hover:scale-105 ${
                   isFuturista 
-                    ? "border-primary/50 bg-primary/10 hover:bg-primary/20 text-primary" 
+                    ? "border-primary/50 bg-primary/10 hover:bg-primary/20 text-white hover:border-primary" 
                     : "border-white/30 bg-white/5 hover:bg-white/10 text-white"
                 }`}
                 onClick={() => setShowTrailer(true)}
