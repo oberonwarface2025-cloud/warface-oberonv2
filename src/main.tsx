@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 
+// Version indicator for debugging cache issues
+console.log("[Warface Oberon] Build: 2024-12-30-v2 | Host:", window.location.hostname);
+
 // Clear PWA cache on Lovable preview domains
 const isLovablePreview = window.location.hostname.includes("lovableproject.com") || 
                           window.location.hostname.includes("lovable.app");
