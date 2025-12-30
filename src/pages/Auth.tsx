@@ -1,653 +1,287 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { Mail, Loader2, KeyRound, Crosshair, Shield, User, Lock, ArrowLeft } from "lucide-react";
-
-// General email validation for login
-const emailSchema = z.string().email({ message: "Email inválido" });
-
-// Only allow @gmail.com emails for new signups
-const gmailSchema = z.string().email({ message: "Email inválido" }).refine(
-  (email) => email.toLowerCase().endsWith("@gmail.com"),
-  { message: "Apenas emails @gmail.com são permitidos" }
-);
-
-const passwordSchema = z.string().min(6, { message: "Senha deve ter pelo menos 6 caracteres" });
-const nickSchema = z.string().min(3, { message: "Nick deve ter pelo menos 3 caracteres" }).max(20, { message: "Nick deve ter no máximo 20 caracteres" });
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff } from "lucide-react";
+import warfaceHero from "@/assets/warface-hero.jpg";
 
 const Auth = () => {
+  const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [nick, setNick] = useState("");
-  const [errors, setErrors] = useState<{ email?: string; password?: string; nick?: string; confirmPassword?: string }>({});
-  const [isLoading, setIsLoading] = useState(false);
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [showResetPassword, setShowResetPassword] = useState(false);
-  const [resetEmail, setResetEmail] = useState("");
-  const [resetEmailError, setResetEmailError] = useState("");
-  const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
-  const { signIn, user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [searchParams] = useSearchParams();
+
+  const validateEmail = (email: string) => {
+    const gmailRegex = /^[^\s@]+@gmail\.com$/i;
+    return gmailRegex.test(email);
+  };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setShowResetPassword(true);
+    const checkUser = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        navigate("/");
+      }
+    };
+    checkUser();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        navigate("/");
       }
     });
 
-    const hashParams = new URLSearchParams(window.location.hash.substring(1));
-    const type = hashParams.get('type');
-    const accessToken = hashParams.get('access_token');
-    
-    if (type === 'recovery' && accessToken) {
-      setShowResetPassword(true);
-      window.history.replaceState(null, '', window.location.pathname);
-    }
-
     return () => subscription.unsubscribe();
-  }, []);
+  }, [navigate]);
 
-  useEffect(() => {
-    if (user && !showResetPassword) {
-      navigate("/");
-    }
-  }, [user, navigate, showResetPassword]);
-
-  const validateLoginForm = () => {
-    const newErrors: { email?: string; password?: string } = {};
-
-    const emailResult = emailSchema.safeParse(email);
-    if (!emailResult.success) {
-      newErrors.email = emailResult.error.errors[0].message;
-    }
-
-    const passwordResult = passwordSchema.safeParse(password);
-    if (!passwordResult.success) {
-      newErrors.password = passwordResult.error.errors[0].message;
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const validateSignupForm = () => {
-    const newErrors: { email?: string; password?: string; nick?: string } = {};
-
-    const emailResult = gmailSchema.safeParse(email);
-    if (!emailResult.success) {
-      newErrors.email = emailResult.error.errors[0].message;
-    }
-
-    const passwordResult = passwordSchema.safeParse(password);
-    if (!passwordResult.success) {
-      newErrors.password = passwordResult.error.errors[0].message;
-    }
-
-    const nickResult = nickSchema.safeParse(nick);
-    if (!nickResult.success) {
-      newErrors.nick = nickResult.error.errors[0].message;
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSignIn = async (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateLoginForm()) return;
+    setLoading(true);
 
-    setIsLoading(true);
-    const { error } = await signIn(email, password);
-    setIsLoading(false);
-
-    if (!error) {
-      navigate("/");
-    }
-  };
-
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateSignupForm()) return;
-
-    setIsLoading(true);
-    const redirectUrl = `${window.location.origin}/auth`;
-
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: {
-          nick: nick,
-        },
-      },
-    });
-
-    setIsLoading(false);
-
-    if (error) {
-      toast({
-        title: "Erro ao registrar",
-        description: error.message,
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Verifique seu email!",
-        description: "Enviamos um link de confirmação para o seu email. Clique nele para ativar sua conta.",
-      });
-      setPassword("");
-      setNick("");
-      setEmail("");
-    }
-  };
-
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setResetEmailError("");
-
-    const emailResult = emailSchema.safeParse(resetEmail);
-    if (!emailResult.success) {
-      setResetEmailError(emailResult.error.errors[0].message);
-      return;
-    }
-
-    setIsLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-      redirectTo: `${window.location.origin}/auth`,
-    });
-    setIsLoading(false);
-
-    if (error) {
-      toast({
-        title: "Erro ao enviar email",
-        description: error.message,
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Email enviado!",
-        description: "Verifique sua caixa de entrada para redefinir sua senha.",
-      });
-      setShowForgotPassword(false);
-      setResetEmail("");
-    }
-  };
-
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const newErrors: { password?: string; confirmPassword?: string } = {};
-
-    const passwordResult = passwordSchema.safeParse(password);
-    if (!passwordResult.success) {
-      newErrors.password = passwordResult.error.errors[0].message;
-    }
-
-    if (password !== confirmPassword) {
-      newErrors.confirmPassword = "As senhas não coincidem";
-    }
-
-    setErrors(newErrors);
-    if (Object.keys(newErrors).length > 0) return;
-
-    setIsLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setIsLoading(false);
-
-    if (error) {
-      toast({
-        title: "Erro ao redefinir senha",
-        description: error.message,
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Senha alterada!",
-        description: "Sua senha foi redefinida com sucesso.",
-      });
-      setShowResetPassword(false);
-      setPassword("");
-      setConfirmPassword("");
-      navigate("/");
-    }
-  };
-
-  // Background component with FPS aesthetics
-  const FPSBackground = () => (
-    <div className="fixed inset-0 overflow-hidden">
-      {/* Dark gradient base */}
-      <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-primary/10" />
-      
-      {/* Grid pattern */}
-      <div 
-        className="absolute inset-0 opacity-10"
-        style={{
-          backgroundImage: `
-            linear-gradient(hsl(var(--primary) / 0.3) 1px, transparent 1px),
-            linear-gradient(90deg, hsl(var(--primary) / 0.3) 1px, transparent 1px)
-          `,
-          backgroundSize: '50px 50px'
-        }}
-      />
-      
-      {/* Scanlines */}
-      <div className="absolute inset-0 scanlines pointer-events-none" />
-      
-      {/* Corner decorations */}
-      <div className="absolute top-0 left-0 w-32 h-32 border-l-2 border-t-2 border-primary/30" />
-      <div className="absolute top-0 right-0 w-32 h-32 border-r-2 border-t-2 border-primary/30" />
-      <div className="absolute bottom-0 left-0 w-32 h-32 border-l-2 border-b-2 border-primary/30" />
-      <div className="absolute bottom-0 right-0 w-32 h-32 border-r-2 border-b-2 border-primary/30" />
-      
-      {/* Floating particles */}
-      <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-primary/50 rounded-full animate-pulse" />
-      <div className="absolute top-3/4 right-1/4 w-1 h-1 bg-primary/30 rounded-full animate-pulse" style={{ animationDelay: '0.5s' }} />
-      <div className="absolute top-1/2 left-1/3 w-1.5 h-1.5 bg-primary/40 rounded-full animate-pulse" style={{ animationDelay: '1s' }} />
-    </div>
-  );
-
-  // Tactical input component
-  const TacticalInput = ({ 
-    id, 
-    type, 
-    value, 
-    onChange, 
-    placeholder, 
-    error, 
-    icon: Icon,
-    label 
-  }: {
-    id: string;
-    type: string;
-    value: string;
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    placeholder?: string;
-    error?: string;
-    icon: React.ElementType;
-    label: string;
-  }) => (
-    <div className="space-y-2">
-      <Label htmlFor={id} className="text-xs uppercase tracking-widest text-muted-foreground font-medium">
-        {label}
-      </Label>
-      <div className="relative group">
-        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center bg-primary/10 border-r border-primary/30">
-          <Icon className="w-4 h-4 text-primary" />
-        </div>
-        <Input
-          id={id}
-          type={type}
-          value={value}
-          onChange={onChange}
-          placeholder={placeholder}
-          className={`pl-12 h-12 bg-background/50 border-primary/30 focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all ${
-            error ? "border-destructive" : ""
-          }`}
-        />
-        <div className="absolute right-0 top-0 w-2 h-2 border-t border-r border-primary/50 opacity-0 group-focus-within:opacity-100 transition-opacity" />
-        <div className="absolute right-0 bottom-0 w-2 h-2 border-b border-r border-primary/50 opacity-0 group-focus-within:opacity-100 transition-opacity" />
-      </div>
-      {error && (
-        <p className="text-xs text-destructive flex items-center gap-1">
-          <span className="w-1 h-1 bg-destructive rounded-full" />
-          {error}
-        </p>
-      )}
-    </div>
-  );
-
-  // Tactical button component
-  const TacticalButton = ({ 
-    children, 
-    isLoading, 
-    type = "submit",
-    onClick,
-    variant = "primary"
-  }: { 
-    children: React.ReactNode; 
-    isLoading?: boolean;
-    type?: "submit" | "button";
-    onClick?: () => void;
-    variant?: "primary" | "ghost";
-  }) => (
-    <Button 
-      type={type}
-      onClick={onClick}
-      disabled={isLoading}
-      className={`
-        w-full h-12 relative overflow-hidden group
-        ${variant === "primary" 
-          ? "bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-wider" 
-          : "bg-transparent hover:bg-primary/10 text-muted-foreground hover:text-foreground border border-primary/30"
+    try {
+      if (isLogin) {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error) throw error;
+        toast.success("Login realizado com sucesso!");
+      } else {
+        if (!validateEmail(email)) {
+          toast.error("Apenas emails @gmail.com são permitidos para cadastro");
+          setLoading(false);
+          return;
         }
-        transition-all duration-300
-      `}
-    >
-      {/* Corner accents */}
-      <span className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-primary-foreground/30" />
-      <span className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-primary-foreground/30" />
-      
-      {/* Hover effect */}
-      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-primary-foreground/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500" />
-      
-      {isLoading ? (
-        <Loader2 className="w-5 h-5 animate-spin" />
-      ) : (
-        <span className="relative z-10 flex items-center justify-center gap-2">
-          {children}
-        </span>
-      )}
-    </Button>
-  );
-
-  if (showResetPassword) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12 relative">
-        <FPSBackground />
         
-        <div className="w-full max-w-md relative z-10">
-          {/* Header decoration */}
-          <div className="flex items-center justify-center gap-3 mb-8">
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/50" />
-            <KeyRound className="w-8 h-8 text-primary animate-pulse" />
-            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/50" />
-          </div>
-
-          <div className="bg-card/80 backdrop-blur-xl border border-primary/20 p-8 relative">
-            {/* HUD brackets */}
-            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary" />
-            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-primary" />
-            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-primary" />
-            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary" />
-
-            <div className="text-center mb-6">
-              <h1 className="text-2xl font-bold tracking-wider text-foreground mb-2">
-                NOVA SENHA
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Digite sua nova senha abaixo
-              </p>
-            </div>
-
-            <form onSubmit={handleResetPassword} className="space-y-5">
-              <TacticalInput
-                id="new-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                error={errors.password}
-                icon={Lock}
-                label="Nova Senha"
-              />
-              
-              <TacticalInput
-                id="confirm-password"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                error={errors.confirmPassword}
-                icon={Lock}
-                label="Confirmar Senha"
-              />
-
-              <TacticalButton isLoading={isLoading}>
-                <Shield className="w-4 h-4" />
-                SALVAR SENHA
-              </TacticalButton>
-            </form>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (showForgotPassword) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12 relative">
-        <FPSBackground />
-        
-        <div className="w-full max-w-md relative z-10">
-          <div className="flex items-center justify-center gap-3 mb-8">
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/50" />
-            <Mail className="w-8 h-8 text-primary animate-pulse" />
-            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/50" />
-          </div>
-
-          <div className="bg-card/80 backdrop-blur-xl border border-primary/20 p-8 relative">
-            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary" />
-            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-primary" />
-            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-primary" />
-            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary" />
-
-            <div className="text-center mb-6">
-              <h1 className="text-2xl font-bold tracking-wider text-foreground mb-2">
-                RECUPERAR SENHA
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Digite seu email para recuperação
-              </p>
-            </div>
-
-            <form onSubmit={handleForgotPassword} className="space-y-5">
-              <TacticalInput
-                id="reset-email"
-                type="email"
-                value={resetEmail}
-                onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="soldado@gmail.com"
-                error={resetEmailError}
-                icon={Mail}
-                label="Email"
-              />
-
-              <TacticalButton isLoading={isLoading}>
-                <Mail className="w-4 h-4" />
-                ENVIAR LINK
-              </TacticalButton>
-
-              <TacticalButton 
-                type="button" 
-                variant="ghost"
-                onClick={() => {
-                  setShowForgotPassword(false);
-                  setResetEmail("");
-                  setResetEmailError("");
-                }}
-              >
-                <ArrowLeft className="w-4 h-4" />
-                VOLTAR
-              </TacticalButton>
-            </form>
-          </div>
-        </div>
-      </div>
-    );
-  }
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+        });
+        if (error) throw error;
+        toast.success("Conta criada com sucesso! Você já pode fazer login.");
+      }
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative">
-      <FPSBackground />
+    <div className="min-h-screen relative overflow-hidden flex items-center justify-center">
+      {/* Background Image with Overlay */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url(${warfaceHero})` }}
+      />
       
-      <div className="w-full max-w-md relative z-10">
-        {/* Logo/Title */}
+      {/* Dark Overlay with Gradient */}
+      <div className="absolute inset-0 bg-gradient-to-br from-black/90 via-black/80 to-black/90" />
+      
+      {/* Animated Grid Pattern */}
+      <div className="absolute inset-0 opacity-10">
+        <div 
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `
+              linear-gradient(rgba(255,100,0,0.3) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(255,100,0,0.3) 1px, transparent 1px)
+            `,
+            backgroundSize: '50px 50px',
+            animation: 'pulse 4s ease-in-out infinite'
+          }}
+        />
+      </div>
+
+      {/* Scanlines Effect */}
+      <div 
+        className="absolute inset-0 pointer-events-none opacity-[0.03]"
+        style={{
+          backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.5) 2px, rgba(0,0,0,0.5) 4px)'
+        }}
+      />
+
+      {/* Floating Particles */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {[...Array(20)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute w-1 h-1 bg-orange-500/60 rounded-full"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              animation: `float ${3 + Math.random() * 4}s ease-in-out infinite`,
+              animationDelay: `${Math.random() * 2}s`
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Corner Decorations */}
+      <div className="absolute top-0 left-0 w-32 h-32 border-l-2 border-t-2 border-orange-500/50" />
+      <div className="absolute top-0 right-0 w-32 h-32 border-r-2 border-t-2 border-orange-500/50" />
+      <div className="absolute bottom-0 left-0 w-32 h-32 border-l-2 border-b-2 border-orange-500/50" />
+      <div className="absolute bottom-0 right-0 w-32 h-32 border-r-2 border-b-2 border-orange-500/50" />
+
+      {/* Main Container */}
+      <div className="relative z-10 w-full max-w-md mx-4">
+        {/* Logo/Header Section */}
         <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/50" />
-            <Crosshair className="w-10 h-10 text-primary cyber-glow" />
-            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/50" />
+          <div className="relative inline-block">
+            <div className="absolute -inset-4 bg-orange-500/20 blur-2xl rounded-full" />
+            <div className="relative flex items-center justify-center gap-3">
+              <Target className="w-12 h-12 text-orange-500 animate-pulse" />
+              <div>
+                <h1 className="text-4xl font-black text-white tracking-wider">
+                  WAR<span className="text-orange-500">ZONE</span>
+                </h1>
+                <p className="text-orange-400/80 text-sm font-medium tracking-[0.3em] uppercase">
+                  Combat System
+                </p>
+              </div>
+            </div>
           </div>
-          <h1 className="text-4xl font-black tracking-[0.2em] text-foreground mb-2">
-            WARFACE
-          </h1>
-          <p className="text-primary font-bold tracking-[0.3em] text-sm">
-            OBERON
-          </p>
         </div>
 
-        {/* Tab selector */}
-        <div className="flex mb-6 bg-background/50 border border-primary/20 p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("signin");
-              setErrors({});
-            }}
-            className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider transition-all relative ${
-              activeTab === "signin"
-                ? "text-primary-foreground bg-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {activeTab === "signin" && (
-              <>
-                <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-primary-foreground/50" />
-                <span className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-primary-foreground/50" />
-              </>
-            )}
-            LOGIN
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("signup");
-              setErrors({});
-            }}
-            className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider transition-all relative ${
-              activeTab === "signup"
-                ? "text-primary-foreground bg-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {activeTab === "signup" && (
-              <>
-                <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-primary-foreground/50" />
-                <span className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-primary-foreground/50" />
-              </>
-            )}
-            REGISTRAR
-          </button>
-        </div>
+        {/* Login Card */}
+        <div className="relative group">
+          {/* Card Glow Effect */}
+          <div className="absolute -inset-1 bg-gradient-to-r from-orange-600 via-red-600 to-orange-600 rounded-2xl blur-lg opacity-40 group-hover:opacity-60 transition-opacity duration-500" />
+          
+          <div className="relative bg-black/80 backdrop-blur-xl rounded-2xl border border-orange-500/30 overflow-hidden">
+            {/* Card Header */}
+            <div className="relative px-8 py-6 border-b border-orange-500/20">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
+                    {isLogin ? <User className="w-5 h-5 text-white" /> : <Shield className="w-5 h-5 text-white" />}
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-white">
+                      {isLogin ? "ENTRAR" : "CRIAR CONTA"}
+                    </h2>
+                    <p className="text-xs text-orange-400/70 uppercase tracking-wider">
+                      {isLogin ? "Acesse sua conta" : "Junte-se ao combate"}
+                    </p>
+                  </div>
+                </div>
+                <Crosshair className="w-6 h-6 text-orange-500/50" />
+              </div>
 
-        {/* Form container */}
-        <div className="bg-card/80 backdrop-blur-xl border border-primary/20 p-8 relative">
-          {/* HUD brackets */}
-          <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary" />
-          <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-primary" />
-          <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-primary" />
-          <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary" />
+              {/* Status Bar */}
+              <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-orange-500 to-transparent" />
+            </div>
 
-          {/* Status bar */}
-          <div className="flex items-center justify-between text-xs text-muted-foreground mb-6 pb-4 border-b border-primary/20">
-            <span className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-              SISTEMA ONLINE
-            </span>
-            <span className="font-mono">v2.0.1</span>
-          </div>
+            {/* Form Section */}
+            <form onSubmit={handleAuth} className="p-8 space-y-6">
+              {/* Email Field */}
+              <div className="space-y-2">
+                <Label className="text-orange-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
+                  <Mail className="w-3 h-3" />
+                  Email
+                </Label>
+                <div className="relative group/input">
+                  <div className="absolute -inset-0.5 bg-gradient-to-r from-orange-500/50 to-red-500/50 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="relative bg-black/60 border-orange-500/30 text-white placeholder:text-gray-500 focus:border-orange-500 focus:ring-orange-500/30 h-12 rounded-lg pl-4"
+                    placeholder="seu@gmail.com"
+                  />
+                </div>
+              </div>
 
-          {activeTab === "signin" ? (
-            <form onSubmit={handleSignIn} className="space-y-5">
-              <TacticalInput
-                id="signin-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="soldado@gmail.com"
-                error={errors.email}
-                icon={Mail}
-                label="Email"
-              />
-              
-              <TacticalInput
-                id="signin-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                error={errors.password}
-                icon={Lock}
-                label="Senha"
-              />
+              {/* Password Field */}
+              <div className="space-y-2">
+                <Label className="text-orange-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
+                  <Lock className="w-3 h-3" />
+                  Senha
+                </Label>
+                <div className="relative group/input">
+                  <div className="absolute -inset-0.5 bg-gradient-to-r from-orange-500/50 to-red-500/50 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="relative bg-black/60 border-orange-500/30 text-white placeholder:text-gray-500 focus:border-orange-500 focus:ring-orange-500/30 h-12 rounded-lg pl-4 pr-12"
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-orange-400/60 hover:text-orange-400 transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
 
-              <TacticalButton isLoading={isLoading}>
-                <Crosshair className="w-4 h-4" />
-                ENTRAR NA BATALHA
-              </TacticalButton>
+              {/* Submit Button */}
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full h-14 relative overflow-hidden group/btn bg-gradient-to-r from-orange-600 via-red-600 to-orange-600 hover:from-orange-500 hover:via-red-500 hover:to-orange-500 border-0 text-white font-bold text-lg uppercase tracking-wider rounded-lg transition-all duration-300 shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50"
+              >
+                <span className="relative z-10 flex items-center justify-center gap-3">
+                  {loading ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Processando...
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="w-5 h-5" />
+                      {isLogin ? "Entrar" : "Criar Conta"}
+                    </>
+                  )}
+                </span>
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700" />
+              </Button>
+            </form>
+
+            {/* Footer */}
+            <div className="px-8 pb-8">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-orange-500/20" />
+                </div>
+                <div className="relative flex justify-center">
+                  <span className="bg-black px-4 text-xs text-gray-500 uppercase tracking-wider">ou</span>
+                </div>
+              </div>
 
               <button
                 type="button"
-                className="w-full text-xs text-muted-foreground hover:text-primary transition-colors uppercase tracking-wider"
-                onClick={() => setShowForgotPassword(true)}
+                onClick={() => setIsLogin(!isLogin)}
+                className="mt-6 w-full py-3 text-center text-orange-400 hover:text-orange-300 transition-colors text-sm font-medium uppercase tracking-wider border border-orange-500/20 rounded-lg hover:border-orange-500/40 hover:bg-orange-500/5"
               >
-                Esqueci minha senha
+                {isLogin ? "Criar nova conta" : "Já tenho uma conta"}
               </button>
-            </form>
-          ) : (
-            <form onSubmit={handleSignUp} className="space-y-5">
-              <TacticalInput
-                id="signup-nick"
-                type="text"
-                value={nick}
-                onChange={(e) => setNick(e.target.value)}
-                placeholder="SeuNickNoJogo"
-                error={errors.nick}
-                icon={User}
-                label="Nick do Jogo"
-              />
-
-              <TacticalInput
-                id="signup-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="soldado@gmail.com"
-                error={errors.email}
-                icon={Mail}
-                label="Email (Gmail)"
-              />
-              
-              <TacticalInput
-                id="signup-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                error={errors.password}
-                icon={Lock}
-                label="Senha"
-              />
-
-              <TacticalButton isLoading={isLoading}>
-                <Shield className="w-4 h-4" />
-                ALISTAR-SE
-              </TacticalButton>
-
-              <p className="text-xs text-muted-foreground text-center">
-                Um email de confirmação será enviado para ativar sua conta.
-              </p>
-            </form>
-          )}
+            </div>
+          </div>
         </div>
 
-        {/* Footer decoration */}
-        <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <div className="w-8 h-px bg-primary/30" />
-          <span className="uppercase tracking-widest">Área Restrita</span>
-          <div className="w-8 h-px bg-primary/30" />
-        </div>
+        {/* Bottom Info */}
+        <p className="text-center text-gray-500 text-xs mt-6 uppercase tracking-wider">
+          Conexão segura • Dados criptografados
+        </p>
       </div>
+
+      {/* CSS for floating animation */}
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0) translateX(0); opacity: 0.6; }
+          50% { transform: translateY(-20px) translateX(10px); opacity: 1; }
+        }
+      `}</style>
     </div>
   );
 };
