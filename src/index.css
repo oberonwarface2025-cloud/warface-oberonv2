@@ -792,7 +792,7 @@
 @keyframes slideInLeft {
   from {
     opacity: 0;
-    transform: translateX(-60px);
+    transform: translateX(-40px);
   }
   to {
     opacity: 1;
@@ -803,7 +803,7 @@
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -813,20 +813,74 @@
 
 @keyframes textGlowPulse {
   0%, 100% {
-    text-shadow: 0 0 40px hsl(var(--primary)/0.3), 0 0 80px hsl(var(--primary)/0.15);
+    text-shadow: 0 0 30px hsl(var(--primary)/0.25), 0 0 60px hsl(var(--primary)/0.1);
   }
   50% {
-    text-shadow: 0 0 60px hsl(var(--primary)/0.5), 0 0 100px hsl(var(--primary)/0.3);
+    text-shadow: 0 0 45px hsl(var(--primary)/0.4), 0 0 80px hsl(var(--primary)/0.2);
   }
 }
 
-@keyframes heroTitlePulse {
+/* Oberon title reveal animation - letter by letter effect */
+@keyframes oberonReveal {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes oberonGlow {
   0%, 100% {
-    text-shadow: 0 0 60px hsl(var(--primary)/0.8), 0 0 120px hsl(var(--primary)/0.4), 0 4px 20px hsl(var(--primary)/0.6);
-    transform: scale(1);
+    text-shadow: 
+      0 0 20px hsl(var(--primary)/0.6),
+      0 0 40px hsl(var(--primary)/0.3),
+      0 2px 10px hsl(var(--primary)/0.4);
+    filter: brightness(1);
   }
   50% {
-    text-shadow: 0 0 80px hsl(var(--primary)/1), 0 0 150px hsl(var(--primary)/0.6), 0 4px 30px hsl(var(--primary)/0.8);
-    transform: scale(1.02);
+    text-shadow: 
+      0 0 30px hsl(var(--primary)/0.8),
+      0 0 60px hsl(var(--primary)/0.4),
+      0 2px 15px hsl(var(--primary)/0.5);
+    filter: brightness(1.1);
+  }
+}
+
+@keyframes warfaceSlide {
+  0% {
+    opacity: 0;
+    transform: translateX(-30px) skewX(-3deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(5px) skewX(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(0deg);
+  }
+}
+
+@keyframes warfaceGlow {
+  0%, 100% {
+    text-shadow: 0 0 25px hsl(var(--primary)/0.2), 0 0 50px hsl(var(--primary)/0.1);
+  }
+  50% {
+    text-shadow: 0 0 35px hsl(var(--primary)/0.35), 0 0 70px hsl(var(--primary)/0.15);
+  }
+}
+
+@keyframes buttonPulse {
+  0%, 100% {
+    box-shadow: 0 0 20px hsl(var(--primary)/0.4);
+  }
+  50% {
+    box-shadow: 0 0 35px hsl(var(--primary)/0.6), 0 0 50px hsl(var(--primary)/0.25);
   }
 }
