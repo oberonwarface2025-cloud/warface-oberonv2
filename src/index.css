@@ -673,4 +673,117 @@
   .futurista-link:hover::after {
     transform: scaleX(1);
   }
+
+  /* ========== COMBAT/TACTICAL THEME ANIMATIONS ========== */
+
+  /* Scan down animation for combat cards */
+  @keyframes scan-down {
+    0% { top: -10%; }
+    100% { top: 110%; }
+  }
+
+  .animate-scan-down {
+    animation: scan-down 2s linear infinite;
+  }
+
+  /* Tactical clip path */
+  .clip-path-tactical {
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+
+  /* Combat card hover effect */
+  .combat-card {
+    position: relative;
+    transition: all 0.3s ease;
+  }
+
+  .combat-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+  }
+
+  .combat-card:hover::before {
+    border-color: hsl(var(--primary) / 0.5);
+    box-shadow: inset 0 0 20px hsl(var(--primary) / 0.1);
+  }
+
+  /* Tactical glow pulse */
+  @keyframes tactical-pulse {
+    0%, 100% { 
+      box-shadow: 0 0 5px hsl(var(--primary) / 0.3);
+    }
+    50% { 
+      box-shadow: 0 0 20px hsl(var(--primary) / 0.6), 0 0 40px hsl(var(--primary) / 0.3);
+    }
+  }
+
+  .animate-tactical-pulse {
+    animation: tactical-pulse 2s ease-in-out infinite;
+  }
+
+  /* Radar sweep effect */
+  @keyframes radar-sweep {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .radar-sweep::before {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: conic-gradient(from 0deg, transparent 0deg, hsl(var(--primary) / 0.3) 30deg, transparent 60deg);
+    animation: radar-sweep 4s linear infinite;
+  }
+
+  /* Target lock animation */
+  @keyframes target-lock {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .target-lock {
+    animation: target-lock 1.5s ease-in-out infinite;
+  }
+
+  /* Flashing border for combat */
+  @keyframes flash-border {
+    0%, 100% { border-color: hsl(var(--primary) / 0.3); }
+    50% { border-color: hsl(var(--primary)); }
+  }
+
+  .flash-border {
+    animation: flash-border 1s ease-in-out infinite;
+  }
+
+  /* Military stripe pattern */
+  .military-stripe {
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 5px,
+      hsl(var(--primary) / 0.1) 5px,
+      hsl(var(--primary) / 0.1) 10px
+    );
+  }
+
+  /* Loading bar animation */
+  @keyframes loading-bar {
+    0% { width: 0%; }
+    50% { width: 100%; }
+    100% { width: 0%; }
+  }
+
+  .loading-bar::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
+    animation: loading-bar 2s ease-in-out infinite;
+  }
 }
