@@ -5,13 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff } from "lucide-react";
+import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, Gamepad2 } from "lucide-react";
 import authBackgroundFallback from "@/assets/auth-background.jpg";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [nick, setNick] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [wallpaper, setWallpaper] = useState<string>(authBackgroundFallback);
@@ -72,10 +73,21 @@ const Auth = () => {
           setLoading(false);
           return;
         }
+
+        if (!nick.trim()) {
+          toast.error("O nick do jogo é obrigatório");
+          setLoading(false);
+          return;
+        }
         
         const { error } = await supabase.auth.signUp({
           email,
           password,
+          options: {
+            data: {
+              nick: nick.trim()
+            }
+          }
         });
         if (error) throw error;
         toast.success("Conta criada com sucesso! Você já pode fazer login.");
@@ -193,7 +205,29 @@ const Auth = () => {
             </div>
 
             {/* Form Section */}
-            <form onSubmit={handleAuth} className="p-8 space-y-6">
+            <form onSubmit={handleAuth} className="p-8 space-y-5">
+              {/* Nick Field - Only for signup */}
+              {!isLogin && (
+                <div className="space-y-2">
+                  <Label className="text-red-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
+                    <Gamepad2 className="w-3 h-3" />
+                    Nick do Jogo
+                  </Label>
+                  <div className="relative group/input">
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-red-500/50 to-red-600/50 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
+                    <Input
+                      type="text"
+                      value={nick}
+                      onChange={(e) => setNick(e.target.value)}
+                      required={!isLogin}
+                      className="relative bg-black/60 border-red-500/30 text-white placeholder:text-gray-500 focus:border-red-500 focus:ring-red-500/30 h-12 rounded-lg pl-4"
+                      placeholder="Seu nick no Warface"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500">Use o mesmo nick que você usa no jogo</p>
+                </div>
+              )}
+
               {/* Email Field */}
               <div className="space-y-2">
                 <Label className="text-red-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
