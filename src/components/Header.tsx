@@ -1,18 +1,21 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText, Crown, Sword } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText, Crown, Sword, Zap } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/integrations/supabase/client";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
   const { user, isAdmin, signOut } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
   const isHomePage = location.pathname === "/";
+  const isFuturista = theme === "futurista";
 
   useEffect(() => {
     const fetchServerStatus = async () => {
@@ -28,7 +31,6 @@ const Header = () => {
     };
     fetchServerStatus();
 
-    // Subscribe to realtime updates
     const channel = supabase
       .channel('server-status')
       .on(
@@ -73,19 +75,37 @@ const Header = () => {
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/30 backdrop-blur-md bg-background/90">
+    <header className={`fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md ${
+      isFuturista 
+        ? "border-primary/30 bg-background/80" 
+        : "border-border/30 bg-background/90"
+    }`}>
       <nav className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-2 sm:gap-4">
-            <Link to="/" className="flex items-center gap-2">
-              <Target className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-white">WARFACE</span>
-              <span className="bg-primary text-primary-foreground text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">OBERON</span>
+            <Link to="/" className="flex items-center gap-2 group">
+              {isFuturista ? (
+                <Zap className="w-6 h-6 sm:w-7 sm:h-7 text-primary animate-glow-pulse" />
+              ) : (
+                <Target className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
+              )}
+              <span className={`text-xl sm:text-2xl font-black tracking-tight ${
+                isFuturista ? "text-shimmer" : "text-white"
+              }`}>WARFACE</span>
+              <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded ${
+                isFuturista 
+                  ? "bg-gradient-to-r from-primary to-secondary text-primary-foreground" 
+                  : "bg-primary text-primary-foreground"
+              }`}>OBERON</span>
             </Link>
             
             {/* Server Status - Desktop */}
-            <div className="hidden md:flex items-center gap-2 bg-muted/50 px-3 py-1.5 rounded-full border border-border/50">
+            <div className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border ${
+              isFuturista 
+                ? "bg-background/50 border-primary/30 neon-box" 
+                : "bg-muted/50 border-border/50"
+            }`}>
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
               <span className="text-xs text-muted-foreground">Servidor</span>
               <span className={`text-xs font-medium ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
@@ -94,7 +114,11 @@ const Header = () => {
             </div>
             
             {/* Server Status - Mobile */}
-            <div className="flex md:hidden items-center gap-1.5 bg-muted/50 px-2 py-1 rounded-full border border-border/50">
+            <div className={`flex md:hidden items-center gap-1.5 px-2 py-1 rounded-full border ${
+              isFuturista 
+                ? "bg-background/50 border-primary/30" 
+                : "bg-muted/50 border-border/50"
+            }`}>
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
               <span className={`text-[10px] font-medium ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
                 {serverStatus === "online" ? "Online" : "Offline"}
@@ -108,7 +132,11 @@ const Header = () => {
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className="px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
+                className={`px-3 py-2 text-sm transition-colors ${
+                  isFuturista 
+                    ? "text-muted-foreground hover:text-primary" 
+                    : "text-muted-foreground hover:text-white"
+                }`}
               >
                 {link.label}
               </button>
@@ -119,7 +147,11 @@ const Header = () => {
                 <button
                   key={link.id}
                   onClick={() => handleNavClick(link.id!)}
-                  className="px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
+                  className={`px-3 py-2 text-sm transition-colors ${
+                    isFuturista 
+                      ? "text-muted-foreground hover:text-primary" 
+                      : "text-muted-foreground hover:text-white"
+                  }`}
                 >
                   {link.label}
                 </button>
@@ -127,14 +159,25 @@ const Header = () => {
                 <Link
                   key={link.to}
                   to={link.to!}
-                  className="px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
+                  className={`px-3 py-2 text-sm transition-colors ${
+                    isFuturista 
+                      ? "text-muted-foreground hover:text-primary" 
+                      : "text-muted-foreground hover:text-white"
+                  }`}
                 >
                   {link.label}
                 </Link>
               )
             ))}
             
-            <Button size="sm" className="ml-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
+            <Button 
+              size="sm" 
+              className={`ml-2 font-bold ${
+                isFuturista 
+                  ? "bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground animate-glow-pulse" 
+                  : "bg-primary hover:bg-primary/90 text-primary-foreground"
+              }`}
+            >
               <Download className="w-4 h-4 mr-1" />
               BAIXAR
             </Button>
@@ -146,7 +189,9 @@ const Header = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => navigate("/admin")}
-                    className="ml-2 gap-1 border-border/50"
+                    className={`ml-2 gap-1 ${
+                      isFuturista ? "border-primary/50 hover:bg-primary/20" : "border-border/50"
+                    }`}
                   >
                     <Shield className="w-4 h-4" />
                     Admin
@@ -186,7 +231,9 @@ const Header = () => {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <div className="lg:hidden mt-4 pb-4 space-y-2 animate-fade-in border-t border-border/30 pt-4">
+          <div className={`lg:hidden mt-4 pb-4 space-y-2 animate-fade-in border-t pt-4 ${
+            isFuturista ? "border-primary/30" : "border-border/30"
+          }`}>
             {navLinks.map((link) => (
               <button
                 key={link.id}
@@ -222,7 +269,14 @@ const Header = () => {
             ))}
             
             <div className="pt-2 space-y-2">
-              <Button size="sm" className="w-full bg-primary hover:bg-primary/90">
+              <Button 
+                size="sm" 
+                className={`w-full ${
+                  isFuturista 
+                    ? "bg-gradient-to-r from-primary to-secondary" 
+                    : "bg-primary hover:bg-primary/90"
+                }`}
+              >
                 <Download className="w-4 h-4 mr-2" />
                 BAIXAR
               </Button>
