@@ -11,3 +11,9 @@ verify_jwt = true
 
 [functions.translate-weapon-name]
 verify_jwt = false
+
+[functions.telegram-weapon-request]
+verify_jwt = false
+
+[functions.telegram-callback]
+verify_jwt = false

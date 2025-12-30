@@ -22,6 +22,7 @@ interface WeaponRequestData {
   gpAmount?: number
   requestDate?: string
   isTest?: boolean
+  weaponRequestId?: string // ID to link with confirmation button
 }
 
 Deno.serve(async (req) => {
@@ -44,7 +45,7 @@ Deno.serve(async (req) => {
     const body: WeaponRequestData = await req.json()
     console.log('Sending weapon request notification:', JSON.stringify(body))
 
-    const { weaponName, weaponDescription, weapons, playerNick, planName, planPrice, cashAmount, crownAmount, gpAmount, requestDate, isTest } = body
+    const { weaponName, weaponDescription, weapons, playerNick, planName, planPrice, cashAmount, crownAmount, gpAmount, requestDate, isTest, weaponRequestId } = body
 
     // Format date for Brazil timezone
     const date = new Date(requestDate || new Date().toISOString())
@@ -63,6 +64,7 @@ Deno.serve(async (req) => {
 
     let message: string
     const testLabel = isTest ? ' _(TESTE)_' : ''
+    const hasWeapons = (weapons && weapons.length > 0) || weaponName
 
     // Check if multiple weapons were sent
     if (weapons && weapons.length > 0) {
@@ -94,7 +96,7 @@ ${weaponLines}
 
 📅 ${formattedDate} às ${formattedTime}
       `.trim()
-    } else {
+    } else if (weaponName) {
       // Legacy single weapon format
       message = `
 🔫 *PEDIDO DE ARMA*${testLabel}
@@ -105,9 +107,44 @@ ${weaponLines}
 
 📅 ${formattedDate} às ${formattedTime}
       `.trim()
+    } else {
+      // No weapons - shouldn't happen but handle gracefully
+      message = `
+📦 *PEDIDO*${testLabel}
+
+*Jogador:* ${playerNick}
+*Pacote:* ${planName}
+
+📅 ${formattedDate} às ${formattedTime}
+      `.trim()
+    }
+
+    // Prepare inline keyboard (only if there are weapons and a weaponRequestId)
+    let replyMarkup = undefined
+    if (hasWeapons && weaponRequestId) {
+      replyMarkup = {
+        inline_keyboard: [
+          [
+            {
+              text: '✅ Confirmar Entrega',
+              callback_data: `confirm_delivery:${weaponRequestId}`
+            }
+          ]
+        ]
+      }
     }
 
     // Send message to Telegram
+    const telegramPayload: Record<string, unknown> = {
+      chat_id: telegramChatId,
+      text: message,
+      parse_mode: 'Markdown',
+    }
+
+    if (replyMarkup) {
+      telegramPayload.reply_markup = replyMarkup
+    }
+
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
       {
@@ -115,11 +152,7 @@ ${weaponLines}
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          chat_id: telegramChatId,
-          text: message,
-          parse_mode: 'Markdown',
-        }),
+        body: JSON.stringify(telegramPayload),
       }
     )
 
@@ -133,9 +166,9 @@ ${weaponLines}
       })
     }
 
-    console.log('Weapon request notification sent successfully')
+    console.log('Weapon request notification sent successfully with inline button:', !!replyMarkup)
 
-    return new Response(JSON.stringify({ success: true }), {
+    return new Response(JSON.stringify({ success: true, hasButton: !!replyMarkup }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

@@ -20,6 +20,7 @@ async function sendTelegramNotification(data: {
   weaponCount: number
   selectedWeapons: Array<{ name: string; category: string }> | null
   assignedPins: Array<{ pinCode: string; currencyType: string }> | null
+  weaponRequestId?: string | null
 }) {
   const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
   const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
@@ -102,6 +103,32 @@ ${paymentMethodDisplay}
 ✅ Pagamento confirmado com sucesso!
     `.trim()
 
+    // Prepare inline keyboard (only if there are weapons and a weaponRequestId)
+    let replyMarkup = undefined
+    if (data.hasWeapons && data.weaponRequestId) {
+      replyMarkup = {
+        inline_keyboard: [
+          [
+            {
+              text: '✅ Confirmar Entrega das Armas',
+              callback_data: `confirm_delivery:${data.weaponRequestId}`
+            }
+          ]
+        ]
+      }
+      console.log('Adding confirmation button for weapon request:', data.weaponRequestId)
+    }
+
+    const telegramPayload: Record<string, unknown> = {
+      chat_id: telegramChatId,
+      text: message,
+      parse_mode: 'Markdown',
+    }
+
+    if (replyMarkup) {
+      telegramPayload.reply_markup = replyMarkup
+    }
+
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
       {
@@ -109,11 +136,7 @@ ${paymentMethodDisplay}
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          chat_id: telegramChatId,
-          text: message,
-          parse_mode: 'Markdown',
-        }),
+        body: JSON.stringify(telegramPayload),
       }
     )
 
@@ -121,7 +144,7 @@ ${paymentMethodDisplay}
       const errorResult = await telegramResponse.text()
       console.error('Telegram API error:', errorResult)
     } else {
-      console.log('Telegram notification sent successfully')
+      console.log('Telegram notification sent successfully with button:', !!replyMarkup)
     }
   } catch (error) {
     console.error('Error sending Telegram notification:', error)
@@ -349,16 +372,20 @@ Deno.serve(async (req) => {
 
         // Fetch weapon request if plan has permanent weapons
         let selectedWeapons: Array<{ name: string; category: string }> | null = null;
+        let weaponRequestId: string | null = null;
         if (shopPlan.has_permanent_weapons || isWeaponOnlyPlan) {
           const { data: weaponRequest } = await supabaseAdmin
             .from('weapon_requests')
-            .select('weapons_selected')
+            .select('id, weapons_selected')
             .eq('purchase_id', purchase.id)
             .maybeSingle();
           
-          if (weaponRequest?.weapons_selected) {
-            selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string }>;
-            console.log('Found selected weapons:', selectedWeapons?.length);
+          if (weaponRequest) {
+            weaponRequestId = weaponRequest.id;
+            if (weaponRequest.weapons_selected) {
+              selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string }>;
+            }
+            console.log('Found weapon request:', weaponRequestId, 'with weapons:', selectedWeapons?.length);
           }
         }
 
@@ -381,9 +408,10 @@ Deno.serve(async (req) => {
           hasWeapons: shopPlan.has_permanent_weapons || isWeaponOnlyPlan,
           weaponCount: shopPlan.weapon_count || 0,
           selectedWeapons: selectedWeapons,
-          assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null
+          assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null,
+          weaponRequestId: weaponRequestId
         })
-        console.log('Telegram notification sent for purchase')
+        console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId)
 
       } else if (paymentData.status !== 'approved') {
         // Update purchase status
