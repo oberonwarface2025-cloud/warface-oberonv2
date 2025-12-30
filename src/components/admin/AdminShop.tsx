@@ -77,11 +77,66 @@ const AdminShop = () => {
     is_active: true,
   });
 
+  // Weapon shop enabled state
+  const [weaponShopEnabled, setWeaponShopEnabled] = useState(true);
+  const [togglingWeaponShop, setTogglingWeaponShop] = useState(false);
+
   useEffect(() => {
     fetchPlans();
     fetchWeaponPlans();
     fetchCoupons();
+    fetchWeaponShopSetting();
   }, []);
+
+  const fetchWeaponShopSetting = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "weapon_shop_enabled")
+        .maybeSingle();
+
+      if (error) throw error;
+      setWeaponShopEnabled(data?.value !== "false");
+    } catch (error) {
+      console.error("Error fetching weapon shop setting:", error);
+    }
+  };
+
+  const toggleWeaponShop = async () => {
+    setTogglingWeaponShop(true);
+    try {
+      const newValue = !weaponShopEnabled;
+      
+      // Check if setting exists
+      const { data: existing } = await supabase
+        .from("site_settings")
+        .select("id")
+        .eq("key", "weapon_shop_enabled")
+        .maybeSingle();
+
+      if (existing) {
+        const { error } = await supabase
+          .from("site_settings")
+          .update({ value: newValue.toString(), updated_at: new Date().toISOString() })
+          .eq("key", "weapon_shop_enabled");
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("site_settings")
+          .insert({ key: "weapon_shop_enabled", value: newValue.toString() });
+        if (error) throw error;
+      }
+
+      setWeaponShopEnabled(newValue);
+      toast.success(`Loja de Armas ${newValue ? "ativada" : "desativada"}!`);
+    } catch (error) {
+      console.error("Error toggling weapon shop:", error);
+      toast.error("Erro ao atualizar configuração");
+    } finally {
+      setTogglingWeaponShop(false);
+    }
+  };
 
   const fetchPlans = async () => {
     try {
@@ -378,15 +433,27 @@ const AdminShop = () => {
 
   return (
     <div className="space-y-6">
-      {/* Weapon Plans Section */}
+      {/* Weapon Shop Master Toggle */}
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <Sword className="w-5 h-5 text-orange-500" />
-            <CardTitle>Loja de Armas</CardTitle>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sword className="w-5 h-5 text-orange-500" />
+              <CardTitle>Loja de Armas</CardTitle>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-muted-foreground">
+                {weaponShopEnabled ? "Ativada" : "Desativada"}
+              </span>
+              <Switch
+                checked={weaponShopEnabled}
+                onCheckedChange={toggleWeaponShop}
+                disabled={togglingWeaponShop}
+              />
+            </div>
           </div>
           <CardDescription>
-            Ative/desative e configure os preços das categorias de armas.
+            Ative ou desative a loja de armas inteira. Quando desativada, a seção de armas não aparecerá para os usuários.
           </CardDescription>
         </CardHeader>
         <CardContent>
