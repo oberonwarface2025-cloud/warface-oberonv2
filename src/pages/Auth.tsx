@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff } from "lucide-react";
-import warfaceHero from "@/assets/warface-hero.jpg";
+import authBackground from "@/assets/auth-background.jpg";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -77,7 +77,7 @@ const Auth = () => {
       {/* Background Image with Overlay */}
       <div 
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${warfaceHero})` }}
+        style={{ backgroundImage: `url(${authBackground})` }}
       />
       
       {/* Dark Overlay with Gradient */}
@@ -137,11 +137,11 @@ const Auth = () => {
             <div className="relative flex items-center justify-center gap-3">
               <Target className="w-12 h-12 text-orange-500 animate-pulse" />
               <div>
-                <h1 className="text-4xl font-black text-white tracking-wider">
-                  WAR<span className="text-orange-500">ZONE</span>
+              <h1 className="text-4xl font-black text-white tracking-wider">
+                  WARFACE <span className="text-orange-500">OBERON</span>
                 </h1>
                 <p className="text-orange-400/80 text-sm font-medium tracking-[0.3em] uppercase">
-                  Combat System
+                  Sistema de Acesso
                 </p>
               </div>
             </div>
