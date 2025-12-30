@@ -85,6 +85,7 @@ const Shop = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
+  const isFuturista = theme === "futurista";
 
   useEffect(() => {
     fetchPlans();
@@ -620,41 +621,78 @@ const Shop = () => {
 
   const bestValuePlan = getBestValue();
 
-  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
+  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}>
       <Header />
       
       <main className="pt-24 pb-12">
         {/* Hero Section */}
         <div className="relative overflow-hidden mb-12">
-          <div className="absolute inset-0 bg-gradient-to-b from-primary/20 via-primary/5 to-transparent" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
+          <div className={`absolute inset-0 ${
+            isFuturista 
+              ? "bg-gradient-to-b from-primary/30 via-primary/10 to-transparent"
+              : "bg-gradient-to-b from-primary/20 via-primary/5 to-transparent"
+          }`} />
+          <div className={`absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] ${
+            isFuturista
+              ? "from-primary/20 via-transparent to-transparent"
+              : "from-primary/10 via-transparent to-transparent"
+          }`} />
+          
+          {/* Futurista decorative elements */}
+          {isFuturista && (
+            <>
+              <div className="absolute top-10 left-10 w-48 h-48 bg-primary/20 rounded-full blur-3xl animate-pulse-slow" />
+              <div className="absolute bottom-0 right-20 w-64 h-64 bg-secondary/15 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: "1.5s" }} />
+            </>
+          )}
           
           <div className="container mx-auto px-4 py-12 relative">
-            <div className="flex items-center justify-between flex-wrap gap-6">
-              <div>
-                <Button variant="ghost" onClick={() => navigate("/")} className="mb-6 gap-2 hover:bg-primary/10">
+            <div className="flex items-center justify-center flex-wrap gap-6">
+              <div className="text-center w-full">
+                <Button 
+                  variant="ghost" 
+                  onClick={() => navigate("/")} 
+                  className={`mb-6 gap-2 font-rajdhani ${
+                    isFuturista 
+                      ? "hover:bg-primary/10 hover:text-primary" 
+                      : "hover:bg-primary/10"
+                  }`}
+                >
                   <ArrowLeft className="w-4 h-4" />
                   Voltar
                 </Button>
 
-                {/* Shop Type Tabs */}
-                <div className="flex gap-2 mb-6">
+                {/* Page Title */}
+                <h1 className={`text-4xl md:text-5xl lg:text-6xl font-black mb-4 font-orbitron ${
+                  isFuturista 
+                    ? "text-white neon-glow" 
+                    : ""
+                }`}>
+                  LOJA <span className={`text-primary ${isFuturista ? "animate-neon-pulse" : ""}`}>VIP</span>
+                </h1>
+
+                {/* Shop Type Tabs - Centered */}
+                <div className="flex justify-center gap-4 mb-6">
                   <button
                     onClick={() => setActiveShop('cash')}
-                    className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
+                    className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 hover:scale-105 ${
                       activeShop === 'cash' 
-                        ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30' 
-                        : 'bg-card border border-border hover:border-primary/50'
+                        ? isFuturista 
+                          ? 'bg-primary text-primary-foreground shadow-[0_0_30px_hsl(var(--primary)/0.5)] animate-glow-pulse'
+                          : 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
+                        : isFuturista
+                          ? 'bg-card/80 border border-primary/30 hover:border-primary/60 backdrop-blur-sm'
+                          : 'bg-card border border-border hover:border-primary/50'
                     }`}
                   >
                     <div className={`p-2 rounded-lg ${activeShop === 'cash' ? 'bg-white/20' : 'bg-primary/10'}`}>
                       <ShoppingCart className={`w-6 h-6 ${activeShop === 'cash' ? 'text-primary-foreground' : 'text-primary'}`} />
                     </div>
                     <div className="text-left">
-                      <div className={`text-lg font-bold ${activeShop === 'cash' ? 'text-primary-foreground' : 'text-foreground'}`}>
+                      <div className={`text-lg font-bold font-orbitron ${activeShop === 'cash' ? 'text-primary-foreground' : 'text-foreground'}`}>
                         LOJA DE CASH
                       </div>
-                      <div className={`text-xs ${activeShop === 'cash' ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+                      <div className={`text-xs font-rajdhani ${activeShop === 'cash' ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
                         Comprar moedas e pacotes
                       </div>
                     </div>
@@ -663,20 +701,24 @@ const Shop = () => {
                   {weaponShopEnabled && (
                     <button
                       onClick={() => setActiveShop('weapons')}
-                      className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 ${
+                      className={`group relative flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-300 hover:scale-105 ${
                         activeShop === 'weapons' 
-                          ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30' 
-                          : 'bg-card border border-border hover:border-orange-500/50'
+                          ? isFuturista
+                            ? 'bg-orange-600 text-white shadow-[0_0_30px_hsl(25_100%_50%/0.5)]'
+                            : 'bg-orange-600 text-white shadow-lg shadow-orange-600/30'
+                          : isFuturista
+                            ? 'bg-card/80 border border-orange-500/30 hover:border-orange-500/60 backdrop-blur-sm'
+                            : 'bg-card border border-border hover:border-orange-500/50'
                       }`}
                     >
                       <div className={`p-2 rounded-lg ${activeShop === 'weapons' ? 'bg-white/20' : 'bg-orange-500/10'}`}>
                         <Crosshair className={`w-6 h-6 ${activeShop === 'weapons' ? 'text-white' : 'text-orange-500'}`} />
                       </div>
                       <div className="text-left">
-                        <div className={`text-lg font-bold ${activeShop === 'weapons' ? 'text-white' : 'text-foreground'}`}>
+                        <div className={`text-lg font-bold font-orbitron ${activeShop === 'weapons' ? 'text-white' : 'text-foreground'}`}>
                           LOJA DE ARMAS
                         </div>
-                        <div className={`text-xs ${activeShop === 'weapons' ? 'text-white/70' : 'text-muted-foreground'}`}>
+                        <div className={`text-xs font-rajdhani ${activeShop === 'weapons' ? 'text-white/70' : 'text-muted-foreground'}`}>
                           Comprar armas permanentes
                         </div>
                       </div>
@@ -690,16 +732,26 @@ const Shop = () => {
                 </div>
 
                 {activeShop === 'cash' && (
-                  <p className="text-muted-foreground">
-                    ​FAÇA LOGIN PARA COMPRAR!    
+                  <p className={`text-muted-foreground font-rajdhani ${isFuturista ? "text-foreground/70" : ""}`}>
+                    FAÇA LOGIN PARA COMPRAR!    
                   </p>
                 )}
-              </div>
 
-              {user && <Button variant="outline" onClick={() => navigate("/my-purchases")} className="gap-2 border-primary/50 hover:bg-primary/10 hover:border-primary">
-                  <Package className="w-4 h-4" />
-                  Minhas Compras
-                </Button>}
+                {user && (
+                  <Button 
+                    variant="outline" 
+                    onClick={() => navigate("/my-purchases")} 
+                    className={`mt-4 gap-2 font-rajdhani ${
+                      isFuturista 
+                        ? "border-primary/50 hover:bg-primary/20 hover:border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.3)]"
+                        : "border-primary/50 hover:bg-primary/10 hover:border-primary"
+                    }`}
+                  >
+                    <Package className="w-4 h-4" />
+                    Minhas Compras
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -741,17 +793,25 @@ const Shop = () => {
             const isOutOfStock = available === 0;
             const Icon = getPlanIcon(index);
             const gradientColor = getPlanColor(index);
-            return <div key={plan.id} className={`group relative transition-all duration-500 ${isOutOfStock ? "opacity-50 grayscale" : "hover:-translate-y-2"}`} style={{
+            return <div key={plan.id} className={`group relative transition-all duration-500 animate-fade-in ${isOutOfStock ? "opacity-50 grayscale" : "hover:-translate-y-3 hover:scale-[1.02]"}`} style={{
               animationDelay: `${index * 100}ms`
             }}>
                     {/* Glow Effect */}
-                    {!isOutOfStock && <div className={`absolute inset-0 bg-gradient-to-r ${gradientColor} opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500 rounded-2xl`} />}
+                    {!isOutOfStock && <div className={`absolute inset-0 bg-gradient-to-r ${gradientColor} opacity-0 group-hover:opacity-30 blur-xl transition-opacity duration-500 rounded-2xl ${isFuturista ? "group-hover:animate-pulse" : ""}`} />}
                     
                     {/* Card */}
-                    <div className={`relative h-full bg-card border rounded-2xl overflow-hidden transition-all duration-300 ${isBestValue ? "border-primary shadow-[0_0_30px_rgba(var(--primary),0.3)]" : "border-border group-hover:border-primary/50"}`}>
+                    <div className={`relative h-full bg-card border rounded-2xl overflow-hidden transition-all duration-300 ${
+                      isBestValue 
+                        ? isFuturista
+                          ? "border-primary shadow-[0_0_40px_hsl(var(--primary)/0.4)] animate-border-glow"
+                          : "border-primary shadow-[0_0_30px_hsl(var(--primary)/0.3)]"
+                        : isFuturista
+                          ? "border-primary/30 group-hover:border-primary/70 group-hover:shadow-[0_0_25px_hsl(var(--primary)/0.3)]"
+                          : "border-border group-hover:border-primary/50"
+                    } ${isFuturista ? "backdrop-blur-sm bg-card/80" : ""}`}>
                       
                       {/* Best Value Badge */}
-                      {isBestValue && !isOutOfStock && <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
+                      {isBestValue && !isOutOfStock && <div className={`absolute top-0 left-0 right-0 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider font-rajdhani ${isFuturista ? "shadow-[0_5px_20px_hsl(var(--primary)/0.4)]" : ""}`}>
                           <div className="flex items-center justify-center gap-1">
                             <Star className="w-3 h-3 fill-current" />
                             Melhor Valor
@@ -760,7 +820,7 @@ const Shop = () => {
                         </div>}
 
                       {/* Out of Stock Badge */}
-                      {isOutOfStock && <div className="absolute top-0 left-0 right-0 bg-destructive text-destructive-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider">
+                      {isOutOfStock && <div className="absolute top-0 left-0 right-0 bg-destructive text-destructive-foreground text-center py-1.5 text-xs font-bold uppercase tracking-wider font-rajdhani">
                           Esgotado
                         </div>}
 
@@ -775,23 +835,23 @@ const Shop = () => {
 
                         {/* Name & Description */}
                         <div className="text-center mb-6">
-                          <h3 className="text-xl font-bold mb-2">{plan.name}</h3>
-                          {plan.description && <p className="text-sm text-muted-foreground line-clamp-2">
+                          <h3 className="text-xl font-bold mb-2 font-orbitron">{plan.name}</h3>
+                          {plan.description && <p className="text-sm text-muted-foreground line-clamp-2 font-rajdhani">
                               {plan.description}
                             </p>}
                         </div>
 
                         {/* Cash Amount */}
                         <div className="relative mb-6">
-                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent" />
+                          <div className={`absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent ${isFuturista ? "animate-pulse" : ""}`} />
                           <div className="relative py-4 text-center">
                             <div className="flex items-center justify-center gap-2 mb-1">
-                              <Coins className="w-6 h-6 text-yellow-500" />
-                              <span className="text-4xl font-black bg-gradient-to-r from-yellow-500 to-orange-500 bg-clip-text text-transparent">
+                              <Coins className={`w-6 h-6 text-yellow-500 ${isFuturista ? "animate-bounce-subtle" : ""}`} />
+                              <span className={`text-4xl font-black bg-gradient-to-r from-yellow-500 to-orange-500 bg-clip-text text-transparent font-orbitron ${isFuturista ? "text-shimmer" : ""}`}>
                                 {plan.cash_amount.toLocaleString()}
                               </span>
                             </div>
-                            <span className="text-xs text-muted-foreground uppercase tracking-wider">
+                            <span className="text-xs text-muted-foreground uppercase tracking-wider font-rajdhani">
                               WarCash
                             </span>
                           </div>
@@ -800,7 +860,7 @@ const Shop = () => {
                         {/* Permanent Weapons Badge */}
                         {plan.has_permanent_weapons && (
                           <div className="flex items-center justify-center gap-2 mb-4">
-                            <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/50 gap-1">
+                            <Badge className={`bg-orange-500/20 text-orange-400 border-orange-500/50 gap-1 font-rajdhani ${isFuturista ? "shadow-[0_0_10px_hsl(25_100%_50%/0.3)]" : ""}`}>
                               <Sword className="w-3 h-3" />
                               +{plan.weapon_count} Arma(s) Permanente(s)
                             </Badge>
@@ -809,15 +869,23 @@ const Shop = () => {
 
                         {/* Price */}
                         <div className="text-center mb-6">
-                          <div className="text-sm text-muted-foreground mb-1">Por apenas</div>
-                          <div className="text-3xl font-black">
+                          <div className="text-sm text-muted-foreground mb-1 font-rajdhani">Por apenas</div>
+                          <div className="text-3xl font-black font-orbitron">
                             <span className="text-muted-foreground text-lg">R$</span>{" "}
-                            <span className="text-foreground">{Number(plan.price).toFixed(2)}</span>
+                            <span className={`text-foreground ${isFuturista ? "text-primary" : ""}`}>{Number(plan.price).toFixed(2)}</span>
                           </div>
                         </div>
 
                         {/* Button */}
-                        <Button className={`w-full gap-2 h-12 text-base font-bold transition-all duration-300 ${isBestValue && !isOutOfStock ? "bg-primary hover:bg-primary/90 shadow-lg shadow-primary/30" : ""}`} variant={isBestValue && !isOutOfStock ? "default" : "outline"} onClick={() => handlePurchase(plan)} disabled={purchasing === plan.id || isOutOfStock}>
+                        <Button className={`w-full gap-2 h-12 text-base font-bold transition-all duration-300 font-rajdhani hover:scale-105 ${
+                          isBestValue && !isOutOfStock 
+                            ? isFuturista
+                              ? "bg-primary hover:bg-primary/90 shadow-[0_0_25px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_40px_hsl(var(--primary)/0.7)]"
+                              : "bg-primary hover:bg-primary/90 shadow-lg shadow-primary/30"
+                            : isFuturista
+                              ? "hover:shadow-[0_0_20px_hsl(var(--primary)/0.3)]"
+                              : ""
+                        }`} variant={isBestValue && !isOutOfStock ? "default" : "outline"} onClick={() => handlePurchase(plan)} disabled={purchasing === plan.id || isOutOfStock}>
                           {purchasing === plan.id ? <>
                               <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                               Processando...
@@ -879,13 +947,17 @@ const Shop = () => {
               icon: Sparkles,
               title: "Suporte 24/7",
               desc: "Equipe pronta para ajudar em qualquer problema"
-            }].map((feature, i) => <div key={i} className="flex items-start gap-4 p-6 bg-card/50 rounded-xl border border-border">
-                  <div className="p-3 bg-primary/10 rounded-lg">
-                    <feature.icon className="w-6 h-6 text-primary" />
+            }].map((feature, i) => <div key={i} className={`flex items-start gap-4 p-6 rounded-xl border transition-all duration-300 hover:scale-105 ${
+              isFuturista 
+                ? "bg-card/60 backdrop-blur-sm border-primary/30 hover:border-primary/60 hover:shadow-[0_0_20px_hsl(var(--primary)/0.2)]"
+                : "bg-card/50 border-border hover:border-primary/50"
+            }`}>
+                  <div className={`p-3 rounded-lg ${isFuturista ? "bg-primary/20" : "bg-primary/10"}`}>
+                    <feature.icon className={`w-6 h-6 text-primary ${isFuturista ? "drop-shadow-[0_0_5px_hsl(var(--primary)/0.5)]" : ""}`} />
                   </div>
                   <div>
-                    <h4 className="font-bold mb-1">{feature.title}</h4>
-                    <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                    <h4 className="font-bold mb-1 font-orbitron">{feature.title}</h4>
+                    <p className="text-sm text-muted-foreground font-rajdhani">{feature.desc}</p>
                   </div>
                 </div>)}
             </div>
