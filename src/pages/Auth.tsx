@@ -14,10 +14,10 @@ import { Mail, Loader2, KeyRound } from "lucide-react";
 // General email validation for login
 const emailSchema = z.string().email({ message: "Email inválido" });
 
-// Only allow @yahoo.com emails for new signups
-const yahooSchema = z.string().email({ message: "Email inválido" }).refine(
-  (email) => email.toLowerCase().endsWith("@yahoo.com"),
-  { message: "Email inválido" }
+// Only allow @gmail.com emails for new signups
+const gmailSchema = z.string().email({ message: "Email inválido" }).refine(
+  (email) => email.toLowerCase().endsWith("@gmail.com"),
+  { message: "Apenas emails @gmail.com são permitidos" }
 );
 
 const passwordSchema = z.string().min(6, { message: "Senha deve ter pelo menos 6 caracteres" });
@@ -86,7 +86,7 @@ const Auth = () => {
   const validateSignupForm = () => {
     const newErrors: { email?: string; password?: string; nick?: string } = {};
 
-    const emailResult = yahooSchema.safeParse(email);
+    const emailResult = gmailSchema.safeParse(email);
     if (!emailResult.success) {
       newErrors.email = emailResult.error.errors[0].message;
     }
