@@ -463,14 +463,20 @@ const Shop = () => {
           }
         });
       } else {
-        // Send Telegram notification for cash plan test purchase
+        // Send Telegram notification for cash plan test purchase with all details
         await supabase.functions.invoke("telegram-notify", {
           body: {
             planName: plan.name,
             price: Number(plan.price),
             playerNick: userNick || 'Não informado',
             paymentMethod: 'teste',
-            purchaseDate: new Date().toISOString()
+            purchaseDate: new Date().toISOString(),
+            cashAmount: plan.cash_amount,
+            crownAmount: plan.crown_amount,
+            gpAmount: plan.gp_amount,
+            hasWeapons: plan.has_permanent_weapons,
+            weaponCount: plan.weapon_count,
+            isTest: true
           }
         });
       }
