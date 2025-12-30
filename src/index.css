@@ -343,11 +343,14 @@
 
   /* ========== FUTURISTA THEME EFFECTS ========== */
   
-  /* Neon Glow Text - Refined for clarity */
+  /* Neon Glow Text - Sharper (less blur) */
   .neon-glow {
-    text-shadow: 
-      0 0 10px hsl(var(--primary) / 0.8),
-      0 0 30px hsl(var(--primary) / 0.4);
+    /* Crisp edge + controlled glow */
+    -webkit-text-stroke: 0.5px hsl(var(--primary) / 0.85);
+    text-shadow:
+      0 0 0 hsl(var(--primary) / 1),
+      0 0 6px hsl(var(--primary) / 0.75),
+      0 0 14px hsl(var(--primary) / 0.35);
   }
 
   /* Neon Box */
@@ -543,13 +546,21 @@
 
   /* Neon pulse for text */
   @keyframes neon-pulse {
-    0%, 100% { 
-      text-shadow: 0 0 10px hsl(var(--primary) / 0.8), 0 0 20px hsl(var(--primary) / 0.5);
+    0%, 100% {
+      text-shadow:
+        0 0 0 hsl(var(--primary) / 1),
+        0 0 6px hsl(var(--primary) / 0.7),
+        0 0 14px hsl(var(--primary) / 0.3);
       transform: scale(1);
+      filter: brightness(1);
     }
-    50% { 
-      text-shadow: 0 0 20px hsl(var(--primary)), 0 0 40px hsl(var(--primary) / 0.8), 0 0 60px hsl(var(--primary) / 0.5);
-      transform: scale(1.02);
+    50% {
+      text-shadow:
+        0 0 0 hsl(var(--primary) / 1),
+        0 0 9px hsl(var(--primary) / 0.85),
+        0 0 18px hsl(var(--primary) / 0.4);
+      transform: scale(1.01);
+      filter: brightness(1.08);
     }
   }
 
