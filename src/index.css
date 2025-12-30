@@ -838,17 +838,17 @@
 @keyframes oberonGlow {
   0%, 100% {
     text-shadow: 
-      0 0 20px hsl(var(--primary)/0.6),
-      0 0 40px hsl(var(--primary)/0.3),
-      0 2px 10px hsl(var(--primary)/0.4);
-    filter: brightness(1);
+      0 0 8px hsl(var(--primary)/0.9),
+      0 0 16px hsl(var(--primary)/0.6),
+      0 1px 4px hsl(var(--primary)/0.8);
+    filter: brightness(1.05);
   }
   50% {
     text-shadow: 
-      0 0 30px hsl(var(--primary)/0.8),
-      0 0 60px hsl(var(--primary)/0.4),
-      0 2px 15px hsl(var(--primary)/0.5);
-    filter: brightness(1.1);
+      0 0 12px hsl(var(--primary)/1),
+      0 0 24px hsl(var(--primary)/0.7),
+      0 1px 6px hsl(var(--primary)/0.9);
+    filter: brightness(1.15);
   }
 }
 
@@ -869,18 +869,32 @@
 
 @keyframes warfaceGlow {
   0%, 100% {
-    text-shadow: 0 0 25px hsl(var(--primary)/0.2), 0 0 50px hsl(var(--primary)/0.1);
+    text-shadow: 0 0 10px hsl(var(--primary)/0.3), 0 0 20px hsl(var(--primary)/0.15);
   }
   50% {
-    text-shadow: 0 0 35px hsl(var(--primary)/0.35), 0 0 70px hsl(var(--primary)/0.15);
+    text-shadow: 0 0 15px hsl(var(--primary)/0.5), 0 0 30px hsl(var(--primary)/0.25);
+  }
+}
+
+@keyframes buttonLightStripe {
+  0% {
+    transform: translateX(-100%) skewX(-20deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(200%) skewX(-20deg);
+    opacity: 0;
   }
 }
 
 @keyframes buttonPulse {
   0%, 100% {
-    box-shadow: 0 0 20px hsl(var(--primary)/0.4);
+    box-shadow: 0 0 15px hsl(var(--primary)/0.5);
   }
   50% {
-    box-shadow: 0 0 35px hsl(var(--primary)/0.6), 0 0 50px hsl(var(--primary)/0.25);
+    box-shadow: 0 0 25px hsl(var(--primary)/0.7), 0 0 35px hsl(var(--primary)/0.35);
   }
 }
