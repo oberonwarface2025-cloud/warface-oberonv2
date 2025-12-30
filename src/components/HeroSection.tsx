@@ -119,24 +119,27 @@ const HeroSection = () => {
               isFuturista ? "tracking-tighter" : ""
             }`}>
               <span 
-                className={`inline-block animate-[slideInLeft_0.8s_ease-out] ${
+                className={`inline-block ${
                   isFuturista ? "text-white animate-text-flicker" : "text-white italic"
                 }`}
                 style={{ 
-                  textShadow: isFuturista ? undefined : "0 0 40px hsl(var(--primary)/0.5), 0 0 80px hsl(var(--primary)/0.3)",
-                  animation: !isFuturista ? "slideInLeft 0.8s ease-out, textGlowPulse 3s ease-in-out infinite" : undefined
+                  animation: !isFuturista 
+                    ? "warfaceSlide 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards, warfaceGlow 4s ease-in-out 0.7s infinite" 
+                    : undefined
                 }}
               >
                 WARFACE
               </span>
               <br />
               <span 
-                className={`text-primary inline-block animate-[slideInLeft_0.8s_ease-out_0.2s_both] ${
+                className={`text-primary inline-block ${
                   isFuturista ? "neon-glow animate-neon-pulse" : ""
                 }`}
                 style={{ 
-                  textShadow: !isFuturista ? "0 0 60px hsl(var(--primary)/0.8), 0 0 120px hsl(var(--primary)/0.4), 0 4px 20px hsl(var(--primary)/0.6)" : undefined,
-                  animation: !isFuturista ? "slideInLeft 0.8s ease-out 0.2s both, heroTitlePulse 2s ease-in-out infinite" : undefined
+                  animation: !isFuturista 
+                    ? "oberonReveal 1s cubic-bezier(0.4, 0, 0.2, 1) 0.4s forwards, oberonGlow 3s ease-in-out 1.4s infinite" 
+                    : undefined,
+                  opacity: !isFuturista ? 0 : 1
                 }}
               >
                 OBERON
