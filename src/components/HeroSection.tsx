@@ -118,16 +118,32 @@ const HeroSection = () => {
             <h1 className={`text-5xl md:text-7xl lg:text-8xl font-black leading-none mb-6 ${
               isFuturista ? "tracking-tighter" : ""
             }`}>
-              <span className={isFuturista ? "text-white animate-text-flicker" : "text-white italic"}>WARFACE</span>
+              <span 
+                className={`inline-block animate-[slideInLeft_0.8s_ease-out] ${
+                  isFuturista ? "text-white animate-text-flicker" : "text-white italic"
+                }`}
+                style={{ 
+                  textShadow: isFuturista ? undefined : "0 0 40px hsl(var(--primary)/0.5), 0 0 80px hsl(var(--primary)/0.3)",
+                  animation: !isFuturista ? "slideInLeft 0.8s ease-out, textGlowPulse 3s ease-in-out infinite" : undefined
+                }}
+              >
+                WARFACE
+              </span>
               <br />
-              <span className={`text-primary inline-block ${
-                isFuturista 
-                  ? "neon-glow animate-neon-pulse" 
-                  : ""
-              }`}>OBERON</span>
+              <span 
+                className={`text-primary inline-block animate-[slideInLeft_0.8s_ease-out_0.2s_both] ${
+                  isFuturista ? "neon-glow animate-neon-pulse" : ""
+                }`}
+                style={{ 
+                  textShadow: !isFuturista ? "0 0 60px hsl(var(--primary)/0.8), 0 0 120px hsl(var(--primary)/0.4), 0 4px 20px hsl(var(--primary)/0.6)" : undefined,
+                  animation: !isFuturista ? "slideInLeft 0.8s ease-out 0.2s both, heroTitlePulse 2s ease-in-out infinite" : undefined
+                }}
+              >
+                OBERON
+              </span>
             </h1>
             
-            <p className={`text-lg md:text-xl mb-8 max-w-lg ${
+            <p className={`text-lg md:text-xl mb-8 max-w-lg animate-[fadeInUp_0.8s_ease-out_0.4s_both] ${
               isFuturista ? "text-foreground/80" : "text-muted-foreground"
             }`}>
               {isFuturista 
@@ -136,33 +152,34 @@ const HeroSection = () => {
               }
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col sm:flex-row gap-4 animate-[fadeInUp_0.8s_ease-out_0.6s_both]">
               <Button
                 size="lg"
-                className={`font-bold text-lg px-8 py-6 gap-2 transition-all duration-300 hover:scale-110 group ${
+                className={`font-bold text-lg px-8 py-6 gap-2 group relative overflow-hidden transition-all duration-300 hover:scale-105 active:scale-95 ${
                   isFuturista 
                     ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_25px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_50px_hsl(var(--primary)/0.7)] animate-btn-glow" 
-                    : "bg-primary hover:bg-primary/90 text-primary-foreground"
+                    : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_30px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_50px_hsl(var(--primary)/0.8)]"
                 }`}
                 onClick={scrollToDownload}
               >
-                <Download className={`w-5 h-5 transition-transform duration-300 ${isFuturista ? "group-hover:animate-bounce" : ""}`} />
-                ALISTAR-SE AGORA
+                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                <Download className="w-5 h-5 transition-all duration-300 group-hover:scale-110 group-hover:-translate-y-0.5 group-hover:animate-bounce" />
+                <span className="relative">ALISTAR-SE AGORA</span>
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className={`font-bold text-lg px-8 py-6 gap-2 transition-all duration-300 hover:scale-110 group relative overflow-hidden ${
+                className={`font-bold text-lg px-8 py-6 gap-2 group relative overflow-hidden transition-all duration-300 hover:scale-105 active:scale-95 ${
                   isFuturista 
                     ? "border-primary/50 bg-primary/10 hover:bg-primary/20 text-white hover:border-primary hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)]" 
-                    : "border-white/30 bg-white/5 hover:bg-white/10 text-white"
+                    : "border-white/40 bg-white/5 hover:bg-white/15 text-white hover:border-primary/70 hover:shadow-[0_0_25px_hsl(var(--primary)/0.4)]"
                 }`}
                 onClick={() => setShowTrailer(true)}
                 disabled={!trailerUrl}
               >
-                {isFuturista && <span className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/20 to-transparent animate-shine" />}
-                <Play className={`w-5 h-5 transition-transform duration-300 ${isFuturista ? "group-hover:scale-125" : ""}`} />
-                VER TRAILER
+                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                <Play className="w-5 h-5 transition-all duration-300 group-hover:scale-125 group-hover:text-primary" />
+                <span className="relative">VER TRAILER</span>
               </Button>
             </div>
           </div>
