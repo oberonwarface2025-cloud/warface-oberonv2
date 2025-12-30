@@ -19,8 +19,8 @@ const Auth = () => {
   const navigate = useNavigate();
 
   const validateEmail = (email: string) => {
-    const gmailRegex = /^[^\s@]+@gmail\.com$/i;
-    return gmailRegex.test(email);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
   };
 
   useEffect(() => {
@@ -89,7 +89,7 @@ const Auth = () => {
         toast.success("Login realizado com sucesso!");
       } else {
         if (!validateEmail(email)) {
-          toast.error("Apenas emails @gmail.com são permitidos para cadastro");
+          toast.error("Por favor, insira um email válido");
           setLoading(false);
           return;
         }
