@@ -104,8 +104,8 @@ const Auth = () => {
           className="absolute inset-0"
           style={{
             backgroundImage: `
-              linear-gradient(rgba(255,100,0,0.3) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255,100,0,0.3) 1px, transparent 1px)
+              linear-gradient(rgba(220,38,38,0.3) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(220,38,38,0.3) 1px, transparent 1px)
             `,
             backgroundSize: '50px 50px',
             animation: 'pulse 4s ease-in-out infinite'
@@ -126,7 +126,7 @@ const Auth = () => {
         {[...Array(20)].map((_, i) => (
           <div
             key={i}
-            className="absolute w-1 h-1 bg-orange-500/60 rounded-full"
+            className="absolute w-1 h-1 bg-red-500/60 rounded-full"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
@@ -138,24 +138,24 @@ const Auth = () => {
       </div>
 
       {/* Corner Decorations */}
-      <div className="absolute top-0 left-0 w-32 h-32 border-l-2 border-t-2 border-orange-500/50" />
-      <div className="absolute top-0 right-0 w-32 h-32 border-r-2 border-t-2 border-orange-500/50" />
-      <div className="absolute bottom-0 left-0 w-32 h-32 border-l-2 border-b-2 border-orange-500/50" />
-      <div className="absolute bottom-0 right-0 w-32 h-32 border-r-2 border-b-2 border-orange-500/50" />
+      <div className="absolute top-0 left-0 w-32 h-32 border-l-2 border-t-2 border-red-500/50" />
+      <div className="absolute top-0 right-0 w-32 h-32 border-r-2 border-t-2 border-red-500/50" />
+      <div className="absolute bottom-0 left-0 w-32 h-32 border-l-2 border-b-2 border-red-500/50" />
+      <div className="absolute bottom-0 right-0 w-32 h-32 border-r-2 border-b-2 border-red-500/50" />
 
       {/* Main Container */}
       <div className="relative z-10 w-full max-w-md mx-4">
         {/* Logo/Header Section */}
         <div className="text-center mb-8">
           <div className="relative inline-block">
-            <div className="absolute -inset-4 bg-orange-500/20 blur-2xl rounded-full" />
+            <div className="absolute -inset-4 bg-red-500/20 blur-2xl rounded-full" />
             <div className="relative flex items-center justify-center gap-3">
-              <Target className="w-12 h-12 text-orange-500 animate-pulse" />
+              <Target className="w-12 h-12 text-red-500 animate-pulse" />
               <div>
               <h1 className="text-4xl font-black text-white tracking-wider">
-                  WARFACE <span className="text-orange-500">OBERON</span>
+                  WARFACE <span className="text-red-500">OBERON</span>
                 </h1>
-                <p className="text-orange-400/80 text-sm font-medium tracking-[0.3em] uppercase">
+                <p className="text-red-400/80 text-sm font-medium tracking-[0.3em] uppercase">
                   Sistema de Acesso
                 </p>
               </div>
@@ -166,48 +166,48 @@ const Auth = () => {
         {/* Login Card */}
         <div className="relative group">
           {/* Card Glow Effect */}
-          <div className="absolute -inset-1 bg-gradient-to-r from-orange-600 via-red-600 to-orange-600 rounded-2xl blur-lg opacity-40 group-hover:opacity-60 transition-opacity duration-500" />
+          <div className="absolute -inset-1 bg-gradient-to-r from-red-600 via-red-700 to-red-600 rounded-2xl blur-lg opacity-40 group-hover:opacity-60 transition-opacity duration-500" />
           
-          <div className="relative bg-black/80 backdrop-blur-xl rounded-2xl border border-orange-500/30 overflow-hidden">
+          <div className="relative bg-black/80 backdrop-blur-xl rounded-2xl border border-red-500/30 overflow-hidden">
             {/* Card Header */}
-            <div className="relative px-8 py-6 border-b border-orange-500/20">
+            <div className="relative px-8 py-6 border-b border-red-500/20">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center">
                     {isLogin ? <User className="w-5 h-5 text-white" /> : <Shield className="w-5 h-5 text-white" />}
                   </div>
                   <div>
                     <h2 className="text-xl font-bold text-white">
                       {isLogin ? "ENTRAR" : "CRIAR CONTA"}
                     </h2>
-                    <p className="text-xs text-orange-400/70 uppercase tracking-wider">
+                    <p className="text-xs text-red-400/70 uppercase tracking-wider">
                       {isLogin ? "Acesse sua conta" : "Junte-se ao combate"}
                     </p>
                   </div>
                 </div>
-                <Crosshair className="w-6 h-6 text-orange-500/50" />
+                <Crosshair className="w-6 h-6 text-red-500/50" />
               </div>
 
               {/* Status Bar */}
-              <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-orange-500 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
             </div>
 
             {/* Form Section */}
             <form onSubmit={handleAuth} className="p-8 space-y-6">
               {/* Email Field */}
               <div className="space-y-2">
-                <Label className="text-orange-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
+                <Label className="text-red-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
                   <Mail className="w-3 h-3" />
                   Email
                 </Label>
                 <div className="relative group/input">
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-orange-500/50 to-red-500/50 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
+                  <div className="absolute -inset-0.5 bg-gradient-to-r from-red-500/50 to-red-600/50 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
                   <Input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="relative bg-black/60 border-orange-500/30 text-white placeholder:text-gray-500 focus:border-orange-500 focus:ring-orange-500/30 h-12 rounded-lg pl-4"
+                    className="relative bg-black/60 border-red-500/30 text-white placeholder:text-gray-500 focus:border-red-500 focus:ring-red-500/30 h-12 rounded-lg pl-4"
                     placeholder="seu@gmail.com"
                   />
                 </div>
@@ -215,24 +215,24 @@ const Auth = () => {
 
               {/* Password Field */}
               <div className="space-y-2">
-                <Label className="text-orange-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
+                <Label className="text-red-400/90 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
                   <Lock className="w-3 h-3" />
                   Senha
                 </Label>
                 <div className="relative group/input">
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-orange-500/50 to-red-500/50 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
+                  <div className="absolute -inset-0.5 bg-gradient-to-r from-red-500/50 to-red-600/50 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
                   <Input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="relative bg-black/60 border-orange-500/30 text-white placeholder:text-gray-500 focus:border-orange-500 focus:ring-orange-500/30 h-12 rounded-lg pl-4 pr-12"
+                    className="relative bg-black/60 border-red-500/30 text-white placeholder:text-gray-500 focus:border-red-500 focus:ring-red-500/30 h-12 rounded-lg pl-4 pr-12"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-orange-400/60 hover:text-orange-400 transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-red-400/60 hover:text-red-400 transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -243,7 +243,7 @@ const Auth = () => {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-14 relative overflow-hidden group/btn bg-gradient-to-r from-orange-600 via-red-600 to-orange-600 hover:from-orange-500 hover:via-red-500 hover:to-orange-500 border-0 text-white font-bold text-lg uppercase tracking-wider rounded-lg transition-all duration-300 shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50"
+                className="w-full h-14 relative overflow-hidden group/btn bg-gradient-to-r from-red-600 via-red-700 to-red-600 hover:from-red-500 hover:via-red-600 hover:to-red-500 border-0 text-white font-bold text-lg uppercase tracking-wider rounded-lg transition-all duration-300 shadow-lg shadow-red-500/30 hover:shadow-red-500/50"
               >
                 <span className="relative z-10 flex items-center justify-center gap-3">
                   {loading ? (
@@ -266,7 +266,7 @@ const Auth = () => {
             <div className="px-8 pb-8">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-orange-500/20" />
+                  <div className="w-full border-t border-red-500/20" />
                 </div>
                 <div className="relative flex justify-center">
                   <span className="bg-black px-4 text-xs text-gray-500 uppercase tracking-wider">ou</span>
@@ -276,7 +276,7 @@ const Auth = () => {
               <button
                 type="button"
                 onClick={() => setIsLogin(!isLogin)}
-                className="mt-6 w-full py-3 text-center text-orange-400 hover:text-orange-300 transition-colors text-sm font-medium uppercase tracking-wider border border-orange-500/20 rounded-lg hover:border-orange-500/40 hover:bg-orange-500/5"
+                className="mt-6 w-full py-3 text-center text-red-400 hover:text-red-300 transition-colors text-sm font-medium uppercase tracking-wider border border-red-500/20 rounded-lg hover:border-red-500/40 hover:bg-red-500/5"
               >
                 {isLogin ? "Criar nova conta" : "Já tenho uma conta"}
               </button>
