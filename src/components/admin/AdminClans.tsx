@@ -13,7 +13,7 @@ interface Clan {
   id: string;
   position: number;
   name: string;
-  tag: string;
+  tag: string | null;
   leader: string;
   members: number;
   wins: number;
@@ -72,7 +72,7 @@ const AdminClans = () => {
     setFormData({
       position: clan.position,
       name: clan.name,
-      tag: clan.tag,
+      tag: clan.tag || "",
       leader: clan.leader || "",
       members: clan.members,
       wins: clan.wins,
