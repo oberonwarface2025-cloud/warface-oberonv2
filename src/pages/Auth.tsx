@@ -3,9 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, Gamepad2, Users, Trophy, Swords, Star } from "lucide-react";
+import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, Gamepad2, Users, Trophy, Swords, Star, ArrowLeft } from "lucide-react";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -259,6 +259,17 @@ const Auth = () => {
         {/* Corner Decorations */}
         <div className="absolute top-6 right-6 w-20 h-20 border-r-2 border-t-2 border-red-500/30" />
         <div className="absolute bottom-6 right-6 w-20 h-20 border-r-2 border-b-2 border-red-500/30" />
+
+        {/* Back Button */}
+        <Link
+          to="/"
+          className="absolute top-6 left-6 lg:top-8 lg:left-8 z-20 flex items-center gap-2 text-gray-400 hover:text-red-400 transition-colors group"
+        >
+          <div className="w-10 h-10 rounded-lg bg-black/50 border border-red-500/30 flex items-center justify-center group-hover:border-red-500/60 group-hover:bg-red-500/10 transition-all">
+            <ArrowLeft className="w-5 h-5" />
+          </div>
+          <span className="hidden sm:inline text-sm font-medium uppercase tracking-wider">Voltar</span>
+        </Link>
 
         {/* Form Container */}
         <div className="relative z-10 w-full max-w-md">
