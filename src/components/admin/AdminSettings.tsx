@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 interface SiteSettings {
   hero_wallpaper: string;
+  login_wallpaper: string;
   trailer_url: string;
   stat_players: string;
   stat_battles: string;
@@ -26,6 +27,7 @@ interface SiteSettings {
 const AdminSettings = () => {
   const [settings, setSettings] = useState<SiteSettings>({
     hero_wallpaper: "",
+    login_wallpaper: "",
     trailer_url: "",
     stat_players: "50K+",
     stat_battles: "1M+",
@@ -39,12 +41,14 @@ const AdminSettings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingLogin, setUploadingLogin] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [credentialsUnlocked, setCredentialsUnlocked] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordError, setPasswordError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const loginFileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const CREDENTIALS_PASSWORD = "3598264835982648";
@@ -78,6 +82,7 @@ const AdminSettings = () => {
 
       const settingsMap: SiteSettings = {
         hero_wallpaper: "",
+        login_wallpaper: "",
         trailer_url: "",
         stat_players: "50K+",
         stat_battles: "1M+",
@@ -155,6 +160,56 @@ const AdminSettings = () => {
     }
   };
 
+  const handleLoginFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Erro",
+        description: "Por favor, selecione uma imagem válida.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploadingLogin(true);
+    try {
+      const fileExt = file.name.split(".").pop();
+      const fileName = `login-wallpaper-${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("site-assets")
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("site-assets")
+        .getPublicUrl(fileName);
+
+      await saveSetting("login_wallpaper", publicUrl);
+      setSettings({ ...settings, login_wallpaper: publicUrl });
+
+      toast({
+        title: "Sucesso!",
+        description: "Wallpaper de login enviado com sucesso.",
+      });
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível enviar a imagem.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingLogin(false);
+      if (loginFileInputRef.current) {
+        loginFileInputRef.current.value = "";
+      }
+    }
+  };
+
   const saveSetting = async (key: string, value: string) => {
     try {
       const { data: existing } = await supabase
@@ -184,7 +239,7 @@ const AdminSettings = () => {
     setSaving(true);
     try {
       for (const [key, value] of Object.entries(settings)) {
-        if (key === "hero_wallpaper") continue; // Skip, handled by upload
+        if (key === "hero_wallpaper" || key === "login_wallpaper") continue; // Skip, handled by upload
         await saveSetting(key, value);
       }
 
@@ -281,6 +336,54 @@ const AdminSettings = () => {
               <img
                 src={settings.hero_wallpaper}
                 alt="Preview"
+                className="max-h-40 rounded-lg border border-border object-cover"
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Login Wallpaper Card */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Lock className="w-5 h-5" />
+            Wallpaper da Tela de Login
+          </CardTitle>
+          <CardDescription>
+            Imagem de fundo da página de login/cadastro
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="login-wallpaper">Upload de Wallpaper</Label>
+            <div className="flex gap-2">
+              <Input
+                ref={loginFileInputRef}
+                id="login-wallpaper"
+                type="file"
+                accept="image/*"
+                onChange={handleLoginFileUpload}
+                disabled={uploadingLogin}
+                className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+              />
+              {uploadingLogin && (
+                <Button disabled className="gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Enviando...
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Se não configurado, será usado o wallpaper do site como fallback.
+            </p>
+          </div>
+          {settings.login_wallpaper && (
+            <div className="mt-4">
+              <p className="text-sm text-muted-foreground mb-2">Wallpaper de login atual:</p>
+              <img
+                src={settings.login_wallpaper}
+                alt="Preview Login"
                 className="max-h-40 rounded-lg border border-border object-cover"
               />
             </div>

@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, Gamepad2 } from "lucide-react";
-import authBackgroundFallback from "@/assets/auth-background.jpg";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -15,7 +14,8 @@ const Auth = () => {
   const [nick, setNick] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [wallpaper, setWallpaper] = useState<string>(authBackgroundFallback);
+  const [wallpaper, setWallpaper] = useState<string | null>(null);
+  const [wallpaperLoading, setWallpaperLoading] = useState(true);
   const navigate = useNavigate();
 
   const validateEmail = (email: string) => {
@@ -38,16 +38,36 @@ const Auth = () => {
       }
     });
 
-    // Fetch wallpaper from site settings
+    // Fetch wallpaper from site settings - try login_wallpaper first, then hero_wallpaper
     const fetchWallpaper = async () => {
-      const { data } = await supabase
-        .from("site_settings")
-        .select("value")
-        .eq("key", "hero_wallpaper")
-        .single();
-      
-      if (data?.value) {
-        setWallpaper(data.value);
+      try {
+        // First try to get login-specific wallpaper
+        const { data: loginWallpaper } = await supabase
+          .from("site_settings")
+          .select("value")
+          .eq("key", "login_wallpaper")
+          .maybeSingle();
+        
+        if (loginWallpaper?.value) {
+          setWallpaper(loginWallpaper.value);
+          setWallpaperLoading(false);
+          return;
+        }
+
+        // Fallback to hero wallpaper
+        const { data: heroWallpaper } = await supabase
+          .from("site_settings")
+          .select("value")
+          .eq("key", "hero_wallpaper")
+          .maybeSingle();
+        
+        if (heroWallpaper?.value) {
+          setWallpaper(heroWallpaper.value);
+        }
+      } catch (error) {
+        console.error("Error fetching wallpaper:", error);
+      } finally {
+        setWallpaperLoading(false);
       }
     };
     fetchWallpaper();
@@ -100,12 +120,14 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex items-center justify-center">
-      {/* Background Image with Overlay */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${wallpaper})` }}
-      />
+    <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-black">
+      {/* Background Image with Overlay - only show when loaded */}
+      {wallpaper && !wallpaperLoading && (
+        <div 
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat animate-fade-in"
+          style={{ backgroundImage: `url(${wallpaper})` }}
+        />
+      )}
       
       {/* Dark Overlay with Gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-black/90 via-black/80 to-black/90" />
