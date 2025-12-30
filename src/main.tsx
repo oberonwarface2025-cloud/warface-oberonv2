@@ -2,13 +2,26 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 
-// Version indicator for debugging cache issues
-console.log("[Warface Oberon] Build: 2024-12-30-v2 | Host:", window.location.hostname);
+// Version indicator for debugging cache issues - INCREMENT THIS ON EACH DEPLOY
+const BUILD_VERSION = "2024-12-30-v3";
+console.log("[Warface Oberon] Build:", BUILD_VERSION, "| Host:", window.location.hostname);
 
-// Clear PWA cache on Lovable preview domains
-const isLovablePreview = window.location.hostname.includes("lovableproject.com") || 
-                          window.location.hostname.includes("lovable.app");
+// Check for updates and force reload if needed
+const checkForUpdates = async () => {
+  try {
+    // Force reload service worker
+    if ("serviceWorker" in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) {
+        await registration.update();
+      }
+    }
+  } catch (e) {
+    console.log("[SW] Update check failed:", e);
+  }
+};
 
+// Clear PWA cache completely
 const clearPWACache = async () => {
   if ("serviceWorker" in navigator) {
     const registrations = await navigator.serviceWorker.getRegistrations();
@@ -20,12 +33,23 @@ const clearPWACache = async () => {
   }
 };
 
+// Detect environment
+const isLovablePreview = window.location.hostname.includes("lovableproject.com") || 
+                          window.location.hostname.includes("lovable.app");
+const isVercel = window.location.hostname.includes("vercel.app");
+
 // Redirect from Lovable domain to Vercel domain
 if (window.location.hostname === "warface-oberonv2.lovable.app") {
   window.location.replace("https://warface-oberonv2.vercel.app" + window.location.pathname + window.location.search + window.location.hash);
 } else if (isLovablePreview) {
-  // Clear cache then render on Lovable preview (lovableproject.com)
+  // Clear cache then render on Lovable preview
   clearPWACache().then(() => {
+    createRoot(document.getElementById("root")!).render(<App />);
+  });
+} else if (isVercel) {
+  // On Vercel: check for updates, clear old caches, then render
+  clearPWACache().then(() => {
+    checkForUpdates();
     createRoot(document.getElementById("root")!).render(<App />);
   });
 } else {
