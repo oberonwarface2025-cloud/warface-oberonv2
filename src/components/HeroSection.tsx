@@ -118,9 +118,9 @@ const HeroSection = () => {
             <h1 className={`text-5xl md:text-7xl lg:text-8xl font-black leading-none mb-6 ${
               isFuturista ? "tracking-tighter" : ""
             }`}>
-              <span className={isFuturista ? "text-shimmer" : "text-white italic"}>WARFACE</span>
+              <span className={isFuturista ? "text-white" : "text-white italic"}>WARFACE</span>
               <br />
-              <span className={isFuturista ? "neon-glow text-primary" : "text-primary"}>OBERON</span>
+              <span className={`text-primary ${isFuturista ? "drop-shadow-[0_0_15px_hsl(var(--primary)/0.5)]" : ""}`}>OBERON</span>
             </h1>
             
             <p className={`text-lg md:text-xl mb-8 max-w-lg ${

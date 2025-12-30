@@ -30,9 +30,9 @@ const AdminTheme = () => {
     {
       id: "futurista" as SiteTheme,
       name: "Futurista",
-      description: "Tema cyberpunk com neon cyan/roxo, animações holográficas e visual de ficção científica.",
+      description: "Tema cyberpunk com neon vermelho/laranja, animações holográficas e visual de ficção científica.",
       icon: Zap,
-      preview: "bg-gradient-to-br from-cyan-500 via-purple-600 to-black",
+      preview: "bg-gradient-to-br from-red-600 via-orange-500 to-black",
     },
   ];
 
