@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import NickVerificationModal from "@/components/NickVerificationModal";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 import WeaponShopSection from "@/components/shop/WeaponShopSection";
+import { PlanCard } from "@/components/shop/PlanCard";
 
 interface ShopPlan {
   id: string;
@@ -247,16 +248,6 @@ const Shop = () => {
     }
   };
 
-  const getPlanIcon = (index: number) => {
-    const icons = [Coins, Gem, Crown, Trophy, Flame];
-    const Icon = icons[index % icons.length];
-    return Icon;
-  };
-
-  const getPlanColor = (index: number) => {
-    const colors = ["from-yellow-500 to-orange-500", "from-cyan-500 to-blue-500", "from-purple-500 to-pink-500", "from-emerald-500 to-teal-500", "from-red-500 to-orange-500"];
-    return colors[index % colors.length];
-  };
 
   const handlePurchase = (plan: ShopPlan) => {
     if (!user) {
@@ -801,205 +792,38 @@ const Shop = () => {
                   <p className="text-muted-foreground">
                     Volte em breve para conferir novas ofertas
                   </p>
-                </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {plans.map((plan, index) => {
-            const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
-            const available = availablePins[plan.id] || 0;
-            const isOutOfStock = available === 0;
-            const Icon = getPlanIcon(index);
-            const gradientColor = getPlanColor(index);
-            return <div key={plan.id} className={`group relative transition-all duration-500 animate-fade-in ${isOutOfStock ? "opacity-50 grayscale" : "hover:-translate-y-4 hover:scale-[1.03]"}`} style={{
-              animationDelay: `${index * 100}ms`
-            }}>
-                    {/* Glow Effect */}
-                    {!isOutOfStock && <div className={`absolute inset-0 bg-gradient-to-r ${gradientColor} opacity-0 group-hover:opacity-40 blur-2xl transition-all duration-500 rounded-2xl ${isFuturista ? "group-hover:animate-pulse" : isCombat ? "group-hover:animate-pulse" : ""}`} />}
+                </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                  {plans.map((plan, index) => {
+                    const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
+                    const available = availablePins[plan.id] || 0;
+                    const isOutOfStock = available === 0;
                     
-                    {/* Tactical Corner Accents for Combat Theme */}
-                    {isCombat && !isOutOfStock && (
-                      <>
-                        <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary opacity-0 group-hover:opacity-100 transition-all duration-300 z-10" />
-                        <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-primary opacity-0 group-hover:opacity-100 transition-all duration-300 z-10" />
-                        <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-primary opacity-0 group-hover:opacity-100 transition-all duration-300 z-10" />
-                        <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary opacity-0 group-hover:opacity-100 transition-all duration-300 z-10" />
-                      </>
-                    )}
-                    
-                    {/* Card */}
-                    <div className={`relative h-full border overflow-hidden transition-all duration-300 ${
-                      isCombat 
-                        ? "bg-gradient-to-b from-card via-card to-card/80 rounded-lg" 
-                        : "bg-card rounded-2xl"
-                    } ${
-                      isBestValue 
-                        ? isFuturista
-                          ? "border-primary shadow-[0_0_40px_hsl(var(--primary)/0.4)] animate-border-glow"
-                          : isCombat
-                            ? "border-primary shadow-[0_0_35px_hsl(var(--primary)/0.5)] pulse-border"
-                            : "border-primary shadow-[0_0_30px_hsl(var(--primary)/0.3)]"
-                        : isFuturista
-                          ? "border-primary/30 group-hover:border-primary/70 group-hover:shadow-[0_0_25px_hsl(var(--primary)/0.3)]"
-                          : isCombat
-                            ? "border-primary/40 group-hover:border-primary group-hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)]"
-                            : "border-border group-hover:border-primary/50"
-                    } ${isFuturista ? "backdrop-blur-sm bg-card/80" : ""}`}>
-                      
-                      {/* Scan Line Effect for Combat */}
-                      {isCombat && !isOutOfStock && (
-                        <div className="absolute inset-0 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                          <div className="absolute w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent animate-scan-down" />
-                        </div>
-                      )}
-                      
-                      {/* Best Value Badge */}
-                      {isBestValue && !isOutOfStock && <div className={`absolute top-0 left-0 right-0 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-center py-2 text-xs font-bold uppercase tracking-wider font-rajdhani ${
-                        isFuturista ? "shadow-[0_5px_20px_hsl(var(--primary)/0.4)]" : ""
-                      } ${isCombat ? "clip-path-tactical shadow-[0_5px_25px_hsl(var(--primary)/0.5)]" : ""}`}>
-                          <div className="flex items-center justify-center gap-1">
-                            <Star className="w-3 h-3 fill-current animate-pulse" />
-                            <span className="glitch-text">MELHOR VALOR</span>
-                            <Star className="w-3 h-3 fill-current animate-pulse" />
-                          </div>
-                        </div>}
-
-                      {/* Out of Stock Badge */}
-                      {isOutOfStock && <div className="absolute top-0 left-0 right-0 bg-destructive text-destructive-foreground text-center py-2 text-xs font-bold uppercase tracking-wider font-rajdhani">
-                          ESGOTADO
-                        </div>}
-
-                      <div className={`p-6 ${isBestValue || isOutOfStock ? "pt-12" : ""}`}>
-                        {/* Icon with Combat styling */}
-                        <div className="flex justify-center mb-6">
-                          <div className={`relative p-5 bg-gradient-to-br ${gradientColor} transition-all duration-300 group-hover:scale-110 ${
-                            isCombat ? "rounded-lg" : "rounded-2xl"
-                          }`}>
-                            <Icon className={`w-10 h-10 text-white ${isCombat ? "group-hover:animate-pulse" : ""}`} />
-                            {!isOutOfStock && <div className={`absolute inset-0 bg-gradient-to-br ${gradientColor} blur-lg opacity-50 -z-10 group-hover:opacity-80 transition-opacity ${isCombat ? "rounded-lg" : "rounded-2xl"}`} />}
-                          </div>
-                        </div>
-
-                        {/* Name & Description */}
-                        <div className="text-center mb-6">
-                          <h3 className={`text-xl font-bold mb-2 font-orbitron ${isCombat ? "group-hover:text-primary transition-colors duration-300" : ""}`}>{plan.name}</h3>
-                          {plan.description && <p className="text-sm text-muted-foreground line-clamp-2 font-rajdhani">
-                              {plan.description}
-                            </p>}
-                        </div>
-
-                        {/* Cash Amount with enhanced styling */}
-                        <div className={`relative mb-6 ${isCombat ? "border-y border-primary/20 py-1" : ""}`}>
-                          <div className={`absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent ${isFuturista || isCombat ? "animate-pulse" : ""}`} />
-                          <div className="relative py-4 text-center">
-                            <div className="flex items-center justify-center gap-2 mb-1">
-                              <Coins className={`w-7 h-7 text-yellow-500 ${isFuturista ? "animate-bounce-subtle" : isCombat ? "group-hover:animate-bounce" : ""}`} />
-                              <span className={`text-4xl font-black bg-gradient-to-r from-yellow-500 to-orange-500 bg-clip-text text-transparent font-orbitron ${isFuturista ? "text-shimmer" : ""}`}>
-                                {plan.cash_amount.toLocaleString()}
-                              </span>
-                            </div>
-                            <span className="text-xs text-muted-foreground uppercase tracking-widest font-rajdhani">
-                              WarCash
+                    return (
+                      <div key={plan.id} className="relative">
+                        <PlanCard
+                          plan={plan}
+                          index={index}
+                          isBestValue={isBestValue}
+                          isOutOfStock={isOutOfStock}
+                          purchasing={purchasing === plan.id}
+                          isAdmin={isAdmin}
+                          onPurchase={() => handlePurchase(plan)}
+                          onTestPurchase={() => handleTestPurchase(plan)}
+                        />
+                        
+                        {/* Stock indicator for admins */}
+                        {isAdmin && (
+                          <div className="mt-3 flex items-center justify-center gap-2">
+                            <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
+                            <span className="text-xs text-muted-foreground">
+                              {available > 0 ? `${available} em estoque` : "Sem estoque"}
                             </span>
-                          </div>
-                        </div>
-
-                        {/* Crown & GP Amounts */}
-                        {(plan.crown_amount > 0 || plan.gp_amount > 0) && (
-                          <div className="flex justify-center gap-4 mb-4">
-                            {plan.crown_amount > 0 && (
-                              <div className="flex items-center gap-1 text-sm">
-                                <Crown className="w-4 h-4 text-purple-400" />
-                                <span className="font-bold text-purple-400 font-rajdhani">{plan.crown_amount.toLocaleString()}</span>
-                              </div>
-                            )}
-                            {plan.gp_amount > 0 && (
-                              <div className="flex items-center gap-1 text-sm">
-                                <Gem className="w-4 h-4 text-cyan-400" />
-                                <span className="font-bold text-cyan-400 font-rajdhani">{plan.gp_amount.toLocaleString()}</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Permanent Weapons Badge */}
-                        {plan.has_permanent_weapons && (
-                          <div className="flex items-center justify-center gap-2 mb-4">
-                            <Badge className={`bg-orange-500/20 text-orange-400 border-orange-500/50 gap-1 font-rajdhani ${
-                              isFuturista ? "shadow-[0_0_10px_hsl(25_100%_50%/0.3)]" : ""
-                            } ${isCombat ? "animate-pulse" : ""}`}>
-                              <Sword className="w-3 h-3" />
-                              +{plan.weapon_count} Arma(s) Permanente(s)
-                            </Badge>
-                          </div>
-                        )}
-
-                        {/* Price with tactical styling */}
-                        <div className={`text-center mb-6 ${isCombat ? "bg-background/50 rounded-lg py-3 border border-primary/20" : ""}`}>
-                          <div className="text-sm text-muted-foreground mb-1 font-rajdhani">Por apenas</div>
-                          <div className="text-3xl font-black font-orbitron">
-                            <span className="text-muted-foreground text-lg">R$</span>{" "}
-                            <span className={`${isFuturista ? "text-primary" : isCombat ? "text-primary cyber-glow" : "text-foreground"}`}>{Number(plan.price).toFixed(2)}</span>
-                          </div>
-                        </div>
-
-                        {/* Button with enhanced effects */}
-                        <Button className={`w-full gap-2 h-12 text-base font-bold transition-all duration-300 font-rajdhani hover:scale-105 ${
-                          isBestValue && !isOutOfStock 
-                            ? isFuturista
-                              ? "bg-primary hover:bg-primary/90 shadow-[0_0_25px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_40px_hsl(var(--primary)/0.7)]"
-                              : isCombat
-                                ? "bg-primary hover:bg-primary/90 shadow-[0_0_30px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_45px_hsl(var(--primary)/0.7)]"
-                                : "bg-primary hover:bg-primary/90 shadow-lg shadow-primary/30"
-                            : isFuturista
-                              ? "hover:shadow-[0_0_20px_hsl(var(--primary)/0.3)]"
-                              : isCombat
-                                ? "border-primary/50 hover:bg-primary hover:text-primary-foreground hover:shadow-[0_0_25px_hsl(var(--primary)/0.4)]"
-                                : ""
-                        }`} variant={isBestValue && !isOutOfStock ? "default" : "outline"} onClick={() => handlePurchase(plan)} disabled={purchasing === plan.id || isOutOfStock}>
-                          {purchasing === plan.id ? <>
-                              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                              Processando...
-                            </> : isOutOfStock ? "Indisponível" : <>
-                              <QrCode className={`w-5 h-5 ${isCombat ? "group-hover:animate-pulse" : ""}`} />
-                              COMPRAR COM PIX
-                            </>}
-                        </Button>
-
-                        {/* Admin Test Button */}
-                        {isAdmin && (
-                          <Button 
-                            className="w-full gap-2 h-10 mt-2 bg-orange-500 hover:bg-orange-600 text-white"
-                            onClick={() => handleTestPurchase(plan)} 
-                            disabled={purchasing === plan.id}
-                          >
-                            {purchasing === plan.id ? (
-                              <>
-                                <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                                Processando...
-                              </>
-                            ) : (
-                              <>
-                                <AlertTriangle className="w-4 h-4" />
-                                Teste Admin
-                              </>
-                            )}
-                          </Button>
-                        )}
-
-                        {/* Stock - Only visible for admins with financial access */}
-                        {isAdmin && (
-                          <div className="mt-4">
-                            <div className="flex items-center justify-center gap-2">
-                              <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
-                              <span className="text-xs text-muted-foreground">
-                                {available > 0 ? `${available} em estoque` : "Sem estoque"}
-                              </span>
-                            </div>
                           </div>
                         )}
                       </div>
-                    </div>
-                  </div>;
-          })}
-              </div>}
+                    );
+                  })}
+                </div>}
 
             {/* Features Section */}
             <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
