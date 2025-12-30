@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, MoreHorizontal, Users, Trophy, Bell } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -96,17 +96,17 @@ const Header = () => {
           {/* Logo */}
           <div className="flex items-center gap-2 sm:gap-4">
             <Link to="/" className="flex items-center gap-2 group">
-              <Target className={`w-6 h-6 sm:w-7 sm:h-7 text-primary transition-transform duration-300 group-hover:rotate-90 ${
-                isFuturista ? "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)]" : ""
+              <Target className={`w-6 h-6 sm:w-7 sm:h-7 text-primary transition-all duration-300 group-hover:rotate-90 ${
+                isFuturista ? "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)] animate-pulse" : ""
               }`} />
-              <span className={`text-xl sm:text-2xl font-black tracking-tight transition-all duration-300 ${
+              <span className={`text-xl sm:text-2xl font-black tracking-tight transition-all duration-500 ${
                 isFuturista 
-                  ? "text-white group-hover:text-primary" 
+                  ? "text-white group-hover:text-primary animate-text-glow" 
                   : "text-white"
               }`}>WARFACE</span>
               <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 transition-all duration-300 ${
                 isFuturista 
-                  ? "bg-primary text-primary-foreground rounded-sm" 
+                  ? "bg-primary text-primary-foreground rounded-sm animate-glow-pulse shadow-[0_0_15px_hsl(var(--primary)/0.5)]" 
                   : "bg-primary text-primary-foreground rounded"
               }`}>OBERON</span>
             </Link>
@@ -143,13 +143,16 @@ const Header = () => {
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className={`px-3 py-2 text-sm transition-all duration-200 hover:scale-105 ${
+                className={`px-3 py-2 text-sm transition-all duration-300 hover:scale-105 relative overflow-hidden group ${
                   isFuturista 
                     ? "text-muted-foreground hover:text-primary" 
                     : "text-muted-foreground hover:text-white"
                 }`}
               >
-                {link.label}
+                <span className="relative z-10">{link.label}</span>
+                {isFuturista && (
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+                )}
               </button>
             ))}
             
@@ -157,29 +160,32 @@ const Header = () => {
               <Link
                 key={link.to}
                 to={link.to}
-                className={`px-3 py-2 text-sm transition-all duration-200 hover:scale-105 ${
+                className={`px-3 py-2 text-sm transition-all duration-300 hover:scale-105 relative overflow-hidden group ${
                   isFuturista 
                     ? "text-muted-foreground hover:text-primary" 
                     : "text-muted-foreground hover:text-white"
                 }`}
               >
-                {link.label}
+                <span className="relative z-10">{link.label}</span>
+                {isFuturista && (
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+                )}
               </Link>
             ))}
 
-            {/* Dropdown Menu - 3 pontinhos */}
+            {/* Dropdown Menu - 3 linhas */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className={`px-2 transition-all duration-200 hover:scale-110 ${
+                  className={`px-2 transition-all duration-300 hover:scale-110 ${
                     isFuturista 
-                      ? "text-muted-foreground hover:text-primary hover:bg-primary/10" 
+                      ? "text-muted-foreground hover:text-primary hover:bg-primary/10 hover:shadow-[0_0_15px_hsl(var(--primary)/0.3)]" 
                       : "text-muted-foreground hover:text-white"
                   }`}
                 >
-                  <MoreHorizontal className="w-5 h-5" />
+                  <AlignJustify className="w-5 h-5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent 
@@ -210,13 +216,13 @@ const Header = () => {
             <Button 
               size="sm" 
               onClick={() => handleNavClick("download")}
-              className={`ml-2 font-bold transition-all duration-300 hover:scale-105 ${
+              className={`ml-2 font-bold transition-all duration-300 hover:scale-110 ${
                 isFuturista 
-                  ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)]" 
+                  ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_40px_hsl(var(--primary)/0.7)] animate-pulse-glow" 
                   : "bg-primary hover:bg-primary/90 text-primary-foreground"
               }`}
             >
-              <Download className="w-4 h-4 mr-1" />
+              <Download className={`w-4 h-4 mr-1 ${isFuturista ? "animate-bounce-subtle" : ""}`} />
               BAIXAR
             </Button>
             

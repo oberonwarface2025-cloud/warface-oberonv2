@@ -510,4 +510,167 @@
   .animate-morph {
     animation: morph 8s ease-in-out infinite;
   }
+
+  /* ========== NEW FUTURISTA ANIMATIONS ========== */
+
+  /* Text glow animation */
+  @keyframes text-glow {
+    0%, 100% { 
+      text-shadow: 0 0 5px hsl(var(--primary) / 0.5);
+    }
+    50% { 
+      text-shadow: 0 0 20px hsl(var(--primary) / 0.8), 0 0 30px hsl(var(--primary) / 0.4);
+    }
+  }
+
+  .animate-text-glow {
+    animation: text-glow 2s ease-in-out infinite;
+  }
+
+  /* Text flicker */
+  @keyframes text-flicker {
+    0%, 100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.8; }
+    94% { opacity: 1; }
+    96% { opacity: 0.9; }
+    97% { opacity: 1; }
+  }
+
+  .animate-text-flicker {
+    animation: text-flicker 4s linear infinite;
+  }
+
+  /* Neon pulse for text */
+  @keyframes neon-pulse {
+    0%, 100% { 
+      text-shadow: 0 0 10px hsl(var(--primary) / 0.8), 0 0 20px hsl(var(--primary) / 0.5);
+      transform: scale(1);
+    }
+    50% { 
+      text-shadow: 0 0 20px hsl(var(--primary)), 0 0 40px hsl(var(--primary) / 0.8), 0 0 60px hsl(var(--primary) / 0.5);
+      transform: scale(1.02);
+    }
+  }
+
+  .animate-neon-pulse {
+    animation: neon-pulse 2s ease-in-out infinite;
+  }
+
+  /* Button glow */
+  @keyframes btn-glow {
+    0%, 100% { 
+      box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+    }
+    50% { 
+      box-shadow: 0 0 30px hsl(var(--primary) / 0.5), 0 0 50px hsl(var(--primary) / 0.3);
+    }
+  }
+
+  .animate-btn-glow {
+    animation: btn-glow 2s ease-in-out infinite;
+  }
+
+  /* Pulse glow refined */
+  @keyframes pulse-glow {
+    0%, 100% { 
+      box-shadow: 0 0 15px hsl(var(--primary) / 0.4);
+    }
+    50% { 
+      box-shadow: 0 0 25px hsl(var(--primary) / 0.6), 0 0 35px hsl(var(--primary) / 0.3);
+    }
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 1.5s ease-in-out infinite;
+  }
+
+  /* Subtle bounce */
+  @keyframes bounce-subtle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+  }
+
+  .animate-bounce-subtle {
+    animation: bounce-subtle 1s ease-in-out infinite;
+  }
+
+  /* Slow pulse */
+  @keyframes pulse-slow {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.1); }
+  }
+
+  .animate-pulse-slow {
+    animation: pulse-slow 4s ease-in-out infinite;
+  }
+
+  /* Reverse rotation */
+  @keyframes rotate-reverse {
+    from { transform: translate(-50%, -50%) rotate(360deg); }
+    to { transform: translate(-50%, -50%) rotate(0deg); }
+  }
+
+  .animate-rotate-reverse {
+    animation: rotate-reverse 25s linear infinite;
+  }
+
+  /* Shine effect */
+  @keyframes shine {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .animate-shine {
+    animation: shine 2s ease-in-out infinite;
+  }
+
+  /* Border glow animation */
+  @keyframes border-glow {
+    0%, 100% { 
+      border-color: hsl(var(--primary) / 0.3);
+      box-shadow: 0 0 10px hsl(var(--primary) / 0.2);
+    }
+    50% { 
+      border-color: hsl(var(--primary) / 0.8);
+      box-shadow: 0 0 20px hsl(var(--primary) / 0.4);
+    }
+  }
+
+  .animate-border-glow {
+    animation: border-glow 2s ease-in-out infinite;
+  }
+
+  /* Card hover glow for futurista */
+  .futurista-card {
+    transition: all 0.3s ease;
+  }
+
+  .futurista-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 30px hsl(var(--primary) / 0.4), 0 10px 40px hsl(0 0% 0% / 0.3);
+    border-color: hsl(var(--primary) / 0.6);
+  }
+
+  /* Link underline animation */
+  .futurista-link {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .futurista-link::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+  }
+
+  .futurista-link:hover::after {
+    transform: scaleX(1);
+  }
 }
