@@ -1,10 +1,16 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, ShoppingCart, FileText, Crown, Sword, Zap } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, MoreHorizontal, Users, Trophy, Bell } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -59,25 +65,30 @@ const Header = () => {
     setIsMenuOpen(false);
   };
 
-  const navLinks = [
+  // Links principais visíveis
+  const mainNavLinks = [
     { id: "home", label: "Início" },
     { id: "download", label: "Download" },
+    { id: "news", label: "Notícias", isSection: true },
   ];
 
-  const pageLinks = [
+  const mainPageLinks = [
     { to: "/shop", label: "Loja VIP", icon: Crown },
-    { id: "news", label: "Notícias", isSection: true },
-    { id: "updates", label: "Atualizações", isSection: true },
-    { id: "community", label: "Comunidade", isSection: true },
-    { id: "clans", label: "Ranking Clãs", isSection: true },
     { to: "/bans", label: "Banidos", icon: Ban },
-    { to: "/weapons", label: "Armas do Jogo", icon: Sword },
+    { to: "/weapons", label: "Armas", icon: Sword },
+  ];
+
+  // Links do submenu (3 pontinhos)
+  const moreLinks = [
+    { id: "updates", label: "Atualizações", icon: Bell, isSection: true },
+    { id: "community", label: "Comunidade", icon: Users, isSection: true },
+    { id: "clans", label: "Ranking Clãs", icon: Trophy, isSection: true },
   ];
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md ${
+    <header className={`fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md transition-all duration-300 ${
       isFuturista 
-        ? "border-primary/30 bg-background/80" 
+        ? "border-primary/40 bg-background/90" 
         : "border-border/30 bg-background/90"
     }`}>
       <nav className="container mx-auto px-4 py-3">
@@ -85,25 +96,25 @@ const Header = () => {
           {/* Logo */}
           <div className="flex items-center gap-2 sm:gap-4">
             <Link to="/" className="flex items-center gap-2 group">
-              {isFuturista ? (
-                <Zap className="w-6 h-6 sm:w-7 sm:h-7 text-primary animate-glow-pulse" />
-              ) : (
-                <Target className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
-              )}
-              <span className={`text-xl sm:text-2xl font-black tracking-tight ${
-                isFuturista ? "text-shimmer" : "text-white"
-              }`}>WARFACE</span>
-              <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded ${
+              <Target className={`w-6 h-6 sm:w-7 sm:h-7 text-primary transition-transform duration-300 group-hover:rotate-90 ${
+                isFuturista ? "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)]" : ""
+              }`} />
+              <span className={`text-xl sm:text-2xl font-black tracking-tight transition-all duration-300 ${
                 isFuturista 
-                  ? "bg-gradient-to-r from-primary to-secondary text-primary-foreground" 
-                  : "bg-primary text-primary-foreground"
+                  ? "text-white group-hover:text-primary" 
+                  : "text-white"
+              }`}>WARFACE</span>
+              <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 transition-all duration-300 ${
+                isFuturista 
+                  ? "bg-primary text-primary-foreground rounded-sm" 
+                  : "bg-primary text-primary-foreground rounded"
               }`}>OBERON</span>
             </Link>
             
             {/* Server Status - Desktop */}
-            <div className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border ${
+            <div className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-300 ${
               isFuturista 
-                ? "bg-background/50 border-primary/30 neon-box" 
+                ? "bg-background/60 border-primary/30 hover:border-primary/60" 
                 : "bg-muted/50 border-border/50"
             }`}>
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
@@ -116,7 +127,7 @@ const Header = () => {
             {/* Server Status - Mobile */}
             <div className={`flex md:hidden items-center gap-1.5 px-2 py-1 rounded-full border ${
               isFuturista 
-                ? "bg-background/50 border-primary/30" 
+                ? "bg-background/60 border-primary/30" 
                 : "bg-muted/50 border-border/50"
             }`}>
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
@@ -128,11 +139,11 @@ const Header = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-1">
-            {navLinks.map((link) => (
+            {mainNavLinks.map((link) => (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className={`px-3 py-2 text-sm transition-colors ${
+                className={`px-3 py-2 text-sm transition-all duration-200 hover:scale-105 ${
                   isFuturista 
                     ? "text-muted-foreground hover:text-primary" 
                     : "text-muted-foreground hover:text-white"
@@ -142,39 +153,66 @@ const Header = () => {
               </button>
             ))}
             
-            {pageLinks.map((link) => (
-              link.isSection ? (
-                <button
-                  key={link.id}
-                  onClick={() => handleNavClick(link.id!)}
-                  className={`px-3 py-2 text-sm transition-colors ${
-                    isFuturista 
-                      ? "text-muted-foreground hover:text-primary" 
-                      : "text-muted-foreground hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                </button>
-              ) : (
-                <Link
-                  key={link.to}
-                  to={link.to!}
-                  className={`px-3 py-2 text-sm transition-colors ${
-                    isFuturista 
-                      ? "text-muted-foreground hover:text-primary" 
-                      : "text-muted-foreground hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              )
+            {mainPageLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`px-3 py-2 text-sm transition-all duration-200 hover:scale-105 ${
+                  isFuturista 
+                    ? "text-muted-foreground hover:text-primary" 
+                    : "text-muted-foreground hover:text-white"
+                }`}
+              >
+                {link.label}
+              </Link>
             ))}
+
+            {/* Dropdown Menu - 3 pontinhos */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className={`px-2 transition-all duration-200 hover:scale-110 ${
+                    isFuturista 
+                      ? "text-muted-foreground hover:text-primary hover:bg-primary/10" 
+                      : "text-muted-foreground hover:text-white"
+                  }`}
+                >
+                  <MoreHorizontal className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent 
+                align="end" 
+                className={`min-w-[180px] ${
+                  isFuturista 
+                    ? "bg-card/95 backdrop-blur-md border-primary/30" 
+                    : "bg-card border-border"
+                }`}
+              >
+                {moreLinks.map((link) => (
+                  <DropdownMenuItem
+                    key={link.id}
+                    onClick={() => handleNavClick(link.id)}
+                    className={`cursor-pointer gap-2 transition-all duration-200 ${
+                      isFuturista 
+                        ? "hover:bg-primary/20 focus:bg-primary/20" 
+                        : ""
+                    }`}
+                  >
+                    <link.icon className="w-4 h-4" />
+                    {link.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             
             <Button 
               size="sm" 
-              className={`ml-2 font-bold ${
+              onClick={() => handleNavClick("download")}
+              className={`ml-2 font-bold transition-all duration-300 hover:scale-105 ${
                 isFuturista 
-                  ? "bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground animate-glow-pulse" 
+                  ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)]" 
                   : "bg-primary hover:bg-primary/90 text-primary-foreground"
               }`}
             >
@@ -189,8 +227,8 @@ const Header = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => navigate("/admin")}
-                    className={`ml-2 gap-1 ${
-                      isFuturista ? "border-primary/50 hover:bg-primary/20" : "border-border/50"
+                    className={`ml-2 gap-1 transition-all duration-200 hover:scale-105 ${
+                      isFuturista ? "border-primary/50 hover:bg-primary/20 hover:border-primary" : "border-border/50"
                     }`}
                   >
                     <Shield className="w-4 h-4" />
@@ -201,7 +239,7 @@ const Header = () => {
                   size="sm"
                   variant="ghost"
                   onClick={signOut}
-                  className="ml-1 gap-1 text-muted-foreground"
+                  className="ml-1 gap-1 text-muted-foreground transition-all duration-200 hover:scale-105"
                 >
                   <LogOut className="w-4 h-4" />
                   Sair
@@ -212,7 +250,7 @@ const Header = () => {
                 size="sm"
                 variant="ghost"
                 onClick={() => navigate("/auth")}
-                className="ml-2 gap-1 text-muted-foreground"
+                className="ml-2 gap-1 text-muted-foreground transition-all duration-200 hover:scale-105"
               >
                 <User className="w-4 h-4" />
                 Entrar
@@ -222,7 +260,7 @@ const Header = () => {
 
           {/* Mobile Menu Button */}
           <button
-            className="lg:hidden text-white"
+            className={`lg:hidden text-white transition-transform duration-200 ${isMenuOpen ? "rotate-90" : ""}`}
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
             {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -231,49 +269,60 @@ const Header = () => {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <div className={`lg:hidden mt-4 pb-4 space-y-2 animate-fade-in border-t pt-4 ${
+          <div className={`lg:hidden mt-4 pb-4 space-y-2 border-t pt-4 animate-fade-in ${
             isFuturista ? "border-primary/30" : "border-border/30"
           }`}>
-            {navLinks.map((link) => (
+            {mainNavLinks.map((link, index) => (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className="block w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
+                className="block w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-all duration-200"
+                style={{ animationDelay: `${index * 50}ms` }}
               >
                 {link.label}
               </button>
             ))}
             
-            {pageLinks.map((link) => (
-              link.isSection ? (
+            {mainPageLinks.map((link, index) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setIsMenuOpen(false)}
+                className="block px-3 py-2 text-sm text-muted-foreground hover:text-white transition-all duration-200"
+                style={{ animationDelay: `${(mainNavLinks.length + index) * 50}ms` }}
+              >
+                {link.label}
+              </Link>
+            ))}
+
+            {/* More links in mobile */}
+            <div className={`border-t pt-2 mt-2 ${isFuturista ? "border-primary/20" : "border-border/20"}`}>
+              <span className="block px-3 py-1 text-xs text-muted-foreground/60 uppercase tracking-wider">Mais</span>
+              {moreLinks.map((link, index) => (
                 <button
                   key={link.id}
                   onClick={() => {
-                    handleNavClick(link.id!);
+                    handleNavClick(link.id);
                     setIsMenuOpen(false);
                   }}
-                  className="block w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
+                  className="flex items-center gap-2 w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-all duration-200"
                 >
+                  <link.icon className="w-4 h-4" />
                   {link.label}
                 </button>
-              ) : (
-                <Link
-                  key={link.to}
-                  to={link.to!}
-                  onClick={() => setIsMenuOpen(false)}
-                  className="block px-3 py-2 text-sm text-muted-foreground hover:text-white transition-colors"
-                >
-                  {link.label}
-                </Link>
-              )
-            ))}
+              ))}
+            </div>
             
             <div className="pt-2 space-y-2">
               <Button 
                 size="sm" 
+                onClick={() => {
+                  handleNavClick("download");
+                  setIsMenuOpen(false);
+                }}
                 className={`w-full ${
                   isFuturista 
-                    ? "bg-gradient-to-r from-primary to-secondary" 
+                    ? "bg-primary hover:bg-primary/90 shadow-[0_0_15px_hsl(var(--primary)/0.3)]" 
                     : "bg-primary hover:bg-primary/90"
                 }`}
               >
