@@ -53,19 +53,38 @@ Deno.serve(async (req) => {
     // Format payment method for display
     const paymentMethodDisplay = paymentMethod === 'pix' ? '💸 PIX' : '💳 Cartão'
 
-    // Create message with emojis and formatting
+    // Create message with beautiful formatting
     const message = `
-🎮 *NOVA VENDA APROVADA!* 🎮
+━━━━━━━━━━━━━━━━━━━━
+💎 *VENDA APROVADA* 💎
+━━━━━━━━━━━━━━━━━━━━
 
-📦 *Produto:* ${planName}
-💰 *Valor:* R$ ${price.toFixed(2)}
-👤 *Jogador:* ${playerNick}
-${paymentMethodDisplay}
+┌─────────────────────
+│ 📦 *PRODUTO*
+│ ${planName}
+└─────────────────────
 
-📅 *Data:* ${formattedDate}
-⏰ *Hora:* ${formattedTime}
+┌─────────────────────
+│ 💰 *VALOR*
+│ R$ ${price.toFixed(2)}
+└─────────────────────
 
-✅ Pagamento confirmado com sucesso!
+┌─────────────────────
+│ 👤 *JOGADOR*
+│ ${playerNick}
+└─────────────────────
+
+┌─────────────────────
+│ ${paymentMethodDisplay}
+└─────────────────────
+
+┌─────────────────────
+│ 📅 ${formattedDate}
+│ ⏰ ${formattedTime}
+└─────────────────────
+
+✅ *Pagamento confirmado!*
+━━━━━━━━━━━━━━━━━━━━
     `.trim()
 
     // Send message to Telegram

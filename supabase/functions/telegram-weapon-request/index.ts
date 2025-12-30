@@ -78,38 +78,68 @@ Deno.serve(async (req) => {
       
       // Build weapon list with only non-excluded weapons
       const weaponLines = filteredWeapons.map((w, index) => {
-        return `  ${index + 1}. ${w.name}${w.category ? ` (${w.category})` : ''}`
+        return `│ ${index + 1}. ${w.name}${w.category ? ` _(${w.category})_` : ''}`
       }).join('\n')
 
       message = `
-🔫 *SOLICITAÇÃO DE ARMAS PERMANENTES* 🔫
+━━━━━━━━━━━━━━━━━━━━
+🔫 *ARMAS PERMANENTES* 🔫
+━━━━━━━━━━━━━━━━━━━━
 
-👤 *Nick do Jogador:* ${playerNick}
-📦 *Pacote:* ${planName}
+┌─────────────────────
+│ 👤 *JOGADOR*
+│ ${playerNick}
+└─────────────────────
 
-🎯 *Armas Solicitadas (${filteredWeapons.length}):*
+┌─────────────────────
+│ 📦 *PACOTE*
+│ ${planName}
+└─────────────────────
+
+┌─────────────────────
+│ 🎯 *ARMAS (${filteredWeapons.length})*
 ${weaponLines}
+└─────────────────────
 
-📅 *Data:* ${formattedDate}
-⏰ *Hora:* ${formattedTime}
+┌─────────────────────
+│ 📅 ${formattedDate}
+│ ⏰ ${formattedTime}
+└─────────────────────
 
-⚠️ Aguardando entrega das armas!
+⚠️ *Aguardando entrega!*
+━━━━━━━━━━━━━━━━━━━━
       `.trim()
     } else {
       // Legacy single weapon format - check category from description or skip if it's excluded
-      const descriptionLine = weaponDescription ? `\n📝 *Descrição:* ${weaponDescription}` : ''
+      const descriptionLine = weaponDescription ? `\n│ 📝 ${weaponDescription}` : ''
       
       message = `
-🔫 *SOLICITAÇÃO DE ARMA PERMANENTE* 🔫
+━━━━━━━━━━━━━━━━━━━━
+🔫 *ARMA PERMANENTE* 🔫
+━━━━━━━━━━━━━━━━━━━━
 
-🎯 *Arma Solicitada:* ${weaponName}${descriptionLine}
-👤 *Nick do Jogador:* ${playerNick}
-📦 *Pacote:* ${planName}
+┌─────────────────────
+│ 🎯 *ARMA*
+│ ${weaponName}${descriptionLine}
+└─────────────────────
 
-📅 *Data:* ${formattedDate}
-⏰ *Hora:* ${formattedTime}
+┌─────────────────────
+│ 👤 *JOGADOR*
+│ ${playerNick}
+└─────────────────────
 
-⚠️ Aguardando entrega da arma!
+┌─────────────────────
+│ 📦 *PACOTE*
+│ ${planName}
+└─────────────────────
+
+┌─────────────────────
+│ 📅 ${formattedDate}
+│ ⏰ ${formattedTime}
+└─────────────────────
+
+⚠️ *Aguardando entrega!*
+━━━━━━━━━━━━━━━━━━━━
       `.trim()
     }
 
