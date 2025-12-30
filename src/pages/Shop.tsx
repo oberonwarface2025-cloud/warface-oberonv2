@@ -452,8 +452,8 @@ const Shop = () => {
 
       if (purchaseError) throw purchaseError;
 
-      // Save weapon request
-      await supabase
+      // Save weapon request and capture ID for Telegram button
+      const { data: weaponRequest, error: weaponRequestError } = await supabase
         .from("weapon_requests")
         .insert([{
           user_id: user.id,
@@ -462,7 +462,13 @@ const Shop = () => {
           weapon_count: plan.weapon_count,
           weapons_selected: weapons as any,
           status: 'pending'
-        }]);
+        }])
+        .select()
+        .single();
+
+      if (weaponRequestError) {
+        console.error("Error creating weapon request:", weaponRequestError);
+      }
 
       // Send Telegram notification for weapon test purchase with full plan details
       const { error: telegramError } = await supabase.functions.invoke("telegram-weapon-request", {
@@ -475,7 +481,8 @@ const Shop = () => {
           gpAmount: plan.gp_amount,
           weapons: weapons,
           requestDate: new Date().toISOString(),
-          isTest: true
+          isTest: true,
+          weaponRequestId: weaponRequest?.id
         }
       });
 
@@ -524,7 +531,8 @@ const Shop = () => {
 
       // If plan has permanent weapons, save weapon request and send telegram notification
       if (plan.has_permanent_weapons && selectedWeapons.length > 0) {
-        await supabase
+        // Save weapon request and capture ID for Telegram button
+        const { data: weaponRequest, error: weaponRequestError } = await supabase
           .from("weapon_requests")
           .insert([{
             user_id: user.id,
@@ -533,7 +541,13 @@ const Shop = () => {
             weapon_count: plan.weapon_count,
             weapons_selected: selectedWeapons as any,
             status: 'pending'
-          }]);
+          }])
+          .select()
+          .single();
+
+        if (weaponRequestError) {
+          console.error("Error creating weapon request:", weaponRequestError);
+        }
 
         // Send Telegram notification for weapon test purchase with full plan details
         await supabase.functions.invoke("telegram-weapon-request", {
@@ -546,7 +560,8 @@ const Shop = () => {
             gpAmount: plan.gp_amount,
             weapons: selectedWeapons,
             requestDate: new Date().toISOString(),
-            isTest: true
+            isTest: true,
+            weaponRequestId: weaponRequest?.id
           }
         });
       } else {
