@@ -1,5 +1,3 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -11,6 +9,14 @@ interface NotificationData {
   playerNick: string
   paymentMethod: string
   purchaseDate: string
+  cashAmount?: number
+  crownAmount?: number
+  gpAmount?: number
+  assignedPins?: Array<{ pinCode: string; currencyType: string }>
+  hasWeapons?: boolean
+  weaponCount?: number
+  selectedWeapons?: Array<{ name: string; category: string }>
+  isTest?: boolean
 }
 
 Deno.serve(async (req) => {
@@ -33,7 +39,21 @@ Deno.serve(async (req) => {
     const body: NotificationData = await req.json()
     console.log('Sending Telegram notification:', JSON.stringify(body))
 
-    const { planName, price, playerNick, paymentMethod, purchaseDate } = body
+    const { 
+      planName, 
+      price, 
+      playerNick, 
+      paymentMethod, 
+      purchaseDate,
+      cashAmount,
+      crownAmount,
+      gpAmount,
+      assignedPins,
+      hasWeapons,
+      weaponCount,
+      selectedWeapons,
+      isTest
+    } = body
 
     // Format date for Brazil timezone
     const date = new Date(purchaseDate)
@@ -50,17 +70,68 @@ Deno.serve(async (req) => {
       second: '2-digit'
     })
 
+    // Build currencies info
+    const currenciesInfo: string[] = []
+    if (cashAmount && cashAmount > 0) {
+      currenciesInfo.push(`💵 *Cash:* ${cashAmount.toLocaleString('pt-BR')}`)
+    }
+    if (crownAmount && crownAmount > 0) {
+      currenciesInfo.push(`👑 *Crown:* ${crownAmount.toLocaleString('pt-BR')}`)
+    }
+    if (gpAmount && gpAmount > 0) {
+      currenciesInfo.push(`🪙 *GP:* ${gpAmount.toLocaleString('pt-BR')}`)
+    }
+
+    // Build PINs section
+    let pinsSection = ''
+    if (assignedPins && assignedPins.length > 0) {
+      const pinsList = assignedPins
+        .map((p) => `  • ${p.currencyType}: \`${p.pinCode}\``)
+        .join('\n')
+      pinsSection = `
+🔑 *PINs Atribuídos:*
+${pinsList}
+`
+    }
+
+    // Build weapons section
+    let weaponsSection = ''
+    if (hasWeapons && selectedWeapons && selectedWeapons.length > 0) {
+      const weaponsList = selectedWeapons
+        .map((w, i) => `  ${i + 1}. ${w.name} (${w.category})`)
+        .join('\n')
+      weaponsSection = `
+🔫 *Armas Permanentes (${selectedWeapons.length}/${weaponCount || selectedWeapons.length}):*
+${weaponsList}
+`
+    } else if (hasWeapons && weaponCount && weaponCount > 0) {
+      weaponsSection = `
+🔫 *Armas Permanentes:* ${weaponCount} arma(s) - Aguardando seleção
+`
+    }
+
     // Format payment method for display
-    const paymentMethodDisplay = paymentMethod === 'pix' ? '💸 PIX' : '💳 Cartão'
+    let paymentMethodDisplay = ''
+    if (paymentMethod === 'pix') {
+      paymentMethodDisplay = '💸 PIX'
+    } else if (paymentMethod === 'teste' || paymentMethod === 'test') {
+      paymentMethodDisplay = '🧪 Teste Admin'
+    } else {
+      paymentMethodDisplay = '💳 Cartão'
+    }
+
+    const testLabel = isTest ? ' _(TESTE)_' : ''
 
     // Create clean and beautiful message
     const message = `
-💎 *NOVA VENDA*
+🎮 *NOVA VENDA*${testLabel}
 
-*Produto:* ${planName}
-*Valor:* R$ ${price.toFixed(2)}
-*Jogador:* ${playerNick}
-*Pagamento:* ${paymentMethod === 'pix' ? 'PIX' : paymentMethod === 'teste' ? 'Teste Admin' : 'Cartão'}
+📦 *Produto:* ${planName}
+💰 *Valor:* R$ ${price.toFixed(2)}
+${currenciesInfo.length > 0 ? '\n🎁 *Conteúdo:*\n' + currenciesInfo.join('\n') : ''}
+${pinsSection}${weaponsSection}
+👤 *Jogador:* ${playerNick}
+${paymentMethodDisplay}
 
 📅 ${formattedDate} às ${formattedTime}
     `.trim()
