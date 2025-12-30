@@ -4,12 +4,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Loader2, KeyRound } from "lucide-react";
+import { Mail, Loader2, KeyRound, Crosshair, Shield, User, Lock, ArrowLeft } from "lucide-react";
 
 // General email validation for login
 const emailSchema = z.string().email({ message: "Email inválido" });
@@ -34,20 +32,19 @@ const Auth = () => {
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetEmailError, setResetEmailError] = useState("");
+  const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
   const { signIn, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    // Listen for PASSWORD_RECOVERY event from Supabase
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         setShowResetPassword(true);
       }
     });
 
-    // Also check URL hash on mount for recovery token
     const hashParams = new URLSearchParams(window.location.hash.substring(1));
     const type = hashParams.get('type');
     const accessToken = hashParams.get('access_token');
@@ -225,226 +222,432 @@ const Auth = () => {
     }
   };
 
+  // Background component with FPS aesthetics
+  const FPSBackground = () => (
+    <div className="fixed inset-0 overflow-hidden">
+      {/* Dark gradient base */}
+      <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-primary/10" />
+      
+      {/* Grid pattern */}
+      <div 
+        className="absolute inset-0 opacity-10"
+        style={{
+          backgroundImage: `
+            linear-gradient(hsl(var(--primary) / 0.3) 1px, transparent 1px),
+            linear-gradient(90deg, hsl(var(--primary) / 0.3) 1px, transparent 1px)
+          `,
+          backgroundSize: '50px 50px'
+        }}
+      />
+      
+      {/* Scanlines */}
+      <div className="absolute inset-0 scanlines pointer-events-none" />
+      
+      {/* Corner decorations */}
+      <div className="absolute top-0 left-0 w-32 h-32 border-l-2 border-t-2 border-primary/30" />
+      <div className="absolute top-0 right-0 w-32 h-32 border-r-2 border-t-2 border-primary/30" />
+      <div className="absolute bottom-0 left-0 w-32 h-32 border-l-2 border-b-2 border-primary/30" />
+      <div className="absolute bottom-0 right-0 w-32 h-32 border-r-2 border-b-2 border-primary/30" />
+      
+      {/* Floating particles */}
+      <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-primary/50 rounded-full animate-pulse" />
+      <div className="absolute top-3/4 right-1/4 w-1 h-1 bg-primary/30 rounded-full animate-pulse" style={{ animationDelay: '0.5s' }} />
+      <div className="absolute top-1/2 left-1/3 w-1.5 h-1.5 bg-primary/40 rounded-full animate-pulse" style={{ animationDelay: '1s' }} />
+    </div>
+  );
+
+  // Tactical input component
+  const TacticalInput = ({ 
+    id, 
+    type, 
+    value, 
+    onChange, 
+    placeholder, 
+    error, 
+    icon: Icon,
+    label 
+  }: {
+    id: string;
+    type: string;
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    placeholder?: string;
+    error?: string;
+    icon: React.ElementType;
+    label: string;
+  }) => (
+    <div className="space-y-2">
+      <Label htmlFor={id} className="text-xs uppercase tracking-widest text-muted-foreground font-medium">
+        {label}
+      </Label>
+      <div className="relative group">
+        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center bg-primary/10 border-r border-primary/30">
+          <Icon className="w-4 h-4 text-primary" />
+        </div>
+        <Input
+          id={id}
+          type={type}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          className={`pl-12 h-12 bg-background/50 border-primary/30 focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all ${
+            error ? "border-destructive" : ""
+          }`}
+        />
+        <div className="absolute right-0 top-0 w-2 h-2 border-t border-r border-primary/50 opacity-0 group-focus-within:opacity-100 transition-opacity" />
+        <div className="absolute right-0 bottom-0 w-2 h-2 border-b border-r border-primary/50 opacity-0 group-focus-within:opacity-100 transition-opacity" />
+      </div>
+      {error && (
+        <p className="text-xs text-destructive flex items-center gap-1">
+          <span className="w-1 h-1 bg-destructive rounded-full" />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+
+  // Tactical button component
+  const TacticalButton = ({ 
+    children, 
+    isLoading, 
+    type = "submit",
+    onClick,
+    variant = "primary"
+  }: { 
+    children: React.ReactNode; 
+    isLoading?: boolean;
+    type?: "submit" | "button";
+    onClick?: () => void;
+    variant?: "primary" | "ghost";
+  }) => (
+    <Button 
+      type={type}
+      onClick={onClick}
+      disabled={isLoading}
+      className={`
+        w-full h-12 relative overflow-hidden group
+        ${variant === "primary" 
+          ? "bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-wider" 
+          : "bg-transparent hover:bg-primary/10 text-muted-foreground hover:text-foreground border border-primary/30"
+        }
+        transition-all duration-300
+      `}
+    >
+      {/* Corner accents */}
+      <span className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-primary-foreground/30" />
+      <span className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-primary-foreground/30" />
+      
+      {/* Hover effect */}
+      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-primary-foreground/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500" />
+      
+      {isLoading ? (
+        <Loader2 className="w-5 h-5 animate-spin" />
+      ) : (
+        <span className="relative z-10 flex items-center justify-center gap-2">
+          {children}
+        </span>
+      )}
+    </Button>
+  );
+
   if (showResetPassword) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-b from-background via-background to-background/80">
-        <Card className="w-full max-w-md border-border/50 shadow-glow">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center">
-              Definir Nova Senha
-            </CardTitle>
-            <CardDescription className="text-center">
-              Digite sua nova senha abaixo
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleResetPassword} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="new-password">Nova Senha</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={errors.password ? "border-destructive" : ""}
-                />
-                {errors.password && (
-                  <p className="text-sm text-destructive">{errors.password}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="confirm-password">Confirmar Nova Senha</Label>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={errors.confirmPassword ? "border-destructive" : ""}
-                />
-                {errors.confirmPassword && (
-                  <p className="text-sm text-destructive">{errors.confirmPassword}</p>
-                )}
-              </div>
-              <Button type="submit" className="w-full shadow-glow" disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <KeyRound className="w-4 h-4 mr-2" />}
-                Salvar Nova Senha
-              </Button>
+      <div className="min-h-screen flex items-center justify-center px-4 py-12 relative">
+        <FPSBackground />
+        
+        <div className="w-full max-w-md relative z-10">
+          {/* Header decoration */}
+          <div className="flex items-center justify-center gap-3 mb-8">
+            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/50" />
+            <KeyRound className="w-8 h-8 text-primary animate-pulse" />
+            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/50" />
+          </div>
+
+          <div className="bg-card/80 backdrop-blur-xl border border-primary/20 p-8 relative">
+            {/* HUD brackets */}
+            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary" />
+            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-primary" />
+            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-primary" />
+            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary" />
+
+            <div className="text-center mb-6">
+              <h1 className="text-2xl font-bold tracking-wider text-foreground mb-2">
+                NOVA SENHA
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Digite sua nova senha abaixo
+              </p>
+            </div>
+
+            <form onSubmit={handleResetPassword} className="space-y-5">
+              <TacticalInput
+                id="new-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                error={errors.password}
+                icon={Lock}
+                label="Nova Senha"
+              />
+              
+              <TacticalInput
+                id="confirm-password"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                error={errors.confirmPassword}
+                icon={Lock}
+                label="Confirmar Senha"
+              />
+
+              <TacticalButton isLoading={isLoading}>
+                <Shield className="w-4 h-4" />
+                SALVAR SENHA
+              </TacticalButton>
             </form>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (showForgotPassword) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-b from-background via-background to-background/80">
-        <Card className="w-full max-w-md border-border/50 shadow-glow">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center">
-              Recuperar Senha
-            </CardTitle>
-            <CardDescription className="text-center">
-              Digite seu email para receber o link de recuperação
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleForgotPassword} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="reset-email">Email (Gmail)</Label>
-                <Input
-                  id="reset-email"
-                  type="email"
-                  value={resetEmail}
-                  onChange={(e) => setResetEmail(e.target.value)}
-                  className={resetEmailError ? "border-destructive" : ""}
-                />
-                {resetEmailError && (
-                  <p className="text-sm text-destructive">{resetEmailError}</p>
-                )}
-              </div>
-              <Button type="submit" className="w-full shadow-glow" disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Mail className="w-4 h-4 mr-2" />}
-                Enviar Link de Recuperação
-              </Button>
-              <Button
-                type="button"
+      <div className="min-h-screen flex items-center justify-center px-4 py-12 relative">
+        <FPSBackground />
+        
+        <div className="w-full max-w-md relative z-10">
+          <div className="flex items-center justify-center gap-3 mb-8">
+            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/50" />
+            <Mail className="w-8 h-8 text-primary animate-pulse" />
+            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/50" />
+          </div>
+
+          <div className="bg-card/80 backdrop-blur-xl border border-primary/20 p-8 relative">
+            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary" />
+            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-primary" />
+            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-primary" />
+            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary" />
+
+            <div className="text-center mb-6">
+              <h1 className="text-2xl font-bold tracking-wider text-foreground mb-2">
+                RECUPERAR SENHA
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Digite seu email para recuperação
+              </p>
+            </div>
+
+            <form onSubmit={handleForgotPassword} className="space-y-5">
+              <TacticalInput
+                id="reset-email"
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="soldado@gmail.com"
+                error={resetEmailError}
+                icon={Mail}
+                label="Email"
+              />
+
+              <TacticalButton isLoading={isLoading}>
+                <Mail className="w-4 h-4" />
+                ENVIAR LINK
+              </TacticalButton>
+
+              <TacticalButton 
+                type="button" 
                 variant="ghost"
-                className="w-full"
                 onClick={() => {
                   setShowForgotPassword(false);
                   setResetEmail("");
                   setResetEmailError("");
                 }}
               >
-                Voltar ao Login
-              </Button>
+                <ArrowLeft className="w-4 h-4" />
+                VOLTAR
+              </TacticalButton>
             </form>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-b from-background via-background to-background/80">
-      <Card className="w-full max-w-md border-border/50 shadow-glow">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-3xl font-bold text-center bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            WARFACE OBERON
-          </CardTitle>
-          <CardDescription className="text-center">
-            Entre ou crie sua conta para continuar
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="signin" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="signin">Login</TabsTrigger>
-              <TabsTrigger value="signup">Registrar</TabsTrigger>
-            </TabsList>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative">
+      <FPSBackground />
+      
+      <div className="w-full max-w-md relative z-10">
+        {/* Logo/Title */}
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="h-px flex-1 bg-gradient-to-r from-transparent to-primary/50" />
+            <Crosshair className="w-10 h-10 text-primary cyber-glow" />
+            <div className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/50" />
+          </div>
+          <h1 className="text-4xl font-black tracking-[0.2em] text-foreground mb-2">
+            WARFACE
+          </h1>
+          <p className="text-primary font-bold tracking-[0.3em] text-sm">
+            OBERON
+          </p>
+        </div>
 
-            <TabsContent value="signin">
-              <form onSubmit={handleSignIn} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signin-email">Email (Gmail)</Label>
-                  <Input
-                    id="signin-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={errors.email ? "border-destructive" : ""}
-                  />
-                  {errors.email && (
-                    <p className="text-sm text-destructive">{errors.email}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signin-password">Senha</Label>
-                  <Input
-                    id="signin-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={errors.password ? "border-destructive" : ""}
-                  />
-                  {errors.password && (
-                    <p className="text-sm text-destructive">{errors.password}</p>
-                  )}
-                </div>
-                <Button type="submit" className="w-full shadow-glow" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Mail className="w-4 h-4 mr-2" />}
-                  Entrar
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="w-full text-muted-foreground hover:text-primary"
-                  onClick={() => setShowForgotPassword(true)}
-                >
-                  Esqueci minha senha
-                </Button>
-              </form>
-            </TabsContent>
+        {/* Tab selector */}
+        <div className="flex mb-6 bg-background/50 border border-primary/20 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("signin");
+              setErrors({});
+            }}
+            className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider transition-all relative ${
+              activeTab === "signin"
+                ? "text-primary-foreground bg-primary"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {activeTab === "signin" && (
+              <>
+                <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-primary-foreground/50" />
+                <span className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-primary-foreground/50" />
+              </>
+            )}
+            LOGIN
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("signup");
+              setErrors({});
+            }}
+            className={`flex-1 py-3 text-sm font-bold uppercase tracking-wider transition-all relative ${
+              activeTab === "signup"
+                ? "text-primary-foreground bg-primary"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {activeTab === "signup" && (
+              <>
+                <span className="absolute top-0 left-0 w-2 h-2 border-t border-l border-primary-foreground/50" />
+                <span className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-primary-foreground/50" />
+              </>
+            )}
+            REGISTRAR
+          </button>
+        </div>
 
-            <TabsContent value="signup">
-              <form onSubmit={handleSignUp} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-nick">Nick do Jogo *</Label>
-                  <Input
-                    id="signup-nick"
-                    type="text"
-                    placeholder="SeuNickNoJogo"
-                    value={nick}
-                    onChange={(e) => setNick(e.target.value)}
-                    className={errors.nick ? "border-destructive" : ""}
-                  />
-                  {errors.nick && (
-                    <p className="text-sm text-destructive">{errors.nick}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email (Gmail)</Label>
-                  <Input
-                    id="signup-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={errors.email ? "border-destructive" : ""}
-                  />
-                  {errors.email && (
-                    <p className="text-sm text-destructive">{errors.email}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">Senha</Label>
-                  <Input
-                    id="signup-password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className={errors.password ? "border-destructive" : ""}
-                  />
-                  {errors.password && (
-                    <p className="text-sm text-destructive">{errors.password}</p>
-                  )}
-                </div>
-                <Button type="submit" className="w-full shadow-glow" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Mail className="w-4 h-4 mr-2" />}
-                  Criar Conta
-                </Button>
-                <p className="text-xs text-muted-foreground text-center">
-                  Um email de confirmação será enviado para ativar sua conta.
-                </p>
-              </form>
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+        {/* Form container */}
+        <div className="bg-card/80 backdrop-blur-xl border border-primary/20 p-8 relative">
+          {/* HUD brackets */}
+          <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary" />
+          <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-primary" />
+          <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-primary" />
+          <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary" />
+
+          {/* Status bar */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground mb-6 pb-4 border-b border-primary/20">
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+              SISTEMA ONLINE
+            </span>
+            <span className="font-mono">v2.0.1</span>
+          </div>
+
+          {activeTab === "signin" ? (
+            <form onSubmit={handleSignIn} className="space-y-5">
+              <TacticalInput
+                id="signin-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="soldado@gmail.com"
+                error={errors.email}
+                icon={Mail}
+                label="Email"
+              />
+              
+              <TacticalInput
+                id="signin-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                error={errors.password}
+                icon={Lock}
+                label="Senha"
+              />
+
+              <TacticalButton isLoading={isLoading}>
+                <Crosshair className="w-4 h-4" />
+                ENTRAR NA BATALHA
+              </TacticalButton>
+
+              <button
+                type="button"
+                className="w-full text-xs text-muted-foreground hover:text-primary transition-colors uppercase tracking-wider"
+                onClick={() => setShowForgotPassword(true)}
+              >
+                Esqueci minha senha
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSignUp} className="space-y-5">
+              <TacticalInput
+                id="signup-nick"
+                type="text"
+                value={nick}
+                onChange={(e) => setNick(e.target.value)}
+                placeholder="SeuNickNoJogo"
+                error={errors.nick}
+                icon={User}
+                label="Nick do Jogo"
+              />
+
+              <TacticalInput
+                id="signup-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="soldado@gmail.com"
+                error={errors.email}
+                icon={Mail}
+                label="Email (Gmail)"
+              />
+              
+              <TacticalInput
+                id="signup-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                error={errors.password}
+                icon={Lock}
+                label="Senha"
+              />
+
+              <TacticalButton isLoading={isLoading}>
+                <Shield className="w-4 h-4" />
+                ALISTAR-SE
+              </TacticalButton>
+
+              <p className="text-xs text-muted-foreground text-center">
+                Um email de confirmação será enviado para ativar sua conta.
+              </p>
+            </form>
+          )}
+        </div>
+
+        {/* Footer decoration */}
+        <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <div className="w-8 h-px bg-primary/30" />
+          <span className="uppercase tracking-widest">Área Restrita</span>
+          <div className="w-8 h-px bg-primary/30" />
+        </div>
+      </div>
     </div>
   );
 };
