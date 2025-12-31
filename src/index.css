@@ -872,41 +872,35 @@
   }
 }
 
-/* Light sweep effect for OBERON - like button stripe */
+/* Light sweep effect for OBERON - inside the letters */
 @keyframes textLightSweep {
   0% {
-    left: -100%;
+    background-position: -200% center;
   }
   100% {
-    left: 200%;
+    background-position: 200% center;
   }
 }
 
 .oberon-shine {
-  position: relative;
-  color: hsl(var(--primary));
   display: inline-block;
-  overflow: hidden;
-}
-
-.oberon-shine::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 50%;
-  height: 100%;
+  /* Base color comes from the gradient itself */
+  color: transparent;
   background: linear-gradient(
     90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.1) 25%,
-    rgba(255, 255, 255, 0.5) 50%,
-    rgba(255, 255, 255, 0.1) 75%,
-    transparent 100%
+    hsl(var(--primary)) 0%,
+    hsl(var(--primary)) 35%,
+    rgba(255, 255, 255, 0.85) 50%,
+    hsl(var(--primary)) 65%,
+    hsl(var(--primary)) 100%
   );
-  transform: skewX(-20deg);
-  animation: textLightSweep 2.5s ease-in-out infinite;
-  pointer-events: none;
+  background-size: 250% 100%;
+  background-position: -200% center;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textLightSweep 2.2s ease-in-out infinite;
+  text-shadow: none;
 }
 
 @keyframes warfaceSlide {
