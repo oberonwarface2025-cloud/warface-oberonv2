@@ -133,7 +133,7 @@ const HeroSection = () => {
               <br />
               <span 
                 className={`text-primary inline-block ${
-                  isFuturista ? "neon-glow animate-neon-pulse" : ""
+                  isFuturista ? "tactical-text" : ""
                 }`}
                 style={{ 
                   animation: !isFuturista 
