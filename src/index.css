@@ -872,30 +872,41 @@
   }
 }
 
-/* Light sweep effect for OBERON */
-@keyframes lightSweep {
+/* Light sweep effect for OBERON - like button stripe */
+@keyframes textLightSweep {
   0% {
-    background-position: -200% center;
+    left: -100%;
   }
   100% {
-    background-position: 200% center;
+    left: 200%;
   }
 }
 
 .oberon-shine {
+  position: relative;
+  color: hsl(var(--primary));
+  display: inline-block;
+  overflow: hidden;
+}
+
+.oberon-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
   background: linear-gradient(
     90deg,
-    hsl(var(--primary)) 0%,
-    hsl(var(--primary)) 40%,
-    hsl(0 0% 100% / 0.9) 50%,
-    hsl(var(--primary)) 60%,
-    hsl(var(--primary)) 100%
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 25%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.1) 75%,
+    transparent 100%
   );
-  background-size: 200% auto;
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: lightSweep 3s linear infinite;
+  transform: skewX(-20deg);
+  animation: textLightSweep 2.5s ease-in-out infinite;
+  pointer-events: none;
 }
 
 @keyframes warfaceSlide {
