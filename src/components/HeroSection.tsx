@@ -133,11 +133,11 @@ const HeroSection = () => {
               <br />
               <span 
                 className={`text-primary inline-block ${
-                  isFuturista ? "tactical-text" : ""
+                  isFuturista ? "tactical-text" : "oberon-shine"
                 }`}
                 style={{ 
                   animation: !isFuturista 
-                    ? "oberonReveal 1s cubic-bezier(0.4, 0, 0.2, 1) 0.4s forwards, oberonGlow 3s ease-in-out 1.4s infinite" 
+                    ? "oberonReveal 1s cubic-bezier(0.4, 0, 0.2, 1) 0.4s forwards" 
                     : undefined,
                   opacity: !isFuturista ? 0 : 1
                 }}
