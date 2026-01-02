@@ -1,7 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,18 +30,48 @@ const RafflePopup = () => {
   const [activeRaffle, setActiveRaffle] = useState<ActiveRaffle | null>(null);
   const [isParticipating, setIsParticipating] = useState(false);
   const [discordUsername, setDiscordUsername] = useState("");
-  const [userProfile, setUserProfile] = useState<{ nick: string | null; discord_username: string | null } | null>(null);
+  const [userProfile, setUserProfile] = useState<{
+    nick: string | null;
+    discord_username: string | null;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [participantCount, setParticipantCount] = useState(0);
-  const [hasChecked, setHasChecked] = useState(false);
 
+  const checkInFlightRef = useRef(false);
+  const TERMS_VERSION = "1.0";
+
+  const isTermsAccepted = async () => {
+    if (!user) {
+      return localStorage.getItem("terms_accepted_version") === TERMS_VERSION;
+    }
+
+    const { data } = await supabase
+      .from("profiles")
+      .select("terms_version")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    return data?.terms_version === TERMS_VERSION;
+  };
+
+  // Check raffle on mount AND when user logs in (so it appears right after login)
   useEffect(() => {
-    // Check after a small delay to ensure everything is loaded
     const timer = setTimeout(() => {
       checkActiveRaffle();
-    }, 500);
+    }, 300);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      // If user just logged in, re-check quickly (unless already dismissed)
+      const timer = setTimeout(() => {
+        checkActiveRaffle();
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (user && activeRaffle) {
@@ -48,14 +85,14 @@ const RafflePopup = () => {
     if (!activeRaffle) return;
 
     const channel = supabase
-      .channel('popup-participants')
+      .channel("popup-participants")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'public',
-          table: 'raffle_participants',
-          filter: `raffle_id=eq.${activeRaffle.id}`
+          event: "*",
+          schema: "public",
+          table: "raffle_participants",
+          filter: `raffle_id=eq.${activeRaffle.id}`,
         },
         async () => {
           const { count } = await supabase
@@ -73,36 +110,50 @@ const RafflePopup = () => {
   }, [activeRaffle]);
 
   const checkActiveRaffle = async () => {
-    if (hasChecked) return;
-    setHasChecked(true);
+    // Prevent concurrent checks (mount + login effect)
+    if (checkInFlightRef.current) return;
+    checkInFlightRef.current = true;
 
-    // Check if popup was already dismissed in this session
-    const dismissed = sessionStorage.getItem("raffleDismissed");
-    if (dismissed) return;
+    try {
+      // Check if popup was already dismissed in this session
+      const dismissed = sessionStorage.getItem("raffleDismissed");
+      if (dismissed) return;
 
-    const { data, error } = await supabase
-      .from("raffles")
-      .select("id, title, description, scheduled_at")
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      const { data, error } = await supabase
+        .from("raffles")
+        .select("id, title, description, scheduled_at")
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-    console.log("Raffle popup check:", { data, error });
+      console.log("Raffle popup check:", { data, error });
 
-    if (data) {
-      setActiveRaffle(data);
-      
-      // Fetch participant count
-      const { count } = await supabase
-        .from("raffle_participants")
-        .select("*", { count: "exact", head: true })
-        .eq("raffle_id", data.id);
-      
-      setParticipantCount(count || 0);
-      
-      // Show popup
-      setIsOpen(true);
+      if (data) {
+        setActiveRaffle(data);
+
+        // Fetch participant count
+        const { count } = await supabase
+          .from("raffle_participants")
+          .select("*", { count: "exact", head: true })
+          .eq("raffle_id", data.id);
+
+        setParticipantCount(count || 0);
+
+        // If terms modal is open, wait until user accepts terms
+        const termsAccepted = await isTermsAccepted();
+        if (!termsAccepted) {
+          setTimeout(() => {
+            checkActiveRaffle();
+          }, 500);
+          return;
+        }
+
+        // Show popup
+        setIsOpen(true);
+      }
+    } finally {
+      checkInFlightRef.current = false;
     }
   };
 

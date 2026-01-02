@@ -6,8 +6,6 @@ import UpdatesSection from "@/components/UpdatesSection";
 import CommunitySection from "@/components/CommunitySection";
 import ClanRankingSection from "@/components/ClanRankingSection";
 import StaffSection from "@/components/StaffSection";
-import RafflePopup from "@/components/RafflePopup";
-import WinnerNotification from "@/components/WinnerNotification";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -24,10 +22,6 @@ const Index = () => {
         <ClanRankingSection />
       </main>
       <Footer />
-      
-      {/* Popups */}
-      <RafflePopup />
-      <WinnerNotification />
     </div>
   );
 };
