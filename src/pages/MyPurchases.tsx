@@ -6,11 +6,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Package, Key, Copy, Clock, CheckCircle, XCircle, AlertCircle, Sword } from "lucide-react";
+import { ArrowLeft, Package, Key, Copy, Clock, CheckCircle, XCircle, AlertCircle, Sword, Gift, Trophy } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
+
 interface PurchasePin {
   id: string;
   cash_pin_id: string;
@@ -48,6 +49,25 @@ interface WeaponRequest {
   weapons_selected: any[];
 }
 
+interface RaffleWin {
+  id: string;
+  drawn_at: string;
+  pin_confirmed: boolean;
+  shop_plan?: {
+    name: string;
+    cash_amount: number;
+    gp_amount: number;
+    crown_amount: number;
+  };
+  cash_pin?: {
+    pin_code: string;
+    currency_type: string;
+  };
+  raffle?: {
+    title: string;
+  };
+}
+
 const CURRENCY_COLORS: Record<string, string> = {
   GP: "bg-yellow-500",
   CASH: "bg-green-500",
@@ -56,6 +76,7 @@ const CURRENCY_COLORS: Record<string, string> = {
 
 const MyPurchases = () => {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [raffleWins, setRaffleWins] = useState<RaffleWin[]>([]);
   const [loading, setLoading] = useState(true);
   const [weaponRequests, setWeaponRequests] = useState<Record<string, WeaponRequest>>({});
   const [showWeaponModal, setShowWeaponModal] = useState(false);
@@ -75,6 +96,7 @@ const MyPurchases = () => {
     
     if (user) {
       fetchPurchases();
+      fetchRaffleWins();
       fetchUserNick();
     }
   }, [user, authLoading]);
@@ -135,6 +157,49 @@ const MyPurchases = () => {
       toast.error("Erro ao carregar compras");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRaffleWins = async () => {
+    if (!user) return;
+
+    try {
+      // Fetch raffle packages where user is the winner
+      const { data: packages } = await supabase
+        .from("raffle_packages")
+        .select("id, drawn_at, pin_confirmed, shop_plan_id, pin_awarded_id, raffle_id")
+        .eq("winner_user_id", user.id)
+        .eq("pin_confirmed", true)
+        .order("drawn_at", { ascending: false });
+
+      if (!packages || packages.length === 0) {
+        setRaffleWins([]);
+        return;
+      }
+
+      // Fetch related data
+      const planIds = packages.map(p => p.shop_plan_id);
+      const pinIds = packages.map(p => p.pin_awarded_id).filter(Boolean);
+      const raffleIds = packages.map(p => p.raffle_id);
+
+      const [plansResult, pinsResult, rafflesResult] = await Promise.all([
+        supabase.from("shop_plans").select("id, name, cash_amount, gp_amount, crown_amount").in("id", planIds),
+        pinIds.length > 0 ? supabase.from("cash_pins").select("id, pin_code, currency_type").in("id", pinIds) : { data: [] },
+        supabase.from("raffles").select("id, title").in("id", raffleIds)
+      ]);
+
+      const enrichedWins: RaffleWin[] = packages.map(pkg => ({
+        id: pkg.id,
+        drawn_at: pkg.drawn_at || "",
+        pin_confirmed: pkg.pin_confirmed,
+        shop_plan: plansResult.data?.find(p => p.id === pkg.shop_plan_id),
+        cash_pin: pinsResult.data?.find((p: any) => p.id === pkg.pin_awarded_id),
+        raffle: rafflesResult.data?.find(r => r.id === pkg.raffle_id)
+      }));
+
+      setRaffleWins(enrichedWins);
+    } catch (error) {
+      console.error("Error fetching raffle wins:", error);
     }
   };
 
@@ -286,7 +351,57 @@ const MyPurchases = () => {
           </p>
         </div>
 
-        {purchases.length === 0 ? (
+        {/* Raffle Wins Section */}
+        {raffleWins.length > 0 && (
+          <div className="mb-8">
+            <h2 className={`text-2xl font-bold mb-4 flex items-center gap-2 ${isCombat ? "font-mono text-primary" : "text-primary"}`}>
+              <Trophy className="w-6 h-6" />
+              {isCombat ? "SORTEIOS GANHOS" : "Sorteios Ganhos"}
+            </h2>
+            <div className="space-y-4">
+              {raffleWins.map((win) => (
+                <Card key={win.id} className={`${isCombat ? "border-yellow-500/30 corner-cut bg-card/50" : "border-yellow-500/30"}`}>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <CardTitle className={`text-lg flex items-center gap-2 ${isCombat ? "font-mono text-yellow-500" : "text-yellow-600"}`}>
+                        <Gift className="w-5 h-5" />
+                        {win.raffle?.title || "Sorteio"}
+                      </CardTitle>
+                      <Badge className="bg-yellow-500/20 text-yellow-600 border-yellow-500/30">
+                        <Trophy className="w-3 h-3 mr-1" />
+                        Vencedor
+                      </Badge>
+                    </div>
+                    <CardDescription className={isCombat ? "font-mono" : ""}>
+                      {win.shop_plan?.name} • {win.drawn_at ? new Date(win.drawn_at).toLocaleDateString("pt-BR") : ""}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {win.cash_pin && (
+                      <div className={`flex items-center justify-between p-4 rounded-lg ${isCombat ? "bg-yellow-500/10 border border-yellow-500/30" : "bg-yellow-500/10 border border-yellow-500/30"}`}>
+                        <div className="flex items-center gap-3">
+                          <Key className="w-5 h-5 text-yellow-500" />
+                          <div>
+                            <Badge className="mb-1 bg-yellow-500">{win.cash_pin.currency_type}</Badge>
+                            <p className={`text-xl font-bold ${isCombat ? "font-mono text-yellow-500" : "text-yellow-600"}`}>
+                              {win.cash_pin.pin_code}
+                            </p>
+                          </div>
+                        </div>
+                        <Button size="sm" variant="outline" onClick={() => copyPin(win.cash_pin!.pin_code)}>
+                          <Copy className="w-4 h-4 mr-1" />
+                          Copiar
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {purchases.length === 0 && raffleWins.length === 0 ? (
           <Card className={`${isCombat ? "border-primary/30 corner-cut bg-card/50" : ""}`}>
             <CardContent className="py-12 text-center">
               <Package className={`w-12 h-12 mx-auto mb-4 ${isCombat ? "text-primary" : "text-muted-foreground"}`} />

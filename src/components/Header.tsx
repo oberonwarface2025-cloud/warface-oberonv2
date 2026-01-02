@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -78,6 +78,9 @@ const Header = () => {
     { to: "/bans", label: "Banidos", icon: Ban },
     { to: "/weapons", label: "Armas", icon: Sword },
   ];
+
+  // Link para sorteios (seção na página inicial)
+  const raffleLink = { id: "sorteios", label: "Sorteios", icon: Gift };
 
   // Links do submenu (3 pontinhos)
   const moreLinks = [
@@ -178,7 +181,23 @@ const Header = () => {
               </Link>
             ))}
 
-            {/* Dropdown Menu - 3 linhas */}
+            {/* Sorteios link */}
+            <button
+              onClick={() => handleNavClick(raffleLink.id)}
+              className={`px-4 py-2 text-sm font-medium font-rajdhani transition-all duration-300 hover:scale-105 relative overflow-hidden group ${
+                isFuturista 
+                  ? "text-muted-foreground hover:text-primary" 
+                  : isCombat
+                    ? "text-muted-foreground hover:text-primary"
+                    : "text-muted-foreground hover:text-white"
+              }`}
+            >
+              <span className="relative z-10 flex items-center gap-1">
+                <Gift className="w-4 h-4" />
+                {raffleLink.label}
+              </span>
+              <span className={`absolute bottom-0 left-0 w-full h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left`} />
+            </button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
@@ -318,6 +337,18 @@ const Header = () => {
                 {link.label}
               </Link>
             ))}
+
+            {/* Sorteios link mobile */}
+            <button
+              onClick={() => {
+                handleNavClick(raffleLink.id);
+                setIsMenuOpen(false);
+              }}
+              className="flex items-center gap-2 w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-all duration-200"
+            >
+              <Gift className="w-4 h-4" />
+              {raffleLink.label}
+            </button>
 
             {/* More links in mobile */}
             <div className={`border-t pt-2 mt-2 ${isFuturista ? "border-primary/20" : "border-border/20"}`}>

@@ -465,6 +465,7 @@ export type Database = {
           drawn_at: string | null
           id: string
           pin_awarded_id: string | null
+          pin_confirmed: boolean
           raffle_id: string
           shop_plan_id: string
           winner_user_id: string | null
@@ -474,6 +475,7 @@ export type Database = {
           drawn_at?: string | null
           id?: string
           pin_awarded_id?: string | null
+          pin_confirmed?: boolean
           raffle_id: string
           shop_plan_id: string
           winner_user_id?: string | null
@@ -483,6 +485,7 @@ export type Database = {
           drawn_at?: string | null
           id?: string
           pin_awarded_id?: string | null
+          pin_confirmed?: boolean
           raffle_id?: string
           shop_plan_id?: string
           winner_user_id?: string | null
