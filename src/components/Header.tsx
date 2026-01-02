@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
+import OnlineUsersModal from "@/components/OnlineUsersModal";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +17,7 @@ import {
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
+  const [showOnlineModal, setShowOnlineModal] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
@@ -134,20 +136,23 @@ const Header = () => {
               </span>
             </div>
             
-            {/* Online Users - Desktop */}
-            <div className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-300 ${
-              isFuturista 
-                ? "bg-background/60 border-cyan-500/30 hover:border-cyan-500/60" 
-                : isCombat
-                  ? "bg-muted/50 border-cyan-500/30 hover:border-cyan-500/50"
-                  : "bg-muted/50 border-border/50"
-            }`}>
+            {/* Online Users - Desktop (Clickable) */}
+            <button
+              onClick={() => setShowOnlineModal(true)}
+              className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-300 cursor-pointer hover:scale-105 ${
+                isFuturista 
+                  ? "bg-background/60 border-cyan-500/30 hover:border-cyan-500/60 hover:bg-cyan-500/10" 
+                  : isCombat
+                    ? "bg-muted/50 border-cyan-500/30 hover:border-cyan-500/50 hover:bg-cyan-500/10"
+                    : "bg-muted/50 border-border/50 hover:bg-muted"
+              }`}
+            >
               <Wifi className={`w-3 h-3 text-cyan-500 ${onlineCount > 0 ? "animate-pulse" : ""}`} />
               <span className="text-xs font-medium text-cyan-500 font-rajdhani">
                 {onlineCount}
               </span>
               <span className="text-xs text-muted-foreground font-rajdhani">online</span>
-            </div>
+            </button>
             
             {/* Server Status - Mobile */}
             <div className={`flex md:hidden items-center gap-1.5 px-2 py-1 rounded-full border ${
@@ -161,17 +166,20 @@ const Header = () => {
               </span>
             </div>
             
-            {/* Online Users - Mobile */}
-            <div className={`flex md:hidden items-center gap-1 px-2 py-1 rounded-full border ${
-              isFuturista 
-                ? "bg-background/60 border-cyan-500/30" 
-                : "bg-muted/50 border-border/50"
-            }`}>
+            {/* Online Users - Mobile (Clickable) */}
+            <button
+              onClick={() => setShowOnlineModal(true)}
+              className={`flex md:hidden items-center gap-1 px-2 py-1 rounded-full border transition-all duration-200 hover:scale-105 ${
+                isFuturista 
+                  ? "bg-background/60 border-cyan-500/30 hover:bg-cyan-500/10" 
+                  : "bg-muted/50 border-border/50 hover:bg-muted"
+              }`}
+            >
               <Wifi className={`w-2.5 h-2.5 text-cyan-500 ${onlineCount > 0 ? "animate-pulse" : ""}`} />
               <span className="text-[10px] font-medium text-cyan-500 font-rajdhani">
                 {onlineCount}
               </span>
-            </div>
+            </button>
           </div>
 
           {/* Desktop Navigation - Centered */}
@@ -459,6 +467,9 @@ const Header = () => {
           </div>
         )}
       </nav>
+      
+      {/* Online Users Modal */}
+      <OnlineUsersModal open={showOnlineModal} onOpenChange={setShowOnlineModal} />
     </header>
   );
 };

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 export const useOnlinePresence = () => {
   const [onlineCount, setOnlineCount] = useState(0);
   const { user } = useAuth();
+  const lastPeakRef = useRef(0);
+  const peakTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const channel = supabase.channel('online-users-detailed', {
@@ -15,11 +17,29 @@ export const useOnlinePresence = () => {
       },
     });
 
+    const savePeak = async (count: number) => {
+      // Save peak if it's higher than last recorded peak (throttled to every 5 min)
+      if (count > lastPeakRef.current) {
+        lastPeakRef.current = count;
+        
+        if (peakTimeoutRef.current) {
+          clearTimeout(peakTimeoutRef.current);
+        }
+        
+        peakTimeoutRef.current = setTimeout(async () => {
+          await supabase.from('online_peaks').insert({
+            peak_count: count
+          });
+        }, 60000); // Salva após 1 minuto de estabilidade
+      }
+    };
+
     channel
       .on('presence', { event: 'sync' }, () => {
         const state = channel.presenceState();
         const count = Object.keys(state).length;
         setOnlineCount(count);
+        savePeak(count);
       })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
@@ -50,6 +70,9 @@ export const useOnlinePresence = () => {
       });
 
     return () => {
+      if (peakTimeoutRef.current) {
+        clearTimeout(peakTimeoutRef.current);
+      }
       supabase.removeChannel(channel);
     };
   }, [user]);

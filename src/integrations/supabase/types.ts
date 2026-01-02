@@ -327,6 +327,24 @@ export type Database = {
         }
         Relationships: []
       }
+      online_peaks: {
+        Row: {
+          id: string
+          peak_count: number
+          recorded_at: string
+        }
+        Insert: {
+          id?: string
+          peak_count: number
+          recorded_at?: string
+        }
+        Update: {
+          id?: string
+          peak_count?: number
+          recorded_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
