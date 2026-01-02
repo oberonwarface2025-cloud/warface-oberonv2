@@ -499,18 +499,95 @@ const AdminRaffles = () => {
 
   const handleConfirmPin = async (packageId: string) => {
     try {
-      const { error } = await supabase
+      // Load package details (might not have a PIN attached yet)
+      const { data: pkg, error: pkgError } = await supabase
+        .from("raffle_packages")
+        .select("id, raffle_id, shop_plan_id, winner_user_id, pin_awarded_id, pin_confirmed")
+        .eq("id", packageId)
+        .single();
+
+      if (pkgError) throw pkgError;
+      if (!pkg?.winner_user_id) {
+        toast({
+          title: "Sem vencedor",
+          description: "Você precisa sortear um vencedor antes de confirmar o PIN.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // If no PIN assigned, assign one now
+      if (!pkg.pin_awarded_id) {
+        const { data: pinData, error: pinError } = await supabase
+          .from("cash_pins")
+          .select("id")
+          .eq("shop_plan_id", pkg.shop_plan_id)
+          .eq("is_used", false)
+          .limit(1)
+          .single();
+
+        if (pinError || !pinData) {
+          toast({
+            title: "Sem PIN disponível",
+            description: "Não há PIN disponível para este pacote.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        const { error: pinUpdateError } = await supabase
+          .from("cash_pins")
+          .update({
+            is_used: true,
+            purchased_by: pkg.winner_user_id,
+            purchased_at: new Date().toISOString(),
+          })
+          .eq("id", pinData.id);
+
+        if (pinUpdateError) throw pinUpdateError;
+
+        const { error: attachError } = await supabase
+          .from("raffle_packages")
+          .update({ pin_awarded_id: pinData.id })
+          .eq("id", pkg.id);
+
+        if (attachError) throw attachError;
+      }
+
+      const { error: confirmError } = await supabase
         .from("raffle_packages")
         .update({ pin_confirmed: true })
         .eq("id", packageId);
 
-      if (error) throw error;
+      if (confirmError) throw confirmError;
 
       setRafflePackages((prev) =>
         prev.map((p) => (p.id === packageId ? { ...p, pin_confirmed: true } : p))
       );
 
       toast({ title: "PIN confirmado e liberado para o vencedor!" });
+
+      // Auto-finalize raffle when all packages are confirmed
+      if (selectedRaffle) {
+        const { data: allPkgs, error: allError } = await supabase
+          .from("raffle_packages")
+          .select("id, winner_user_id, pin_confirmed")
+          .eq("raffle_id", selectedRaffle.id);
+
+        if (allError) throw allError;
+
+        const allDone = (allPkgs || []).every((p) => !!p.winner_user_id && p.pin_confirmed === true);
+        if (allDone) {
+          const { error: finishError } = await supabase
+            .from("raffles")
+            .update({ status: "completed", completed_at: new Date().toISOString() })
+            .eq("id", selectedRaffle.id);
+
+          if (finishError) throw finishError;
+          toast({ title: "Sorteio finalizado!" });
+          await fetchData();
+        }
+      }
     } catch (error: any) {
       toast({
         title: "Erro ao confirmar PIN",
@@ -623,7 +700,7 @@ const AdminRaffles = () => {
       case "active":
         return <Badge className="bg-green-500 hover:bg-green-600">Ativo</Badge>;
       case "completed":
-        return <Badge className="bg-blue-500 hover:bg-blue-600">Concluído</Badge>;
+        return <Badge className="bg-blue-500 hover:bg-blue-600">Finalizado</Badge>;
       case "cancelled":
         return <Badge variant="destructive">Cancelado</Badge>;
       default:
