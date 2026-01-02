@@ -330,6 +330,7 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          discord_username: string | null
           email: string
           id: string
           nick: string | null
@@ -340,6 +341,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          discord_username?: string | null
           email: string
           id: string
           nick?: string | null
@@ -350,6 +352,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          discord_username?: string | null
           email?: string
           id?: string
           nick?: string | null
@@ -455,6 +458,129 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      raffle_packages: {
+        Row: {
+          created_at: string
+          drawn_at: string | null
+          id: string
+          pin_awarded_id: string | null
+          raffle_id: string
+          shop_plan_id: string
+          winner_user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          drawn_at?: string | null
+          id?: string
+          pin_awarded_id?: string | null
+          raffle_id: string
+          shop_plan_id: string
+          winner_user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          drawn_at?: string | null
+          id?: string
+          pin_awarded_id?: string | null
+          raffle_id?: string
+          shop_plan_id?: string
+          winner_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raffle_packages_pin_awarded_id_fkey"
+            columns: ["pin_awarded_id"]
+            isOneToOne: false
+            referencedRelation: "cash_pins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "raffle_packages_raffle_id_fkey"
+            columns: ["raffle_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "raffle_packages_shop_plan_id_fkey"
+            columns: ["shop_plan_id"]
+            isOneToOne: false
+            referencedRelation: "shop_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      raffle_participants: {
+        Row: {
+          discord_username: string
+          discord_verified: boolean
+          id: string
+          participated_at: string
+          raffle_id: string
+          user_id: string
+        }
+        Insert: {
+          discord_username: string
+          discord_verified?: boolean
+          id?: string
+          participated_at?: string
+          raffle_id: string
+          user_id: string
+        }
+        Update: {
+          discord_username?: string
+          discord_verified?: boolean
+          id?: string
+          participated_at?: string
+          raffle_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raffle_participants_raffle_id_fkey"
+            columns: ["raffle_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      raffles: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          scheduled_at: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          scheduled_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          scheduled_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       shop_plans: {
         Row: {

@@ -6,6 +6,7 @@ import UpdatesSection from "@/components/UpdatesSection";
 import CommunitySection from "@/components/CommunitySection";
 import ClanRankingSection from "@/components/ClanRankingSection";
 import StaffSection from "@/components/StaffSection";
+import RaffleSection from "@/components/RaffleSection";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -15,6 +16,7 @@ const Index = () => {
       <main>
         <HeroSection />
         <DownloadSection />
+        <RaffleSection />
         <NewsSection />
         <UpdatesSection />
         <StaffSection />
