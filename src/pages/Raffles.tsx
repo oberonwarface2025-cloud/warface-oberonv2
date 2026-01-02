@@ -81,11 +81,11 @@ const Raffles = () => {
     }
   }, [user]);
 
-  // Real-time listener for raffle packages updates
+  // Real-time listener for raffle packages updates (winners, pins)
   useEffect(() => {
     if (!selectedRaffle) return;
 
-    const channel = supabase
+    const packagesChannel = supabase
       .channel('raffle-packages-live')
       .on(
         'postgres_changes',
@@ -102,9 +102,44 @@ const Raffles = () => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      supabase.removeChannel(packagesChannel);
     };
   }, [selectedRaffle]);
+
+  // Real-time listener for participants joining
+  useEffect(() => {
+    if (!selectedRaffle) return;
+
+    const participantsChannel = supabase
+      .channel('raffle-participants-live')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'raffle_participants',
+          filter: `raffle_id=eq.${selectedRaffle.id}`
+        },
+        async (payload) => {
+          console.log("New participant event:", payload);
+          await fetchRaffleDetails(selectedRaffle);
+          
+          // Show toast for new participants (if admin)
+          if (payload.eventType === 'INSERT' && isAdmin) {
+            const newParticipant = payload.new as any;
+            toast({
+              title: "Novo participante!",
+              description: newParticipant.discord_username,
+            });
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(participantsChannel);
+    };
+  }, [selectedRaffle, isAdmin]);
 
   const fetchUserProfile = async () => {
     if (!user) return;

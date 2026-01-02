@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Gift, Key, Copy, PartyPopper } from "lucide-react";
+import { Trophy, Gift, Key, Copy, PartyPopper, Sparkles } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 interface WinningPackage {
@@ -31,9 +31,91 @@ const WinnerNotification = () => {
   useEffect(() => {
     if (user) {
       checkForWins();
-      subscribeToWins();
     }
   }, [user]);
+
+  // Real-time subscription for PIN confirmation
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel('winner-notifications-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'raffle_packages',
+          filter: `winner_user_id=eq.${user.id}`
+        },
+        (payload: any) => {
+          console.log("Raffle package update for winner:", payload);
+          // When pin_confirmed changes to true, show notification immediately
+          if (payload.new.pin_confirmed === true) {
+            fetchAndShowWin(payload.new.id);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
+  const fetchAndShowWin = async (packageId: string) => {
+    if (!user) return;
+
+    try {
+      const { data: pkg } = await supabase
+        .from("raffle_packages")
+        .select("id, pin_confirmed, shop_plan_id, pin_awarded_id")
+        .eq("id", packageId)
+        .single();
+
+      if (!pkg) return;
+
+      // Check if already shown
+      const shownWins = JSON.parse(localStorage.getItem("shownWinPackages") || "[]");
+      if (shownWins.includes(pkg.id)) return;
+
+      // Fetch plan details
+      const { data: planData } = await supabase
+        .from("shop_plans")
+        .select("id, name, cash_amount, gp_amount, crown_amount")
+        .eq("id", pkg.shop_plan_id)
+        .single();
+
+      // Fetch PIN if awarded
+      let pinData = null;
+      if (pkg.pin_awarded_id) {
+        const { data } = await supabase
+          .from("cash_pins")
+          .select("id, pin_code, currency_type")
+          .eq("id", pkg.pin_awarded_id)
+          .single();
+        pinData = data;
+      }
+
+      const enrichedPackage = {
+        ...pkg,
+        shop_plan: planData,
+        cash_pin: pinData
+      };
+
+      setWinningPackages([enrichedPackage]);
+      setIsOpen(true);
+
+      // Play sound effect
+      try {
+        const audio = new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2teleAI");
+        audio.volume = 0.3;
+        audio.play().catch(() => {});
+      } catch {}
+    } catch (error) {
+      console.error("Error fetching win:", error);
+    }
+  };
 
   const checkForWins = async () => {
     if (!user) return;
@@ -73,33 +155,6 @@ const WinnerNotification = () => {
     setIsOpen(true);
   };
 
-  const subscribeToWins = () => {
-    if (!user) return;
-
-    const channel = supabase
-      .channel('winner-notifications')
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'raffle_packages',
-          filter: `winner_user_id=eq.${user.id}`
-        },
-        (payload: any) => {
-          // When pin_confirmed changes to true, show notification
-          if (payload.new.pin_confirmed && !payload.old.pin_confirmed) {
-            checkForWins();
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  };
-
   const handleClose = () => {
     // Mark these wins as shown
     const shownWins = JSON.parse(localStorage.getItem("shownWinPackages") || "[]");
@@ -132,11 +187,18 @@ const WinnerNotification = () => {
             </span>
             <PartyPopper className="w-8 h-8 text-primary animate-bounce" />
           </DialogTitle>
+          <DialogDescription className="text-center">
+            Seu prêmio foi confirmado!
+          </DialogDescription>
         </DialogHeader>
 
         <div className="py-6 space-y-4">
+          <div className="flex justify-center">
+            <Sparkles className="w-16 h-16 text-yellow-500 animate-pulse" />
+          </div>
+
           <p className="text-center text-muted-foreground">
-            Você foi sorteado e seu prêmio foi confirmado!
+            Você foi sorteado e seu prêmio foi liberado!
           </p>
 
           {winningPackages.map((pkg) => (
