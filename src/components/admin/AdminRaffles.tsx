@@ -1,0 +1,919 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/hooks/use-toast";
+import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+interface ShopPlan {
+  id: string;
+  name: string;
+  cash_amount: number;
+  gp_amount: number;
+  crown_amount: number;
+  price: number;
+}
+
+interface Raffle {
+  id: string;
+  title: string;
+  description: string | null;
+  status: string;
+  scheduled_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+interface RafflePackage {
+  id: string;
+  raffle_id: string;
+  shop_plan_id: string;
+  winner_user_id: string | null;
+  pin_awarded_id: string | null;
+  drawn_at: string | null;
+  shop_plan?: ShopPlan;
+}
+
+interface Participant {
+  id: string;
+  raffle_id: string;
+  user_id: string;
+  discord_username: string;
+  discord_verified: boolean;
+  participated_at: string;
+  profile?: {
+    nick: string | null;
+    email: string;
+  };
+}
+
+interface AvailablePinsCount {
+  shop_plan_id: string;
+  count: number;
+}
+
+const AdminRaffles = () => {
+  const [raffles, setRaffles] = useState<Raffle[]>([]);
+  const [shopPlans, setShopPlans] = useState<ShopPlan[]>([]);
+  const [availablePins, setAvailablePins] = useState<AvailablePinsCount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isDrawDialogOpen, setIsDrawDialogOpen] = useState(false);
+  const [selectedRaffle, setSelectedRaffle] = useState<Raffle | null>(null);
+  const [rafflePackages, setRafflePackages] = useState<RafflePackage[]>([]);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [drawing, setDrawing] = useState(false);
+
+  // Form state
+  const [formTitle, setFormTitle] = useState("");
+  const [formDescription, setFormDescription] = useState("");
+  const [formScheduledAt, setFormScheduledAt] = useState("");
+  const [selectedPlans, setSelectedPlans] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      // Fetch raffles
+      const { data: rafflesData, error: rafflesError } = await supabase
+        .from("raffles")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (rafflesError) throw rafflesError;
+      setRaffles(rafflesData || []);
+
+      // Fetch shop plans
+      const { data: plansData, error: plansError } = await supabase
+        .from("shop_plans")
+        .select("id, name, cash_amount, gp_amount, crown_amount, price")
+        .eq("is_active", true);
+
+      if (plansError) throw plansError;
+      setShopPlans(plansData || []);
+
+      // Fetch available pins count per plan
+      const { data: pinsData, error: pinsError } = await supabase
+        .from("cash_pins")
+        .select("shop_plan_id")
+        .eq("is_used", false);
+
+      if (pinsError) throw pinsError;
+      
+      // Count pins per plan
+      const pinsCount: Record<string, number> = {};
+      (pinsData || []).forEach((pin: { shop_plan_id: string }) => {
+        pinsCount[pin.shop_plan_id] = (pinsCount[pin.shop_plan_id] || 0) + 1;
+      });
+      
+      setAvailablePins(
+        Object.entries(pinsCount).map(([shop_plan_id, count]) => ({
+          shop_plan_id,
+          count,
+        }))
+      );
+    } catch (error: any) {
+      toast({
+        title: "Erro ao carregar dados",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getAvailablePinsForPlan = (planId: string) => {
+    const found = availablePins.find((p) => p.shop_plan_id === planId);
+    return found?.count || 0;
+  };
+
+  const handleCreateRaffle = async () => {
+    if (!formTitle.trim()) {
+      toast({ title: "Título obrigatório", variant: "destructive" });
+      return;
+    }
+
+    if (selectedPlans.length === 0) {
+      toast({ title: "Selecione pelo menos um pacote", variant: "destructive" });
+      return;
+    }
+
+    // Check if all selected plans have available pins
+    for (const planId of selectedPlans) {
+      const available = getAvailablePinsForPlan(planId);
+      if (available === 0) {
+        const plan = shopPlans.find((p) => p.id === planId);
+        toast({
+          title: "PIN não disponível",
+          description: `O pacote "${plan?.name}" não possui PINs disponíveis`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    try {
+      // Create raffle
+      const { data: raffleData, error: raffleError } = await supabase
+        .from("raffles")
+        .insert({
+          title: formTitle,
+          description: formDescription || null,
+          scheduled_at: formScheduledAt || null,
+          status: "pending",
+        })
+        .select()
+        .single();
+
+      if (raffleError) throw raffleError;
+
+      // Create raffle packages
+      const packages = selectedPlans.map((planId) => ({
+        raffle_id: raffleData.id,
+        shop_plan_id: planId,
+      }));
+
+      const { error: packagesError } = await supabase
+        .from("raffle_packages")
+        .insert(packages);
+
+      if (packagesError) throw packagesError;
+
+      toast({ title: "Sorteio criado com sucesso!" });
+      resetForm();
+      setIsCreateDialogOpen(false);
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao criar sorteio",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const resetForm = () => {
+    setFormTitle("");
+    setFormDescription("");
+    setFormScheduledAt("");
+    setSelectedPlans([]);
+  };
+
+  const handleTogglePlan = (planId: string) => {
+    setSelectedPlans((prev) =>
+      prev.includes(planId)
+        ? prev.filter((id) => id !== planId)
+        : [...prev, planId]
+    );
+  };
+
+  const handleActivateRaffle = async (raffleId: string) => {
+    try {
+      const { error } = await supabase
+        .from("raffles")
+        .update({ status: "active" })
+        .eq("id", raffleId);
+
+      if (error) throw error;
+      toast({ title: "Sorteio ativado!" });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao ativar sorteio",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleCancelRaffle = async (raffleId: string) => {
+    try {
+      const { error } = await supabase
+        .from("raffles")
+        .update({ status: "cancelled" })
+        .eq("id", raffleId);
+
+      if (error) throw error;
+      toast({ title: "Sorteio cancelado" });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao cancelar sorteio",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteRaffle = async (raffleId: string) => {
+    try {
+      const { error } = await supabase
+        .from("raffles")
+        .delete()
+        .eq("id", raffleId);
+
+      if (error) throw error;
+      toast({ title: "Sorteio excluído" });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao excluir sorteio",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleViewRaffle = async (raffle: Raffle) => {
+    setSelectedRaffle(raffle);
+
+    try {
+      // Fetch packages with shop plan info
+      const { data: packagesData, error: packagesError } = await supabase
+        .from("raffle_packages")
+        .select("*")
+        .eq("raffle_id", raffle.id);
+
+      if (packagesError) throw packagesError;
+
+      // Fetch shop plans for packages
+      const planIds = packagesData?.map((p) => p.shop_plan_id) || [];
+      const { data: plansData } = await supabase
+        .from("shop_plans")
+        .select("id, name, cash_amount, gp_amount, crown_amount, price")
+        .in("id", planIds);
+
+      const packagesWithPlans = (packagesData || []).map((pkg) => ({
+        ...pkg,
+        shop_plan: plansData?.find((p) => p.id === pkg.shop_plan_id),
+      }));
+
+      setRafflePackages(packagesWithPlans);
+
+      // Fetch participants with profiles
+      const { data: participantsData, error: participantsError } = await supabase
+        .from("raffle_participants")
+        .select("*")
+        .eq("raffle_id", raffle.id);
+
+      if (participantsError) throw participantsError;
+
+      // Fetch profiles for participants
+      const userIds = participantsData?.map((p) => p.user_id) || [];
+      if (userIds.length > 0) {
+        const { data: profilesData } = await supabase
+          .from("profiles")
+          .select("id, nick, email")
+          .in("id", userIds);
+
+        const participantsWithProfiles = (participantsData || []).map((p) => ({
+          ...p,
+          profile: profilesData?.find((pr) => pr.id === p.user_id),
+        }));
+
+        setParticipants(participantsWithProfiles);
+      } else {
+        setParticipants([]);
+      }
+
+      setIsViewDialogOpen(true);
+    } catch (error: any) {
+      toast({
+        title: "Erro ao carregar detalhes",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleVerifyParticipant = async (participantId: string, verified: boolean) => {
+    try {
+      const { error } = await supabase
+        .from("raffle_participants")
+        .update({ discord_verified: verified })
+        .eq("id", participantId);
+
+      if (error) throw error;
+
+      setParticipants((prev) =>
+        prev.map((p) =>
+          p.id === participantId ? { ...p, discord_verified: verified } : p
+        )
+      );
+
+      toast({ title: verified ? "Participante verificado!" : "Verificação removida" });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao atualizar verificação",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const openDrawDialog = (raffle: Raffle) => {
+    handleViewRaffle(raffle).then(() => {
+      setIsDrawDialogOpen(true);
+    });
+  };
+
+  const executeRaffle = async () => {
+    if (!selectedRaffle) return;
+
+    const verifiedParticipants = participants.filter((p) => p.discord_verified);
+
+    if (verifiedParticipants.length === 0) {
+      toast({
+        title: "Nenhum participante verificado",
+        description: "Verifique pelo menos um participante no Discord antes de sortear",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Get packages that haven't been drawn yet
+    const undrawnPackages = rafflePackages.filter((p) => !p.winner_user_id);
+
+    if (undrawnPackages.length === 0) {
+      toast({
+        title: "Todos os pacotes já foram sorteados",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (verifiedParticipants.length < undrawnPackages.length) {
+      toast({
+        title: "Participantes insuficientes",
+        description: `Existem ${undrawnPackages.length} pacotes mas apenas ${verifiedParticipants.length} participantes verificados`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setDrawing(true);
+
+    try {
+      // Shuffle participants
+      const shuffled = [...verifiedParticipants].sort(() => Math.random() - 0.5);
+      const usedUserIds = new Set<string>();
+
+      for (const pkg of undrawnPackages) {
+        // Find a participant who hasn't won yet
+        const winner = shuffled.find((p) => !usedUserIds.has(p.user_id));
+
+        if (!winner) {
+          toast({
+            title: "Erro no sorteio",
+            description: "Não há participantes suficientes",
+            variant: "destructive",
+          });
+          break;
+        }
+
+        usedUserIds.add(winner.user_id);
+
+        // Find an available PIN for this package
+        const { data: pinData, error: pinError } = await supabase
+          .from("cash_pins")
+          .select("id, pin_code")
+          .eq("shop_plan_id", pkg.shop_plan_id)
+          .eq("is_used", false)
+          .limit(1)
+          .single();
+
+        if (pinError || !pinData) {
+          toast({
+            title: "Erro ao encontrar PIN",
+            description: `Não há PIN disponível para o pacote ${pkg.shop_plan?.name}`,
+            variant: "destructive",
+          });
+          continue;
+        }
+
+        // Mark PIN as used
+        const { error: updatePinError } = await supabase
+          .from("cash_pins")
+          .update({
+            is_used: true,
+            purchased_by: winner.user_id,
+            purchased_at: new Date().toISOString(),
+          })
+          .eq("id", pinData.id);
+
+        if (updatePinError) throw updatePinError;
+
+        // Update raffle package with winner
+        const { error: updatePackageError } = await supabase
+          .from("raffle_packages")
+          .update({
+            winner_user_id: winner.user_id,
+            pin_awarded_id: pinData.id,
+            drawn_at: new Date().toISOString(),
+          })
+          .eq("id", pkg.id);
+
+        if (updatePackageError) throw updatePackageError;
+      }
+
+      // Mark raffle as completed
+      const { error: completeError } = await supabase
+        .from("raffles")
+        .update({
+          status: "completed",
+          completed_at: new Date().toISOString(),
+        })
+        .eq("id", selectedRaffle.id);
+
+      if (completeError) throw completeError;
+
+      toast({ title: "Sorteio realizado com sucesso!" });
+      setIsDrawDialogOpen(false);
+      setIsViewDialogOpen(false);
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao realizar sorteio",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setDrawing(false);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Badge variant="secondary">Pendente</Badge>;
+      case "active":
+        return <Badge className="bg-green-500 hover:bg-green-600">Ativo</Badge>;
+      case "completed":
+        return <Badge className="bg-blue-500 hover:bg-blue-600">Concluído</Badge>;
+      case "cancelled":
+        return <Badge variant="destructive">Cancelado</Badge>;
+      default:
+        return <Badge>{status}</Badge>;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-pulse text-muted-foreground">Carregando...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Gift className="w-5 h-5" />
+            Gerenciar Sorteios
+          </CardTitle>
+          <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Novo Sorteio
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {raffles.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">
+              Nenhum sorteio cadastrado
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Título</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Agendado</TableHead>
+                  <TableHead>Criado em</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {raffles.map((raffle) => (
+                  <TableRow key={raffle.id}>
+                    <TableCell className="font-medium">{raffle.title}</TableCell>
+                    <TableCell>{getStatusBadge(raffle.status)}</TableCell>
+                    <TableCell>
+                      {raffle.scheduled_at
+                        ? format(new Date(raffle.scheduled_at), "dd/MM/yyyy HH:mm", { locale: ptBR })
+                        : "-"}
+                    </TableCell>
+                    <TableCell>
+                      {format(new Date(raffle.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleViewRaffle(raffle)}
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Button>
+
+                        {raffle.status === "pending" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleActivateRaffle(raffle.id)}
+                            className="text-green-600 hover:text-green-700"
+                          >
+                            <Play className="w-4 h-4" />
+                          </Button>
+                        )}
+
+                        {raffle.status === "active" && (
+                          <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => openDrawDialog(raffle)}
+                            className="gap-1"
+                          >
+                            <Trophy className="w-4 h-4" />
+                            Sortear
+                          </Button>
+                        )}
+
+                        {(raffle.status === "pending" || raffle.status === "active") && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleCancelRaffle(raffle.id)}
+                            className="text-orange-600 hover:text-orange-700"
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </Button>
+                        )}
+
+                        {(raffle.status === "cancelled" || raffle.status === "completed") && (
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleDeleteRaffle(raffle.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Create Raffle Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Criar Novo Sorteio</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="title">Título *</Label>
+              <Input
+                id="title"
+                value={formTitle}
+                onChange={(e) => setFormTitle(e.target.value)}
+                placeholder="Ex: Sorteio de Ano Novo"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Descrição</Label>
+              <Textarea
+                id="description"
+                value={formDescription}
+                onChange={(e) => setFormDescription(e.target.value)}
+                placeholder="Descrição opcional do sorteio"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="scheduled">Agendar para (opcional)</Label>
+              <Input
+                id="scheduled"
+                type="datetime-local"
+                value={formScheduledAt}
+                onChange={(e) => setFormScheduledAt(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Selecione os Pacotes *</Label>
+              <p className="text-xs text-muted-foreground mb-2">
+                Cada pacote selecionado será sorteado para um participante diferente
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-64 overflow-y-auto p-1">
+                {shopPlans.map((plan) => {
+                  const available = getAvailablePinsForPlan(plan.id);
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`flex items-start space-x-3 p-3 rounded-lg border ${
+                        selectedPlans.includes(plan.id)
+                          ? "border-primary bg-primary/5"
+                          : "border-border"
+                      } ${available === 0 ? "opacity-50" : ""}`}
+                    >
+                      <Checkbox
+                        id={`plan-${plan.id}`}
+                        checked={selectedPlans.includes(plan.id)}
+                        onCheckedChange={() => handleTogglePlan(plan.id)}
+                        disabled={available === 0}
+                      />
+                      <div className="flex-1">
+                        <label
+                          htmlFor={`plan-${plan.id}`}
+                          className="font-medium cursor-pointer"
+                        >
+                          {plan.name}
+                        </label>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          {plan.cash_amount > 0 && `${plan.cash_amount} CASH `}
+                          {plan.gp_amount > 0 && `${plan.gp_amount} GP `}
+                          {plan.crown_amount > 0 && `${plan.crown_amount} Crown`}
+                        </div>
+                        <Badge
+                          variant={available > 0 ? "secondary" : "destructive"}
+                          className="mt-1 text-xs"
+                        >
+                          {available} PIN{available !== 1 ? "s" : ""} disponíveis
+                        </Badge>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleCreateRaffle}>Criar Sorteio</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Raffle Dialog */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedRaffle?.title}
+              {selectedRaffle && getStatusBadge(selectedRaffle.status)}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedRaffle?.description || "Sem descrição"}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-6 py-4">
+            {/* Packages */}
+            <div>
+              <h4 className="font-semibold mb-3 flex items-center gap-2">
+                <Gift className="w-4 h-4" />
+                Pacotes do Sorteio ({rafflePackages.length})
+              </h4>
+              <div className="space-y-2">
+                {rafflePackages.map((pkg) => (
+                  <div
+                    key={pkg.id}
+                    className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                  >
+                    <div>
+                      <span className="font-medium">{pkg.shop_plan?.name}</span>
+                      <div className="text-xs text-muted-foreground">
+                        {pkg.shop_plan?.cash_amount > 0 && `${pkg.shop_plan.cash_amount} CASH `}
+                        {pkg.shop_plan?.gp_amount > 0 && `${pkg.shop_plan.gp_amount} GP `}
+                        {pkg.shop_plan?.crown_amount > 0 && `${pkg.shop_plan.crown_amount} Crown`}
+                      </div>
+                    </div>
+                    {pkg.winner_user_id ? (
+                      <Badge className="bg-green-500">
+                        <Trophy className="w-3 h-3 mr-1" />
+                        Sorteado
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary">Aguardando</Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Participants */}
+            <div>
+              <h4 className="font-semibold mb-3 flex items-center gap-2">
+                <Users className="w-4 h-4" />
+                Participantes ({participants.length})
+              </h4>
+              {participants.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum participante ainda</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nick</TableHead>
+                      <TableHead>E-mail</TableHead>
+                      <TableHead>Discord</TableHead>
+                      <TableHead>Verificado</TableHead>
+                      {selectedRaffle?.status === "active" && (
+                        <TableHead className="text-right">Ação</TableHead>
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {participants.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell>{p.profile?.nick || "-"}</TableCell>
+                        <TableCell className="text-sm">{p.profile?.email}</TableCell>
+                        <TableCell>{p.discord_username}</TableCell>
+                        <TableCell>
+                          {p.discord_verified ? (
+                            <CheckCircle2 className="w-5 h-5 text-green-500" />
+                          ) : (
+                            <XCircle className="w-5 h-5 text-muted-foreground" />
+                          )}
+                        </TableCell>
+                        {selectedRaffle?.status === "active" && (
+                          <TableCell className="text-right">
+                            <Button
+                              variant={p.discord_verified ? "destructive" : "default"}
+                              size="sm"
+                              onClick={() =>
+                                handleVerifyParticipant(p.id, !p.discord_verified)
+                              }
+                            >
+                              {p.discord_verified ? "Remover" : "Verificar"}
+                            </Button>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+
+            {/* Winners (for completed raffles) */}
+            {selectedRaffle?.status === "completed" && (
+              <div>
+                <h4 className="font-semibold mb-3 flex items-center gap-2 text-green-600">
+                  <Trophy className="w-4 h-4" />
+                  Vencedores
+                </h4>
+                <div className="space-y-2">
+                  {rafflePackages
+                    .filter((pkg) => pkg.winner_user_id)
+                    .map((pkg) => {
+                      const winner = participants.find(
+                        (p) => p.user_id === pkg.winner_user_id
+                      );
+                      return (
+                        <div
+                          key={pkg.id}
+                          className="flex items-center justify-between p-3 bg-green-500/10 border border-green-500/30 rounded-lg"
+                        >
+                          <div>
+                            <span className="font-medium text-green-600">
+                              {winner?.profile?.nick || "Desconhecido"}
+                            </span>
+                            <span className="text-sm text-muted-foreground ml-2">
+                              ({winner?.profile?.email})
+                            </span>
+                          </div>
+                          <Badge className="bg-green-500">{pkg.shop_plan?.name}</Badge>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Draw Confirmation Dialog */}
+      <Dialog open={isDrawDialogOpen} onOpenChange={setIsDrawDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-yellow-500" />
+              Realizar Sorteio
+            </DialogTitle>
+            <DialogDescription>
+              Você está prestes a sortear {rafflePackages.filter((p) => !p.winner_user_id).length}{" "}
+              pacote(s) entre {participants.filter((p) => p.discord_verified).length}{" "}
+              participante(s) verificado(s).
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground mb-4">
+              Apenas participantes verificados no Discord serão considerados. Cada participante
+              pode ganhar apenas um pacote.
+            </p>
+
+            {participants.filter((p) => p.discord_verified).length === 0 && (
+              <div className="bg-destructive/10 text-destructive p-3 rounded-lg text-sm">
+                Nenhum participante foi verificado ainda. Verifique os participantes que estão
+                online no Discord antes de sortear.
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDrawDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={executeRaffle}
+              disabled={
+                drawing || participants.filter((p) => p.discord_verified).length === 0
+              }
+              className="gap-2"
+            >
+              {drawing ? (
+                <>
+                  <span className="animate-spin">⏳</span>
+                  Sorteando...
+                </>
+              ) : (
+                <>
+                  <Trophy className="w-4 h-4" />
+                  Sortear Agora
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default AdminRaffles;

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy, Shield, BarChart3, Sword } from "lucide-react";
+import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy, Shield, BarChart3, Sword, Gift } from "lucide-react";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
@@ -20,6 +20,7 @@ import { AdminFinancial } from "@/components/admin/AdminFinancial";
 import AdminClans from "@/components/admin/AdminClans";
 import AdminStaff from "@/components/admin/AdminStaff";
 import AdminWeapons from "@/components/admin/AdminWeapons";
+import AdminRaffles from "@/components/admin/AdminRaffles";
 
 const Admin = () => {
   const { isAdmin, hasFinancialAccess, loading } = useAuth();
@@ -85,6 +86,10 @@ const Admin = () => {
                   <TabsTrigger value="history" className="gap-2 text-xs sm:text-sm">
                     <History className="w-4 h-4" />
                     <span className="hidden sm:inline">Histórico</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="raffles" className="gap-2 text-xs sm:text-sm">
+                    <Gift className="w-4 h-4" />
+                    <span className="hidden sm:inline">Sorteios</span>
                   </TabsTrigger>
                 </>
               )}
@@ -155,6 +160,10 @@ const Admin = () => {
 
               <TabsContent value="history">
                 <AdminHistory />
+              </TabsContent>
+
+              <TabsContent value="raffles">
+                <AdminRaffles />
               </TabsContent>
             </>
           )}
