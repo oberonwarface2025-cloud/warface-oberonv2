@@ -26,9 +26,14 @@ const RafflePopup = () => {
   const [userProfile, setUserProfile] = useState<{ nick: string | null; discord_username: string | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [participantCount, setParticipantCount] = useState(0);
+  const [hasChecked, setHasChecked] = useState(false);
 
   useEffect(() => {
-    checkActiveRaffle();
+    // Check after a small delay to ensure everything is loaded
+    const timer = setTimeout(() => {
+      checkActiveRaffle();
+    }, 500);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -38,18 +43,52 @@ const RafflePopup = () => {
     }
   }, [user, activeRaffle]);
 
+  // Real-time subscription for participant count
+  useEffect(() => {
+    if (!activeRaffle) return;
+
+    const channel = supabase
+      .channel('popup-participants')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'raffle_participants',
+          filter: `raffle_id=eq.${activeRaffle.id}`
+        },
+        async () => {
+          const { count } = await supabase
+            .from("raffle_participants")
+            .select("*", { count: "exact", head: true })
+            .eq("raffle_id", activeRaffle.id);
+          setParticipantCount(count || 0);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeRaffle]);
+
   const checkActiveRaffle = async () => {
+    if (hasChecked) return;
+    setHasChecked(true);
+
     // Check if popup was already dismissed in this session
     const dismissed = sessionStorage.getItem("raffleDismissed");
     if (dismissed) return;
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("raffles")
       .select("id, title, description, scheduled_at")
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+
+    console.log("Raffle popup check:", { data, error });
 
     if (data) {
       setActiveRaffle(data);
@@ -62,8 +101,8 @@ const RafflePopup = () => {
       
       setParticipantCount(count || 0);
       
-      // Small delay before showing popup
-      setTimeout(() => setIsOpen(true), 1500);
+      // Show popup
+      setIsOpen(true);
     }
   };
 
