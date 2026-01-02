@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift, Wifi } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/integrations/supabase/client";
+import { useOnlinePresence } from "@/hooks/useOnlinePresence";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +20,7 @@ const Header = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const onlineCount = useOnlinePresence();
 
   const isHomePage = location.pathname === "/";
   const isFuturista = theme === "futurista";
@@ -132,6 +134,21 @@ const Header = () => {
               </span>
             </div>
             
+            {/* Online Users - Desktop */}
+            <div className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-300 ${
+              isFuturista 
+                ? "bg-background/60 border-cyan-500/30 hover:border-cyan-500/60" 
+                : isCombat
+                  ? "bg-muted/50 border-cyan-500/30 hover:border-cyan-500/50"
+                  : "bg-muted/50 border-border/50"
+            }`}>
+              <Wifi className={`w-3 h-3 text-cyan-500 ${onlineCount > 0 ? "animate-pulse" : ""}`} />
+              <span className="text-xs font-medium text-cyan-500 font-rajdhani">
+                {onlineCount}
+              </span>
+              <span className="text-xs text-muted-foreground font-rajdhani">online</span>
+            </div>
+            
             {/* Server Status - Mobile */}
             <div className={`flex md:hidden items-center gap-1.5 px-2 py-1 rounded-full border ${
               isFuturista 
@@ -141,6 +158,18 @@ const Header = () => {
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
               <span className={`text-[10px] font-medium font-rajdhani ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
                 {serverStatus === "online" ? "Online" : "Offline"}
+              </span>
+            </div>
+            
+            {/* Online Users - Mobile */}
+            <div className={`flex md:hidden items-center gap-1 px-2 py-1 rounded-full border ${
+              isFuturista 
+                ? "bg-background/60 border-cyan-500/30" 
+                : "bg-muted/50 border-border/50"
+            }`}>
+              <Wifi className={`w-2.5 h-2.5 text-cyan-500 ${onlineCount > 0 ? "animate-pulse" : ""}`} />
+              <span className="text-[10px] font-medium text-cyan-500 font-rajdhani">
+                {onlineCount}
               </span>
             </div>
           </div>
