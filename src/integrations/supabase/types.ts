@@ -345,6 +345,33 @@ export type Database = {
         }
         Relationships: []
       }
+      password_reset_history: {
+        Row: {
+          id: string
+          ip_address: string | null
+          phone_number: string
+          reset_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          ip_address?: string | null
+          phone_number: string
+          reset_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          ip_address?: string | null
+          phone_number?: string
+          reset_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -353,6 +380,7 @@ export type Database = {
           id: string
           nick: string | null
           nick_confirmed: boolean
+          phone_number: string | null
           terms_accepted_at: string | null
           terms_version: string | null
           updated_at: string
@@ -364,6 +392,7 @@ export type Database = {
           id: string
           nick?: string | null
           nick_confirmed?: boolean
+          phone_number?: string | null
           terms_accepted_at?: string | null
           terms_version?: string | null
           updated_at?: string
@@ -375,6 +404,7 @@ export type Database = {
           id?: string
           nick?: string | null
           nick_confirmed?: boolean
+          phone_number?: string | null
           terms_accepted_at?: string | null
           terms_version?: string | null
           updated_at?: string
@@ -771,6 +801,39 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      verification_codes: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          phone_number: string
+          type: string
+          user_id: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          phone_number: string
+          type?: string
+          user_id?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          phone_number?: string
+          type?: string
+          user_id?: string | null
+          verified_at?: string | null
         }
         Relationships: []
       }
