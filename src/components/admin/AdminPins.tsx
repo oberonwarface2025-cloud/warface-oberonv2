@@ -82,7 +82,6 @@ const AdminPins = () => {
   
   // Generator state
   const [generatorPlan, setGeneratorPlan] = useState<string>("");
-  const [generatorCurrency, setGeneratorCurrency] = useState<CurrencyType>("CASH");
   const [generatorQuantity, setGeneratorQuantity] = useState<string>("10");
   const [generating, setGenerating] = useState(false);
   
@@ -158,6 +157,15 @@ const AdminPins = () => {
     return newPinCodes;
   };
 
+  // Get currencies available for a plan based on its amounts
+  const getPlanCurrencies = (plan: ShopPlan): CurrencyType[] => {
+    const currencies: CurrencyType[] = [];
+    if (plan.cash_amount > 0) currencies.push("CASH");
+    if (plan.crown_amount > 0) currencies.push("CROWN");
+    if (plan.gp_amount > 0) currencies.push("GP");
+    return currencies;
+  };
+
   const handleGeneratePins = async () => {
     if (!generatorPlan) {
       toast({
@@ -178,14 +186,36 @@ const AdminPins = () => {
       return;
     }
 
+    const selectedPlanData = shopPlans.find(p => p.id === generatorPlan);
+    if (!selectedPlanData) {
+      toast({
+        title: "Erro",
+        description: "Pacote não encontrado.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const planCurrencies = getPlanCurrencies(selectedPlanData);
+    if (planCurrencies.length === 0) {
+      toast({
+        title: "Erro",
+        description: "Este pacote não possui nenhuma moeda configurada (Cash, Crown ou GP).",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setGenerating(true);
     try {
-      const generatedPins = await generateUniquePins(quantity);
+      // Generate PINs for each currency type in the plan
+      const totalPinsNeeded = quantity * planCurrencies.length;
+      const generatedPins = await generateUniquePins(totalPinsNeeded);
 
-      if (generatedPins.length < quantity) {
+      if (generatedPins.length < totalPinsNeeded) {
         toast({
           title: "Aviso",
-          description: `Só foi possível gerar ${generatedPins.length} PINs únicos.`,
+          description: `Só foi possível gerar ${generatedPins.length} PINs únicos de ${totalPinsNeeded} necessários.`,
           variant: "destructive",
         });
       }
@@ -199,12 +229,23 @@ const AdminPins = () => {
         return;
       }
 
-      const pinsToInsert = generatedPins.map((pin_code) => ({
-        shop_plan_id: generatorPlan,
-        pin_code,
-        is_used: false,
-        currency_type: generatorCurrency,
-      }));
+      // Distribute PINs among currencies
+      const pinsToInsert: { shop_plan_id: string; pin_code: string; is_used: boolean; currency_type: CurrencyType }[] = [];
+      let pinIndex = 0;
+      
+      for (let i = 0; i < quantity && pinIndex < generatedPins.length; i++) {
+        for (const currency of planCurrencies) {
+          if (pinIndex < generatedPins.length) {
+            pinsToInsert.push({
+              shop_plan_id: generatorPlan,
+              pin_code: generatedPins[pinIndex],
+              is_used: false,
+              currency_type: currency,
+            });
+            pinIndex++;
+          }
+        }
+      }
 
       const { data, error } = await supabase
         .from("cash_pins")
@@ -215,9 +256,10 @@ const AdminPins = () => {
 
       setPins([...(data || []), ...pins]);
 
+      const currencyLabels = planCurrencies.join(", ");
       toast({
         title: "Sucesso!",
-        description: `${generatedPins.length} PIN(s) de ${generatorCurrency} gerado(s) automaticamente.`,
+        description: `${quantity} conjunto(s) de PIN(s) gerado(s) (${currencyLabels}) - Total: ${pinsToInsert.length} PIN(s).`,
       });
     } catch (error: any) {
       toast({
@@ -628,25 +670,7 @@ const AdminPins = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-4">
-            <div className="space-y-2">
-              <Label>Tipo de Moeda</Label>
-              <Select value={generatorCurrency} onValueChange={(v) => setGeneratorCurrency(v as CurrencyType)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Escolha a moeda" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCY_TYPES.map((currency) => (
-                    <SelectItem key={currency.value} value={currency.value}>
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${currency.color}`}></span>
-                        {currency.label}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <Label>Selecionar Pacote</Label>
               <Select value={generatorPlan} onValueChange={setGeneratorPlan}>
@@ -654,16 +678,24 @@ const AdminPins = () => {
                   <SelectValue placeholder="Escolha um pacote" />
                 </SelectTrigger>
                 <SelectContent>
-                  {shopPlans.map((plan) => (
-                    <SelectItem key={plan.id} value={plan.id}>
-                      {plan.name} ({plan.cash_amount} Cash) - R${plan.price}
-                    </SelectItem>
-                  ))}
+                  {shopPlans.map((plan) => {
+                    const currencies = getPlanCurrencies(plan);
+                    return (
+                      <SelectItem key={plan.id} value={plan.id}>
+                        <div className="flex items-center gap-2">
+                          <span>{plan.name}</span>
+                          <span className="text-muted-foreground text-xs">
+                            ({currencies.join(", ")})
+                          </span>
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Quantidade (1-100)</Label>
+              <Label>Quantidade de Conjuntos (1-100)</Label>
               <Input
                 type="number"
                 min="1"
@@ -676,7 +708,7 @@ const AdminPins = () => {
             <div className="flex items-end">
               <Button 
                 onClick={handleGeneratePins} 
-                disabled={generating}
+                disabled={generating || !generatorPlan}
                 className="w-full"
               >
                 <Wand2 className="w-4 h-4 mr-2" />
@@ -684,9 +716,41 @@ const AdminPins = () => {
               </Button>
             </div>
           </div>
+          
+          {/* Show what currencies will be generated */}
+          {generatorPlan && (() => {
+            const selectedPlanData = shopPlans.find(p => p.id === generatorPlan);
+            if (!selectedPlanData) return null;
+            const currencies = getPlanCurrencies(selectedPlanData);
+            const qty = parseInt(generatorQuantity) || 0;
+            const totalPins = qty * currencies.length;
+            
+            return (
+              <div className="p-3 bg-muted/50 rounded-lg border">
+                <p className="text-sm font-medium mb-2">Prévia da geração:</p>
+                <div className="flex flex-wrap gap-2">
+                  {currencies.map((currency) => {
+                    const currencyInfo = CURRENCY_TYPES.find(c => c.value === currency);
+                    const amount = currency === "CASH" ? selectedPlanData.cash_amount 
+                      : currency === "CROWN" ? selectedPlanData.crown_amount 
+                      : selectedPlanData.gp_amount;
+                    return (
+                      <Badge key={currency} className={`${currencyInfo?.color} text-white`}>
+                        {qty}x {currency} ({amount.toLocaleString()})
+                      </Badge>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Total: {totalPins} PIN(s) serão gerados
+                </p>
+              </div>
+            );
+          })()}
+          
           <p className="text-xs text-muted-foreground">
-            Os PINs gerados são únicos e não se repetem com os existentes no sistema. 
-            <strong> Os pacotes "CASH LENDÁRIO" e "OBERON CASH SUPREMO" dão direito a 3 PINs (1 GP, 1 CASH, 1 CROWN).</strong>
+            Os PINs são gerados automaticamente para todas as moedas do pacote (Cash, Crown, GP).
+            Cada "conjunto" gera 1 PIN para cada moeda disponível no pacote.
           </p>
         </CardContent>
       </Card>
