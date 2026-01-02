@@ -414,6 +414,18 @@ const Auth = () => {
                   </span>
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700" />
                 </Button>
+
+                {/* Forgot Password Link - Login only */}
+                {isLogin && (
+                  <div className="text-center mt-4">
+                    <Link
+                      to="/forgot-password"
+                      className="text-sm text-gray-400 hover:text-red-500 transition-colors"
+                    >
+                      Esqueceu sua senha?
+                    </Link>
+                  </div>
+                )}
               </form>
 
               {/* Footer */}
