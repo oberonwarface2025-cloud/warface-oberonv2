@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Gift, Users, Trophy, Clock, CheckCircle2, Calendar, Loader2, Sparkles, Crown, Shield, RotateCcw, Check, X } from "lucide-react";
+import { Gift, Users, Trophy, Clock, CheckCircle2, Calendar, Loader2, Sparkles, Crown, Shield, RotateCcw, Check, X, Award, Copy } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Header from "@/components/Header";
@@ -53,6 +53,20 @@ interface Participant {
   };
 }
 
+interface UserPrize {
+  id: string;
+  raffleTitle: string;
+  rafflePrizeIndex: number;
+  planName: string;
+  cashAmount: number;
+  gpAmount: number;
+  crownAmount: number;
+  pinCode: string | null;
+  currencyType: string | null;
+  pinConfirmed: boolean;
+  drawnAt: string | null;
+}
+
 const Raffles = () => {
   const { user, isAdmin } = useAuth();
   const [raffles, setRaffles] = useState<Raffle[]>([]);
@@ -65,6 +79,11 @@ const Raffles = () => {
   const [isParticipateDialogOpen, setIsParticipateDialogOpen] = useState(false);
   const [discordUsername, setDiscordUsername] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  
+  // My Prizes
+  const [showMyPrizes, setShowMyPrizes] = useState(false);
+  const [myPrizes, setMyPrizes] = useState<UserPrize[]>([]);
+  const [loadingPrizes, setLoadingPrizes] = useState(false);
   const [userProfile, setUserProfile] = useState<{ nick: string | null; discord_username: string | null } | null>(null);
   
   // Drawing state
@@ -156,6 +175,109 @@ const Raffles = () => {
         setDiscordUsername(data.discord_username);
       }
     }
+  };
+
+  const fetchMyPrizes = async () => {
+    if (!user) return;
+    
+    setLoadingPrizes(true);
+    try {
+      // Fetch all packages where user is winner
+      const { data: packagesData, error } = await supabase
+        .from("raffle_packages")
+        .select("id, raffle_id, shop_plan_id, pin_confirmed, pin_awarded_id, drawn_at")
+        .eq("winner_user_id", user.id)
+        .order("drawn_at", { ascending: false });
+
+      if (error) throw error;
+      if (!packagesData || packagesData.length === 0) {
+        setMyPrizes([]);
+        return;
+      }
+
+      // Fetch raffles for these packages
+      const raffleIds = [...new Set(packagesData.map(p => p.raffle_id))];
+      const { data: rafflesData } = await supabase
+        .from("raffles")
+        .select("id, title")
+        .in("id", raffleIds);
+
+      // Fetch shop plans
+      const planIds = [...new Set(packagesData.map(p => p.shop_plan_id))];
+      const { data: plansData } = await supabase
+        .from("shop_plans")
+        .select("id, name, cash_amount, gp_amount, crown_amount")
+        .in("id", planIds);
+
+      // Fetch pins if confirmed
+      const pinIds = packagesData.filter(p => p.pin_awarded_id).map(p => p.pin_awarded_id);
+      let pinsData: any[] = [];
+      if (pinIds.length > 0) {
+        const { data } = await supabase
+          .from("cash_pins")
+          .select("id, pin_code, currency_type")
+          .in("id", pinIds);
+        pinsData = data || [];
+      }
+
+      // Calculate prize index for each raffle
+      const packageIndexMap: Record<string, number> = {};
+      for (const raffleId of raffleIds) {
+        const { data: allPackages } = await supabase
+          .from("raffle_packages")
+          .select("id")
+          .eq("raffle_id", raffleId)
+          .order("created_at", { ascending: true });
+        
+        allPackages?.forEach((pkg, index) => {
+          packageIndexMap[pkg.id] = index + 1;
+        });
+      }
+
+      const prizes: UserPrize[] = packagesData.map(pkg => {
+        const raffle = rafflesData?.find(r => r.id === pkg.raffle_id);
+        const plan = plansData?.find(p => p.id === pkg.shop_plan_id);
+        const pin = pinsData?.find(p => p.id === pkg.pin_awarded_id);
+
+        return {
+          id: pkg.id,
+          raffleTitle: raffle?.title || "Sorteio",
+          rafflePrizeIndex: packageIndexMap[pkg.id] || 1,
+          planName: plan?.name || "Prêmio",
+          cashAmount: plan?.cash_amount || 0,
+          gpAmount: plan?.gp_amount || 0,
+          crownAmount: plan?.crown_amount || 0,
+          pinCode: pin?.pin_code || null,
+          currencyType: pin?.currency_type || null,
+          pinConfirmed: pkg.pin_confirmed,
+          drawnAt: pkg.drawn_at,
+        };
+      });
+
+      setMyPrizes(prizes);
+    } catch (error) {
+      console.error("Error fetching prizes:", error);
+    } finally {
+      setLoadingPrizes(false);
+    }
+  };
+
+  const copyPin = (pin: string) => {
+    navigator.clipboard.writeText(pin);
+    toast({ title: "PIN copiado!" });
+  };
+
+  const handleOpenMyPrizes = async () => {
+    if (!user) {
+      toast({
+        title: "Faça login",
+        description: "Você precisa estar logado para ver seus prêmios",
+        variant: "destructive",
+      });
+      return;
+    }
+    setShowMyPrizes(true);
+    await fetchMyPrizes();
   };
 
   const fetchRaffles = async () => {
@@ -509,9 +631,21 @@ const Raffles = () => {
               </h1>
               <Gift className="w-10 h-10 text-primary animate-bounce" />
             </div>
-            <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
+            <p className="text-muted-foreground max-w-2xl mx-auto text-lg mb-6">
               Participe dos nossos sorteios ao vivo e concorra a prêmios exclusivos!
             </p>
+            
+            {/* My Prizes Button */}
+            {user && (
+              <Button 
+                onClick={handleOpenMyPrizes}
+                variant="outline"
+                className="gap-2 border-yellow-500/50 text-yellow-600 hover:bg-yellow-500/10"
+              >
+                <Award className="w-5 h-5" />
+                Meus Prêmios
+              </Button>
+            )}
           </div>
 
           {raffles.length === 0 ? (
@@ -871,6 +1005,113 @@ const Raffles = () => {
             </Button>
             <Button onClick={handleParticipate} disabled={submitting}>
               {submitting ? "Participando..." : "Confirmar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* My Prizes Dialog */}
+      <Dialog open={showMyPrizes} onOpenChange={setShowMyPrizes}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <Award className="w-6 h-6 text-yellow-500" />
+              Meus Prêmios
+            </DialogTitle>
+            <DialogDescription>
+              Histórico de todos os prêmios que você ganhou nos sorteios
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-4">
+            {loadingPrizes ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            ) : myPrizes.length === 0 ? (
+              <div className="text-center py-12">
+                <Gift className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Nenhum prêmio ainda</h3>
+                <p className="text-muted-foreground">
+                  Participe dos sorteios para concorrer a prêmios!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {myPrizes.map((prize) => (
+                  <Card 
+                    key={prize.id} 
+                    className="border-yellow-500/30 bg-gradient-to-br from-yellow-500/5 to-background"
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Trophy className="w-5 h-5 text-yellow-500" />
+                            <h4 className="font-bold">{prize.raffleTitle}</h4>
+                            <Badge variant="secondary" className="text-xs">
+                              Prêmio #{prize.rafflePrizeIndex}
+                            </Badge>
+                          </div>
+                          
+                          <p className="font-semibold text-primary mb-1">{prize.planName}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {prize.cashAmount > 0 && `${prize.cashAmount} CASH`}
+                            {prize.gpAmount > 0 && ` • ${prize.gpAmount} GP`}
+                            {prize.crownAmount > 0 && ` • ${prize.crownAmount} Crown`}
+                          </p>
+                          
+                          {prize.drawnAt && (
+                            <p className="text-xs text-muted-foreground mt-2">
+                              Sorteado em {format(new Date(prize.drawnAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="text-right">
+                          {prize.pinConfirmed && prize.pinCode ? (
+                            <div className="space-y-2">
+                              <Badge className="bg-green-500 gap-1">
+                                <Check className="w-3 h-3" />
+                                PIN Liberado
+                              </Badge>
+                              <div className="bg-muted/50 p-3 rounded-lg border border-border/50">
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  {prize.currencyType || "CASH"}
+                                </p>
+                                <div className="flex items-center gap-2">
+                                  <code className="font-mono text-lg font-bold text-primary">
+                                    {prize.pinCode}
+                                  </code>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-8 w-8"
+                                    onClick={() => copyPin(prize.pinCode!)}
+                                  >
+                                    <Copy className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <Badge variant="outline" className="gap-1">
+                              <Clock className="w-3 h-3" />
+                              Aguardando PIN
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button onClick={() => setShowMyPrizes(false)}>
+              Fechar
             </Button>
           </DialogFooter>
         </DialogContent>
