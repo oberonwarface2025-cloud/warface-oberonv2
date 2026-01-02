@@ -1,8 +1,9 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Wifi, User, Clock } from "lucide-react";
+import { Wifi, User, Clock, Lock } from "lucide-react";
 import { useOnlineUsers } from "@/hooks/useOnlineUsers";
+import { useAuth } from "@/hooks/useAuth";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -13,6 +14,7 @@ interface OnlineUsersModalProps {
 
 const OnlineUsersModal = ({ open, onOpenChange }: OnlineUsersModalProps) => {
   const onlineUsers = useOnlineUsers();
+  const { isAdmin } = useAuth();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -27,7 +29,15 @@ const OnlineUsersModal = ({ open, onOpenChange }: OnlineUsersModalProps) => {
           </DialogTitle>
         </DialogHeader>
         
-        {onlineUsers.length === 0 ? (
+        {!isAdmin ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <Lock className="w-12 h-12 mx-auto mb-3 opacity-50" />
+            <p className="text-lg font-medium mb-1">
+              {onlineUsers.length} {onlineUsers.length === 1 ? "usuário" : "usuários"} online
+            </p>
+            <p className="text-sm">A lista de usuários é visível apenas para administradores</p>
+          </div>
+        ) : onlineUsers.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <User className="w-12 h-12 mx-auto mb-2 opacity-50" />
             <p>Nenhum usuário online no momento</p>
