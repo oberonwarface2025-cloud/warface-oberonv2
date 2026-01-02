@@ -76,7 +76,11 @@ export const TermsNotice = () => {
     } else {
       localStorage.setItem("terms_accepted_version", TERMS_VERSION);
     }
+
     setOpen(false);
+
+    // Notify other components (e.g., raffle popup) that Terms are accepted
+    window.dispatchEvent(new Event("termsAccepted"));
   };
 
   const handleViewTerms = () => {

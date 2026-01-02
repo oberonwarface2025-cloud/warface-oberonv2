@@ -65,12 +65,24 @@ const RafflePopup = () => {
 
   useEffect(() => {
     if (user) {
-      // If user just logged in, re-check quickly (unless already dismissed)
       const timer = setTimeout(() => {
         checkActiveRaffle();
       }, 150);
       return () => clearTimeout(timer);
     }
+  }, [user]);
+
+  // When user accepts Terms, re-check and open raffle popup
+  useEffect(() => {
+    const onTermsAccepted = () => {
+      setTimeout(() => {
+        checkActiveRaffle();
+      }, 50);
+    };
+
+    window.addEventListener("termsAccepted", onTermsAccepted);
+    return () => window.removeEventListener("termsAccepted", onTermsAccepted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   useEffect(() => {
@@ -109,16 +121,15 @@ const RafflePopup = () => {
     };
   }, [activeRaffle]);
 
+  const getDismissKey = (raffleId: string) =>
+    `raffleDismissed:${raffleId}:${user?.id ?? "anon"}`;
+
   const checkActiveRaffle = async () => {
     // Prevent concurrent checks (mount + login effect)
     if (checkInFlightRef.current) return;
     checkInFlightRef.current = true;
 
     try {
-      // Check if popup was already dismissed in this session
-      const dismissed = sessionStorage.getItem("raffleDismissed");
-      if (dismissed) return;
-
       const { data, error } = await supabase
         .from("raffles")
         .select("id, title, description, scheduled_at")
@@ -129,29 +140,29 @@ const RafflePopup = () => {
 
       console.log("Raffle popup check:", { data, error });
 
-      if (data) {
-        setActiveRaffle(data);
+      if (!data) return;
 
-        // Fetch participant count
-        const { count } = await supabase
-          .from("raffle_participants")
-          .select("*", { count: "exact", head: true })
-          .eq("raffle_id", data.id);
-
-        setParticipantCount(count || 0);
-
-        // If terms modal is open, wait until user accepts terms
-        const termsAccepted = await isTermsAccepted();
-        if (!termsAccepted) {
-          setTimeout(() => {
-            checkActiveRaffle();
-          }, 500);
-          return;
-        }
-
-        // Show popup
-        setIsOpen(true);
+      // If popup was already dismissed for THIS raffle + THIS user in this session
+      if (sessionStorage.getItem(getDismissKey(data.id))) {
+        return;
       }
+
+      setActiveRaffle(data);
+
+      // Fetch participant count
+      const { count } = await supabase
+        .from("raffle_participants")
+        .select("*", { count: "exact", head: true })
+        .eq("raffle_id", data.id);
+
+      setParticipantCount(count || 0);
+
+      // If terms modal is open, do not open raffle popup yet
+      const termsAccepted = await isTermsAccepted();
+      if (!termsAccepted) return;
+
+      // Show popup
+      setIsOpen(true);
     } finally {
       checkInFlightRef.current = false;
     }
@@ -188,7 +199,9 @@ const RafflePopup = () => {
   };
 
   const handleClose = () => {
-    sessionStorage.setItem("raffleDismissed", "true");
+    if (activeRaffle?.id) {
+      sessionStorage.setItem(getDismissKey(activeRaffle.id), "true");
+    }
     setIsOpen(false);
   };
 
