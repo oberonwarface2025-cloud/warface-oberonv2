@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar } from "lucide-react";
+import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -39,6 +39,7 @@ interface RafflePackage {
   shop_plan_id: string;
   winner_user_id: string | null;
   pin_awarded_id: string | null;
+  pin_confirmed: boolean;
   drawn_at: string | null;
   shop_plan?: ShopPlan;
 }
@@ -285,7 +286,7 @@ const AdminRaffles = () => {
       // Fetch packages with shop plan info
       const { data: packagesData, error: packagesError } = await supabase
         .from("raffle_packages")
-        .select("*")
+        .select("*, pin_confirmed")
         .eq("raffle_id", raffle.id);
 
       if (packagesError) throw packagesError;
@@ -488,6 +489,125 @@ const AdminRaffles = () => {
     } catch (error: any) {
       toast({
         title: "Erro ao realizar sorteio",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setDrawing(false);
+    }
+  };
+
+  const handleConfirmPin = async (packageId: string) => {
+    try {
+      const { error } = await supabase
+        .from("raffle_packages")
+        .update({ pin_confirmed: true })
+        .eq("id", packageId);
+
+      if (error) throw error;
+
+      setRafflePackages((prev) =>
+        prev.map((p) => (p.id === packageId ? { ...p, pin_confirmed: true } : p))
+      );
+
+      toast({ title: "PIN confirmado e liberado para o vencedor!" });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao confirmar PIN",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRedraw = async (packageId: string) => {
+    const pkg = rafflePackages.find((p) => p.id === packageId);
+    if (!pkg) return;
+
+    const verifiedParticipants = participants.filter((p) => p.discord_verified);
+    const alreadyWonUserIds = rafflePackages
+      .filter((p) => p.winner_user_id && p.id !== packageId)
+      .map((p) => p.winner_user_id);
+
+    const eligibleParticipants = verifiedParticipants.filter(
+      (p) => !alreadyWonUserIds.includes(p.user_id) && p.user_id !== pkg.winner_user_id
+    );
+
+    if (eligibleParticipants.length === 0) {
+      toast({
+        title: "Nenhum outro participante elegível",
+        description: "Não há outros participantes verificados para sortear",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setDrawing(true);
+
+    try {
+      // If there was a previous PIN awarded, mark it as unused again
+      if (pkg.pin_awarded_id) {
+        await supabase
+          .from("cash_pins")
+          .update({
+            is_used: false,
+            purchased_by: null,
+            purchased_at: null,
+          })
+          .eq("id", pkg.pin_awarded_id);
+      }
+
+      // Pick a new random winner
+      const newWinner = eligibleParticipants[Math.floor(Math.random() * eligibleParticipants.length)];
+
+      // Find a new available PIN
+      const { data: pinData, error: pinError } = await supabase
+        .from("cash_pins")
+        .select("id, pin_code")
+        .eq("shop_plan_id", pkg.shop_plan_id)
+        .eq("is_used", false)
+        .limit(1)
+        .single();
+
+      if (pinError || !pinData) {
+        toast({
+          title: "Erro ao encontrar PIN",
+          description: `Não há PIN disponível para o pacote ${pkg.shop_plan?.name}`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Mark new PIN as used
+      await supabase
+        .from("cash_pins")
+        .update({
+          is_used: true,
+          purchased_by: newWinner.user_id,
+          purchased_at: new Date().toISOString(),
+        })
+        .eq("id", pinData.id);
+
+      // Update package with new winner (not confirmed yet)
+      await supabase
+        .from("raffle_packages")
+        .update({
+          winner_user_id: newWinner.user_id,
+          pin_awarded_id: pinData.id,
+          pin_confirmed: false,
+          drawn_at: new Date().toISOString(),
+        })
+        .eq("id", packageId);
+
+      toast({ title: "Re-sorteio realizado! Novo vencedor selecionado." });
+      
+      // Refresh data
+      if (selectedRaffle) {
+        await handleViewRaffle(selectedRaffle);
+      }
+    } catch (error: any) {
+      toast({
+        title: "Erro ao re-sortear",
         description: error.message,
         variant: "destructive",
       });
@@ -819,14 +939,14 @@ const AdminRaffles = () => {
               )}
             </div>
 
-            {/* Winners (for completed raffles) */}
-            {selectedRaffle?.status === "completed" && (
+            {/* Winners (for completed or active raffles with winners) */}
+            {rafflePackages.some((pkg) => pkg.winner_user_id) && (
               <div>
                 <h4 className="font-semibold mb-3 flex items-center gap-2 text-green-600">
                   <Trophy className="w-4 h-4" />
                   Vencedores
                 </h4>
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {rafflePackages
                     .filter((pkg) => pkg.winner_user_id)
                     .map((pkg) => {
@@ -836,17 +956,61 @@ const AdminRaffles = () => {
                       return (
                         <div
                           key={pkg.id}
-                          className="flex items-center justify-between p-3 bg-green-500/10 border border-green-500/30 rounded-lg"
+                          className={`p-4 rounded-lg border ${
+                            pkg.pin_confirmed 
+                              ? "bg-green-500/10 border-green-500/30" 
+                              : "bg-yellow-500/10 border-yellow-500/30"
+                          }`}
                         >
-                          <div>
-                            <span className="font-medium text-green-600">
-                              {winner?.profile?.nick || "Desconhecido"}
-                            </span>
-                            <span className="text-sm text-muted-foreground ml-2">
-                              ({winner?.profile?.email})
-                            </span>
+                          <div className="flex items-center justify-between mb-2">
+                            <div>
+                              <span className={`font-medium ${pkg.pin_confirmed ? "text-green-600" : "text-yellow-600"}`}>
+                                {winner?.profile?.nick || "Desconhecido"}
+                              </span>
+                              <span className="text-sm text-muted-foreground ml-2">
+                                ({winner?.profile?.email})
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge className={pkg.pin_confirmed ? "bg-green-500" : "bg-yellow-500"}>
+                                {pkg.shop_plan?.name}
+                              </Badge>
+                              {pkg.pin_confirmed ? (
+                                <Badge className="bg-green-600 gap-1">
+                                  <ShieldCheck className="w-3 h-3" />
+                                  Confirmado
+                                </Badge>
+                              ) : (
+                                <Badge variant="secondary" className="gap-1">
+                                  Aguardando confirmação
+                                </Badge>
+                              )}
+                            </div>
                           </div>
-                          <Badge className="bg-green-500">{pkg.shop_plan?.name}</Badge>
+
+                          {/* Action buttons */}
+                          {!pkg.pin_confirmed && (
+                            <div className="flex gap-2 mt-3">
+                              <Button
+                                size="sm"
+                                onClick={() => handleConfirmPin(pkg.id)}
+                                className="gap-1 bg-green-600 hover:bg-green-700"
+                              >
+                                <ShieldCheck className="w-4 h-4" />
+                                Confirmar e Liberar PIN
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleRedraw(pkg.id)}
+                                disabled={drawing}
+                                className="gap-1 text-orange-600 border-orange-600 hover:bg-orange-600 hover:text-white"
+                              >
+                                <RotateCcw className="w-4 h-4" />
+                                Re-sortear
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
