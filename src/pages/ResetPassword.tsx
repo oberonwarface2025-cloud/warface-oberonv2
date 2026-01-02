@@ -18,32 +18,40 @@ const ResetPassword = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Listen for auth state changes (when user clicks the email link)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsValidSession(true);
+      } else if (session) {
+        // User has a valid session (came from email link)
+        setIsValidSession(true);
+      }
+    });
+
     // Check if user came from a valid password reset link
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      // Check URL for recovery token
+      // Check URL for recovery token in hash
       const hashParams = new URLSearchParams(window.location.hash.substring(1));
       const accessToken = hashParams.get('access_token');
       const type = hashParams.get('type');
       
       if (type === 'recovery' && accessToken) {
+        // Let the auth state change handler process this
         setIsValidSession(true);
-      } else if (session) {
+        return;
+      }
+      
+      // Check for existing session
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
         setIsValidSession(true);
       } else {
+        // No valid recovery token or session - redirect to forgot password
         setIsValidSession(false);
       }
     };
 
     checkSession();
-
-    // Listen for auth state changes (when user clicks the email link)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsValidSession(true);
-      }
-    });
 
     return () => subscription.unsubscribe();
   }, []);
