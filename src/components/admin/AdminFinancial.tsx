@@ -40,6 +40,7 @@ interface Purchase {
   payment_status: string;
   user_id: string;
   is_test: boolean | null;
+  price_paid: number | null;
   shop_plans: { name: string; price: number } | null;
   profiles?: { nick: string | null; email: string } | null;
 }
@@ -69,6 +70,7 @@ export const AdminFinancial = () => {
         payment_status,
         user_id,
         is_test,
+        price_paid,
         shop_plans(name, price)
       `
       )
@@ -183,9 +185,10 @@ export const AdminFinancial = () => {
     });
 
     // Only count non-test purchases for revenue (treat null as false)
+    // Use price_paid if available, otherwise fall back to shop_plans.price
     const revenue = filtered
       .filter((p) => p.is_test !== true && p.payment_status === "approved")
-      .reduce((sum, p) => sum + (p.shop_plans?.price || 0), 0);
+      .reduce((sum, p) => sum + (p.price_paid ?? p.shop_plans?.price ?? 0), 0);
 
     return { filteredPurchases: filtered, totalRevenue: revenue };
   }, [purchases, selectedPeriod]);
@@ -304,7 +307,7 @@ export const AdminFinancial = () => {
                       </Badge>
                     </TableCell>
                     <TableCell className={purchase.is_test === true ? "line-through" : "font-medium text-primary"}>
-                      R$ {(purchase.shop_plans?.price || 0).toFixed(2)}
+                      R$ {(purchase.price_paid ?? purchase.shop_plans?.price ?? 0).toFixed(2)}
                     </TableCell>
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center gap-2">
