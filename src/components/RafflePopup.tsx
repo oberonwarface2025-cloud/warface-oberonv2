@@ -121,8 +121,8 @@ const RafflePopup = () => {
     };
   }, [activeRaffle]);
 
-  const getDismissKey = (raffleId: string) =>
-    `raffleDismissed:${raffleId}:${user?.id ?? "anon"}`;
+  const getSeenKey = (raffleId: string) =>
+    `rafflePopupSeen:${raffleId}:${user?.id ?? "anon"}`;
 
   const checkActiveRaffle = async () => {
     // Prevent concurrent checks (mount + login effect)
@@ -142,8 +142,13 @@ const RafflePopup = () => {
 
       if (!data) return;
 
-      // If popup was already dismissed for THIS raffle + THIS user in this session
-      if (sessionStorage.getItem(getDismissKey(data.id))) {
+      // If popup was already shown for THIS raffle + THIS user (persist across reloads)
+      if (localStorage.getItem(getSeenKey(data.id))) {
+        return;
+      }
+
+      // Avoid reopening if we already have it open for the same raffle
+      if (isOpen && activeRaffle?.id === data.id) {
         return;
       }
 
@@ -160,6 +165,9 @@ const RafflePopup = () => {
       // If terms modal is open, do not open raffle popup yet
       const termsAccepted = await isTermsAccepted();
       if (!termsAccepted) return;
+
+      // Mark as seen BEFORE opening so it won't keep popping up on re-checks
+      localStorage.setItem(getSeenKey(data.id), "true");
 
       // Show popup
       setIsOpen(true);
@@ -199,9 +207,6 @@ const RafflePopup = () => {
   };
 
   const handleClose = () => {
-    if (activeRaffle?.id) {
-      sessionStorage.setItem(getDismissKey(activeRaffle.id), "true");
-    }
     setIsOpen(false);
   };
 

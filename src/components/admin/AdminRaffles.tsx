@@ -79,7 +79,9 @@ const AdminRaffles = () => {
   const [formTitle, setFormTitle] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [formScheduledAt, setFormScheduledAt] = useState("");
-  const [selectedPlans, setSelectedPlans] = useState<string[]>([]);
+
+  // planId -> quantity (how many winners for that same package)
+  const [selectedPlanQty, setSelectedPlanQty] = useState<Record<string, number>>({});
 
   useEffect(() => {
     fetchData();
@@ -148,19 +150,22 @@ const AdminRaffles = () => {
       return;
     }
 
-    if (selectedPlans.length === 0) {
+    const planIds = Object.keys(selectedPlanQty).filter((id) => (selectedPlanQty[id] ?? 0) > 0);
+
+    if (planIds.length === 0) {
       toast({ title: "Selecione pelo menos um pacote", variant: "destructive" });
       return;
     }
 
-    // Check if all selected plans have available pins
-    for (const planId of selectedPlans) {
+    // Check if all selected plans have enough available pins for the selected quantity
+    for (const planId of planIds) {
+      const qty = Math.max(1, Number(selectedPlanQty[planId] ?? 1));
       const available = getAvailablePinsForPlan(planId);
-      if (available === 0) {
+      if (available < qty) {
         const plan = shopPlans.find((p) => p.id === planId);
         toast({
-          title: "PIN não disponível",
-          description: `O pacote "${plan?.name}" não possui PINs disponíveis`,
+          title: "PIN insuficiente",
+          description: `O pacote "${plan?.name}" precisa de ${qty} PIN(s), mas há apenas ${available} disponível(is).`,
           variant: "destructive",
         });
         return;
@@ -182,16 +187,16 @@ const AdminRaffles = () => {
 
       if (raffleError) throw raffleError;
 
-      // Create raffle packages
-      const packages = selectedPlans.map((planId) => ({
-        raffle_id: raffleData.id,
-        shop_plan_id: planId,
-      }));
+      // Create raffle packages (repeat the same plan N times)
+      const packages = planIds.flatMap((planId) => {
+        const qty = Math.max(1, Number(selectedPlanQty[planId] ?? 1));
+        return Array.from({ length: qty }, () => ({
+          raffle_id: raffleData.id,
+          shop_plan_id: planId,
+        }));
+      });
 
-      const { error: packagesError } = await supabase
-        .from("raffle_packages")
-        .insert(packages);
-
+      const { error: packagesError } = await supabase.from("raffle_packages").insert(packages);
       if (packagesError) throw packagesError;
 
       toast({ title: "Sorteio criado com sucesso!" });
@@ -211,15 +216,18 @@ const AdminRaffles = () => {
     setFormTitle("");
     setFormDescription("");
     setFormScheduledAt("");
-    setSelectedPlans([]);
+    setSelectedPlanQty({});
   };
 
   const handleTogglePlan = (planId: string) => {
-    setSelectedPlans((prev) =>
-      prev.includes(planId)
-        ? prev.filter((id) => id !== planId)
-        : [...prev, planId]
-    );
+    setSelectedPlanQty((prev) => {
+      if (prev[planId]) {
+        const next = { ...prev };
+        delete next[planId];
+        return next;
+      }
+      return { ...prev, [planId]: 1 };
+    });
   };
 
   const handleActivateRaffle = async (raffleId: string) => {
@@ -861,45 +869,72 @@ const AdminRaffles = () => {
             <div className="space-y-2">
               <Label>Selecione os Pacotes *</Label>
               <p className="text-xs text-muted-foreground mb-2">
-                Cada pacote selecionado será sorteado para um participante diferente
+                Defina quantos ganhadores terão para cada pacote (ex: 10x o mesmo pacote)
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-64 overflow-y-auto p-1">
                 {shopPlans.map((plan) => {
                   const available = getAvailablePinsForPlan(plan.id);
+                  const checked = !!selectedPlanQty[plan.id];
+                  const qty = selectedPlanQty[plan.id] ?? 1;
+
                   return (
                     <div
                       key={plan.id}
-                      className={`flex items-start space-x-3 p-3 rounded-lg border ${
-                        selectedPlans.includes(plan.id)
-                          ? "border-primary bg-primary/5"
-                          : "border-border"
+                      className={`space-y-3 p-3 rounded-lg border ${
+                        checked ? "border-primary bg-primary/5" : "border-border"
                       } ${available === 0 ? "opacity-50" : ""}`}
                     >
-                      <Checkbox
-                        id={`plan-${plan.id}`}
-                        checked={selectedPlans.includes(plan.id)}
-                        onCheckedChange={() => handleTogglePlan(plan.id)}
-                        disabled={available === 0}
-                      />
-                      <div className="flex-1">
-                        <label
-                          htmlFor={`plan-${plan.id}`}
-                          className="font-medium cursor-pointer"
-                        >
-                          {plan.name}
-                        </label>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {plan.cash_amount > 0 && `${plan.cash_amount} CASH `}
-                          {plan.gp_amount > 0 && `${plan.gp_amount} GP `}
-                          {plan.crown_amount > 0 && `${plan.crown_amount} Crown`}
+                      <div className="flex items-start gap-3">
+                        <Checkbox
+                          id={`plan-${plan.id}`}
+                          checked={checked}
+                          onCheckedChange={() => handleTogglePlan(plan.id)}
+                          disabled={available === 0}
+                        />
+                        <div className="flex-1">
+                          <label htmlFor={`plan-${plan.id}`} className="font-medium cursor-pointer">
+                            {plan.name}
+                          </label>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {plan.cash_amount > 0 && `${plan.cash_amount} CASH `}
+                            {plan.gp_amount > 0 && `${plan.gp_amount} GP `}
+                            {plan.crown_amount > 0 && `${plan.crown_amount} Crown`}
+                          </div>
+                          <Badge
+                            variant={available > 0 ? "secondary" : "destructive"}
+                            className="mt-1 text-xs"
+                          >
+                            {available} PIN{available !== 1 ? "s" : ""} disponíveis
+                          </Badge>
                         </div>
-                        <Badge
-                          variant={available > 0 ? "secondary" : "destructive"}
-                          className="mt-1 text-xs"
-                        >
-                          {available} PIN{available !== 1 ? "s" : ""} disponíveis
-                        </Badge>
                       </div>
+
+                      {checked && (
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label htmlFor={`qty-${plan.id}`} className="text-xs">
+                              Quantidade de ganhadores
+                            </Label>
+                            <Input
+                              id={`qty-${plan.id}`}
+                              type="number"
+                              min={1}
+                              max={available || 1}
+                              value={qty}
+                              onChange={(e) => {
+                                const next = Math.max(1, Number(e.target.value || 1));
+                                setSelectedPlanQty((prev) => ({ ...prev, [plan.id]: next }));
+                              }}
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Total de PINs necessários</Label>
+                            <div className="h-10 flex items-center rounded-md border border-input bg-background px-3 text-sm">
+                              {Math.max(1, Number(qty || 1))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
