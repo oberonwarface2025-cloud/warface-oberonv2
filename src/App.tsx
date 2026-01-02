@@ -15,6 +15,7 @@ import MyPurchases from "./pages/MyPurchases";
 import Eula from "./pages/Eula";
 import Install from "./pages/Install";
 import Weapons from "./pages/Weapons";
+import Raffles from "./pages/Raffles";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ const App = () => (
               <Route path="/eula" element={<Eula />} />
               <Route path="/install" element={<Install />} />
               <Route path="/weapons" element={<Weapons />} />
+              <Route path="/sorteios" element={<Raffles />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

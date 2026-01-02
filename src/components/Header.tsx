@@ -79,8 +79,8 @@ const Header = () => {
     { to: "/weapons", label: "Armas", icon: Sword },
   ];
 
-  // Link para sorteios (seção na página inicial)
-  const raffleLink = { id: "sorteios", label: "Sorteios", icon: Gift };
+  // Link para sorteios (página dedicada)
+  const raffleLink = { to: "/sorteios", label: "Sorteios", icon: Gift };
 
   // Links do submenu (3 pontinhos)
   const moreLinks = [
@@ -182,8 +182,8 @@ const Header = () => {
             ))}
 
             {/* Sorteios link */}
-            <button
-              onClick={() => handleNavClick(raffleLink.id)}
+            <Link
+              to={raffleLink.to}
               className={`px-4 py-2 text-sm font-medium font-rajdhani transition-all duration-300 hover:scale-105 relative overflow-hidden group ${
                 isFuturista 
                   ? "text-muted-foreground hover:text-primary" 
@@ -197,7 +197,7 @@ const Header = () => {
                 {raffleLink.label}
               </span>
               <span className={`absolute bottom-0 left-0 w-full h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left`} />
-            </button>
+            </Link>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
@@ -339,16 +339,14 @@ const Header = () => {
             ))}
 
             {/* Sorteios link mobile */}
-            <button
-              onClick={() => {
-                handleNavClick(raffleLink.id);
-                setIsMenuOpen(false);
-              }}
+            <Link
+              to={raffleLink.to}
+              onClick={() => setIsMenuOpen(false)}
               className="flex items-center gap-2 w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-all duration-200"
             >
               <Gift className="w-4 h-4" />
               {raffleLink.label}
-            </button>
+            </Link>
 
             {/* More links in mobile */}
             <div className={`border-t pt-2 mt-2 ${isFuturista ? "border-primary/20" : "border-border/20"}`}>

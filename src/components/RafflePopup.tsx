@@ -171,10 +171,7 @@ const RafflePopup = () => {
 
   const goToRafflePage = () => {
     handleClose();
-    const element = document.getElementById("sorteios");
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+    navigate("/sorteios");
   };
 
   if (!activeRaffle) return null;
