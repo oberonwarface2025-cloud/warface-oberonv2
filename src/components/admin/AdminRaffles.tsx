@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck, Image as ImageIcon } from "lucide-react";
+import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck, Image as ImageIcon, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import ImageUpload from "./ImageUpload";
 import { ptBR } from "date-fns/locale";
@@ -70,7 +70,9 @@ const AdminRaffles = () => {
   const [availablePins, setAvailablePins] = useState<AvailablePinsCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [editingRaffle, setEditingRaffle] = useState<Raffle | null>(null);
   const [isDrawDialogOpen, setIsDrawDialogOpen] = useState(false);
   const [selectedRaffle, setSelectedRaffle] = useState<Raffle | null>(null);
   const [rafflePackages, setRafflePackages] = useState<RafflePackage[]>([]);
@@ -222,6 +224,50 @@ const AdminRaffles = () => {
     setFormImageUrl("");
     setFormScheduledAt("");
     setSelectedPlanQty({});
+    setEditingRaffle(null);
+  };
+
+  const openEditDialog = (raffle: Raffle) => {
+    setEditingRaffle(raffle);
+    setFormTitle(raffle.title);
+    setFormDescription(raffle.description || "");
+    setFormImageUrl(raffle.image_url || "");
+    setFormScheduledAt(raffle.scheduled_at ? new Date(raffle.scheduled_at).toISOString().slice(0, 16) : "");
+    setIsEditDialogOpen(true);
+  };
+
+  const handleUpdateRaffle = async () => {
+    if (!editingRaffle) return;
+    
+    if (!formTitle.trim()) {
+      toast({ title: "Título obrigatório", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("raffles")
+        .update({
+          title: formTitle,
+          description: formDescription || null,
+          image_url: formImageUrl || null,
+          scheduled_at: formScheduledAt || null,
+        })
+        .eq("id", editingRaffle.id);
+
+      if (error) throw error;
+
+      toast({ title: "Sorteio atualizado com sucesso!" });
+      resetForm();
+      setIsEditDialogOpen(false);
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao atualizar sorteio",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   const handleTogglePlan = (planId: string) => {
@@ -781,6 +827,17 @@ const AdminRaffles = () => {
                           <Eye className="w-4 h-4" />
                         </Button>
 
+                        {(raffle.status === "pending" || raffle.status === "active") && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEditDialog(raffle)}
+                            className="text-blue-600 hover:text-blue-700"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                        )}
+
                         {raffle.status === "pending" && (
                           <Button
                             variant="outline"
@@ -963,6 +1020,70 @@ const AdminRaffles = () => {
               Cancelar
             </Button>
             <Button onClick={handleCreateRaffle}>Criar Sorteio</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Raffle Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+        setIsEditDialogOpen(open);
+        if (!open) resetForm();
+      }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Sorteio</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-title">Título *</Label>
+              <Input
+                id="edit-title"
+                value={formTitle}
+                onChange={(e) => setFormTitle(e.target.value)}
+                placeholder="Ex: Sorteio de Ano Novo"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Descrição</Label>
+              <Textarea
+                id="edit-description"
+                value={formDescription}
+                onChange={(e) => setFormDescription(e.target.value)}
+                placeholder="Descrição opcional do sorteio"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4" />
+                Imagem do Sorteio
+              </Label>
+              <ImageUpload
+                value={formImageUrl}
+                onChange={setFormImageUrl}
+                folder="raffles"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-scheduled">Agendar para (opcional)</Label>
+              <Input
+                id="edit-scheduled"
+                type="datetime-local"
+                value={formScheduledAt}
+                onChange={(e) => setFormScheduledAt(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setIsEditDialogOpen(false);
+              resetForm();
+            }}>
+              Cancelar
+            </Button>
+            <Button onClick={handleUpdateRaffle}>Salvar Alterações</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
