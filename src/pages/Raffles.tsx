@@ -18,6 +18,7 @@ interface Raffle {
   id: string;
   title: string;
   description: string | null;
+  image_url: string | null;
   status: string;
   scheduled_at: string | null;
   completed_at: string | null;
@@ -810,9 +811,18 @@ const Raffles = () => {
 
               {/* Main Raffle Area */}
               {selectedRaffle && (
-                <div className="lg:col-span-2 space-y-6">
+              <div className="lg:col-span-2 space-y-6">
                   {/* Selected Raffle Header */}
-                  <Card className="border-primary/30 bg-gradient-to-br from-background via-muted/20 to-background">
+                  <Card className="border-primary/30 bg-gradient-to-br from-background via-muted/20 to-background overflow-hidden">
+                    {selectedRaffle.image_url && (
+                      <div className="w-full h-64 overflow-hidden">
+                        <img
+                          src={selectedRaffle.image_url}
+                          alt={selectedRaffle.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
                     <CardHeader>
                       <div className="flex items-center justify-between">
                         <div>

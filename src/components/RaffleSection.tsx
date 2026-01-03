@@ -16,6 +16,7 @@ interface Raffle {
   id: string;
   title: string;
   description: string | null;
+  image_url: string | null;
   status: string;
   scheduled_at: string | null;
   completed_at: string | null;
@@ -298,6 +299,16 @@ const RaffleSection = () => {
                 raffle.status === "completed" ? "opacity-80" : ""
               }`}
             >
+              {raffle.image_url && (
+                <div className="w-full h-48 overflow-hidden">
+                  <img
+                    src={raffle.image_url}
+                    alt={raffle.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              
               {raffle.status === "active" && (
                 <div className="absolute top-0 right-0 bg-green-500 text-white px-3 py-1 text-xs font-semibold">
                   ATIVO

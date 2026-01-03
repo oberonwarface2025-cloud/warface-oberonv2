@@ -10,8 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck } from "lucide-react";
+import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck, Image as ImageIcon } from "lucide-react";
 import { format } from "date-fns";
+import ImageUpload from "./ImageUpload";
 import { ptBR } from "date-fns/locale";
 
 interface ShopPlan {
@@ -27,6 +28,7 @@ interface Raffle {
   id: string;
   title: string;
   description: string | null;
+  image_url: string | null;
   status: string;
   scheduled_at: string | null;
   completed_at: string | null;
@@ -78,6 +80,7 @@ const AdminRaffles = () => {
   // Form state
   const [formTitle, setFormTitle] = useState("");
   const [formDescription, setFormDescription] = useState("");
+  const [formImageUrl, setFormImageUrl] = useState("");
   const [formScheduledAt, setFormScheduledAt] = useState("");
 
   // planId -> quantity (how many winners for that same package)
@@ -179,6 +182,7 @@ const AdminRaffles = () => {
         .insert({
           title: formTitle,
           description: formDescription || null,
+          image_url: formImageUrl || null,
           scheduled_at: formScheduledAt || null,
           status: "pending",
         })
@@ -215,6 +219,7 @@ const AdminRaffles = () => {
   const resetForm = () => {
     setFormTitle("");
     setFormDescription("");
+    setFormImageUrl("");
     setFormScheduledAt("");
     setSelectedPlanQty({});
   };
@@ -853,6 +858,18 @@ const AdminRaffles = () => {
                 value={formDescription}
                 onChange={(e) => setFormDescription(e.target.value)}
                 placeholder="Descrição opcional do sorteio"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4" />
+                Imagem do Sorteio
+              </Label>
+              <ImageUpload
+                value={formImageUrl}
+                onChange={setFormImageUrl}
+                folder="raffles"
               />
             </div>
 
