@@ -815,11 +815,11 @@ const Raffles = () => {
                   {/* Selected Raffle Header */}
                   <Card className="border-primary/30 bg-gradient-to-br from-background via-muted/20 to-background overflow-hidden">
                     {selectedRaffle.image_url && (
-                      <div className="w-full h-64 overflow-hidden">
+                      <div className="w-full">
                         <img
                           src={selectedRaffle.image_url}
                           alt={selectedRaffle.title}
-                          className="w-full h-full object-cover"
+                          className="w-full h-auto object-contain"
                         />
                       </div>
                     )}
