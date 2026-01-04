@@ -311,7 +311,7 @@ const Raffles = () => {
       const { data, error } = await supabase
         .from("raffles")
         .select("*")
-        .in("status", ["active", "completed"])
+        .in("status", ["active", "completed", "finished"])
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -787,7 +787,7 @@ const Raffles = () => {
                     key={raffle.id}
                     className={`cursor-pointer transition-all hover:shadow-lg ${
                       selectedRaffle?.id === raffle.id ? "ring-2 ring-primary" : ""
-                    } ${raffle.status === "completed" ? "opacity-70" : ""}`}
+                    } ${raffle.status === "completed" || raffle.status === "finished" ? "opacity-70" : ""}`}
                     onClick={() => fetchRaffleDetails(raffle)}
                   >
                     <CardContent className="p-4">

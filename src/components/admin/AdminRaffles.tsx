@@ -530,18 +530,7 @@ const AdminRaffles = () => {
         if (updatePackageError) throw updatePackageError;
       }
 
-      // Mark raffle as completed
-      const { error: completeError } = await supabase
-        .from("raffles")
-        .update({
-          status: "completed",
-          completed_at: new Date().toISOString(),
-        })
-        .eq("id", selectedRaffle.id);
-
-      if (completeError) throw completeError;
-
-      toast({ title: "Sorteio realizado com sucesso!" });
+      toast({ title: "Sorteio realizado com sucesso! Confirme os ganhadores para finalizar." });
       setIsDrawDialogOpen(false);
       setIsViewDialogOpen(false);
       fetchData();
@@ -639,7 +628,7 @@ const AdminRaffles = () => {
         if (allDone) {
           const { error: finishError } = await supabase
             .from("raffles")
-            .update({ status: "completed", completed_at: new Date().toISOString() })
+            .update({ status: "finished", completed_at: new Date().toISOString() })
             .eq("id", selectedRaffle.id);
 
           if (finishError) throw finishError;
@@ -759,6 +748,8 @@ const AdminRaffles = () => {
       case "active":
         return <Badge className="bg-green-500 hover:bg-green-600">Ativo</Badge>;
       case "completed":
+        return <Badge className="bg-amber-500 hover:bg-amber-600">Sorteado</Badge>;
+      case "finished":
         return <Badge className="bg-blue-500 hover:bg-blue-600">Finalizado</Badge>;
       case "cancelled":
         return <Badge variant="destructive">Cancelado</Badge>;
