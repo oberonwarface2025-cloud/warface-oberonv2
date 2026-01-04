@@ -84,7 +84,7 @@ const RaffleSection = () => {
       const { data, error } = await supabase
         .from("raffles")
         .select("*")
-        .in("status", ["active", "completed"])
+        .in("status", ["active", "completed", "finished"])
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -141,7 +141,7 @@ const RaffleSection = () => {
         setIsParticipating(!!participationData);
       }
 
-      if (raffle.status === "completed") {
+      if (raffle.status === "completed" || raffle.status === "finished") {
         await fetchWinners(raffle.id);
       }
     } catch (error) {
@@ -296,7 +296,7 @@ const RaffleSection = () => {
             <Card
               key={raffle.id}
               className={`relative overflow-hidden transition-all hover:shadow-lg ${
-                raffle.status === "completed" ? "opacity-80" : ""
+                raffle.status === "completed" || raffle.status === "finished" ? "opacity-80" : ""
               }`}
             >
               {raffle.image_url && (
@@ -314,7 +314,7 @@ const RaffleSection = () => {
                   ATIVO
                 </div>
               )}
-              {raffle.status === "completed" && (
+              {(raffle.status === "completed" || raffle.status === "finished") && (
                 <div className="absolute top-0 right-0 bg-blue-500 text-white px-3 py-1 text-xs font-semibold">
                   ENCERRADO
                 </div>
