@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet, Languages, ChevronDown, ChevronRight, ToggleLeft, ToggleRight } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Sword, Plus, Pencil, Trash2, Upload, Download, Image as ImageIcon, FileText, Loader2, FileSpreadsheet, Languages, ChevronDown, ChevronRight, ToggleLeft, ToggleRight, HardDrive, Cloud } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import ImageUpload from "./ImageUpload";
@@ -42,6 +43,9 @@ const WEAPON_TYPES = [
   { value: "variadas", label: "Variadas (Arma Normal)" },
 ];
 
+// Supabase storage URL pattern
+const SUPABASE_STORAGE_URL = import.meta.env.VITE_SUPABASE_URL;
+
 const AdminWeapons = () => {
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +60,8 @@ const AdminWeapons = () => {
   const [isTranslatingAll, setIsTranslatingAll] = useState(false);
   const autoTranslateRanRef = useRef(false);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrationProgress, setMigrationProgress] = useState({ current: 0, total: 0, successful: 0, failed: 0 });
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -65,6 +71,20 @@ const AdminWeapons = () => {
     is_active: true,
     order_index: "0",
   });
+
+  // Calculate image statistics
+  const imageStats = useMemo(() => {
+    const withImages = weapons.filter(w => w.image_url);
+    const localImages = withImages.filter(w => w.image_url?.includes(SUPABASE_STORAGE_URL));
+    const externalImages = withImages.filter(w => w.image_url && !w.image_url.includes(SUPABASE_STORAGE_URL));
+    return {
+      total: weapons.length,
+      withImages: withImages.length,
+      local: localImages.length,
+      external: externalImages.length,
+      externalWeapons: externalImages
+    };
+  }, [weapons]);
 
   const toggleCategory = (category: string) => {
     setExpandedCategories(prev => ({
@@ -346,6 +366,64 @@ const AdminWeapons = () => {
     await translateWeaponsList(weapons, { silent: false });
   };
 
+  // Migrate external images to local storage
+  const migrateExternalImages = async () => {
+    if (imageStats.external === 0) {
+      toast.info("Todas as imagens já estão salvas localmente!");
+      return;
+    }
+
+    const confirmed = confirm(
+      `Migrar ${imageStats.external} imagens externas para armazenamento local?\n\n` +
+      `Isso irá baixar as imagens de links externos e salvá-las no servidor.\n` +
+      `O processo pode levar alguns minutos.`
+    );
+
+    if (!confirmed) return;
+
+    setIsMigrating(true);
+    setMigrationProgress({ current: 0, total: imageStats.external, successful: 0, failed: 0 });
+
+    const batchSize = 10;
+    const externalWeapons = imageStats.externalWeapons;
+    let totalSuccessful = 0;
+    let totalFailed = 0;
+
+    toast.info(`Iniciando migração de ${imageStats.external} imagens...`);
+
+    for (let i = 0; i < externalWeapons.length; i += batchSize) {
+      const batch = externalWeapons.slice(i, i + batchSize);
+      
+      try {
+        const { data, error } = await supabase.functions.invoke('migrate-weapon-images', {
+          body: { weapons: batch }
+        });
+
+        if (error) {
+          console.error('Migration batch error:', error);
+          totalFailed += batch.length;
+        } else if (data?.summary) {
+          totalSuccessful += data.summary.successful;
+          totalFailed += data.summary.failed;
+        }
+      } catch (error) {
+        console.error('Migration batch exception:', error);
+        totalFailed += batch.length;
+      }
+
+      setMigrationProgress(prev => ({
+        ...prev,
+        current: Math.min(i + batchSize, externalWeapons.length),
+        successful: totalSuccessful,
+        failed: totalFailed
+      }));
+    }
+
+    setIsMigrating(false);
+    toast.success(`Migração concluída: ${totalSuccessful} sucesso, ${totalFailed} falhas`);
+    fetchWeapons();
+  };
+
   // Handler para mudança do nome (sem debounce - traduz ao salvar)
   const handleNameChange = (value: string) => {
     setFormData({ ...formData, name: value });
@@ -482,6 +560,32 @@ const AdminWeapons = () => {
             <CardTitle>Catálogo de Armas</CardTitle>
           </div>
           <div className="flex gap-2 flex-wrap">
+            {/* Image Migration Button */}
+            {imageStats.external > 0 && (
+              <Button 
+                variant="outline" 
+                onClick={migrateExternalImages} 
+                className="gap-2"
+                disabled={isMigrating}
+              >
+                {isMigrating ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <HardDrive className="w-4 h-4" />
+                )}
+                Migrar Imagens ({imageStats.external})
+              </Button>
+            )}
+            
+            {/* Image Stats Badge */}
+            <div className="flex items-center gap-1 px-3 py-1.5 bg-muted rounded-md text-sm">
+              <Cloud className="w-4 h-4 text-blue-500" />
+              <span>{imageStats.external} externas</span>
+              <span className="text-muted-foreground">|</span>
+              <HardDrive className="w-4 h-4 text-green-500" />
+              <span>{imageStats.local} locais</span>
+            </div>
+
             <Button 
               variant="outline" 
               onClick={translateAllRussianWeapons} 
@@ -743,6 +847,23 @@ const AdminWeapons = () => {
         <CardDescription>
           Gerencie o catálogo de armas permanentes disponíveis para seleção.
         </CardDescription>
+        
+        {/* Migration Progress */}
+        {isMigrating && (
+          <div className="mt-4 space-y-2">
+            <div className="flex justify-between text-sm">
+              <span>Migrando imagens...</span>
+              <span>{migrationProgress.current} / {migrationProgress.total}</span>
+            </div>
+            <Progress value={(migrationProgress.current / migrationProgress.total) * 100} />
+            <div className="flex gap-4 text-xs text-muted-foreground">
+              <span className="text-green-500">✓ {migrationProgress.successful} sucesso</span>
+              {migrationProgress.failed > 0 && (
+                <span className="text-red-500">✗ {migrationProgress.failed} falhas</span>
+              )}
+            </div>
+          </div>
+        )}
       </CardHeader>
       <CardContent>
         {loading ? (
