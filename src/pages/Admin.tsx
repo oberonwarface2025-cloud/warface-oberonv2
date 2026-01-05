@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy, Shield, BarChart3, Sword, Gift, Wifi } from "lucide-react";
+import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy, Shield, BarChart3, Sword, Gift, Wifi, Sparkles } from "lucide-react";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
@@ -22,6 +22,7 @@ import AdminStaff from "@/components/admin/AdminStaff";
 import AdminWeapons from "@/components/admin/AdminWeapons";
 import AdminRaffles from "@/components/admin/AdminRaffles";
 import AdminOnlineUsers from "@/components/admin/AdminOnlineUsers";
+import AdminFeaturedWeapons from "@/components/admin/AdminFeaturedWeapons";
 
 const Admin = () => {
   const { isAdmin, hasFinancialAccess, loading } = useAuth();
@@ -142,6 +143,10 @@ const Admin = () => {
                 <Sword className="w-4 h-4" />
                 <span className="hidden sm:inline">Armas</span>
               </TabsTrigger>
+              <TabsTrigger value="featured" className="gap-2 text-xs sm:text-sm">
+                <Sparkles className="w-4 h-4" />
+                <span className="hidden sm:inline">Destaques</span>
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -219,6 +224,10 @@ const Admin = () => {
 
           <TabsContent value="weapons">
             <AdminWeapons />
+          </TabsContent>
+
+          <TabsContent value="featured">
+            <AdminFeaturedWeapons />
           </TabsContent>
         </Tabs>
       </div>

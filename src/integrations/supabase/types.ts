@@ -881,9 +881,11 @@ export type Database = {
           category: string
           created_at: string
           description: string | null
+          featured_order: number
           id: string
           image_url: string | null
           is_active: boolean
+          is_featured: boolean
           name: string
           order_index: number
           updated_at: string
@@ -893,9 +895,11 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string | null
+          featured_order?: number
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean
           name: string
           order_index?: number
           updated_at?: string
@@ -905,9 +909,11 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string | null
+          featured_order?: number
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean
           name?: string
           order_index?: number
           updated_at?: string
