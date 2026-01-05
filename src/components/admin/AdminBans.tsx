@@ -36,6 +36,7 @@ const BAN_REASONS = [
   "FLOOD",
   "DENUNCIA",
   "RACISMO",
+  "DIVULGAÇÃO INAPROPRIADA",
 ];
 
 const AdminBans = () => {
