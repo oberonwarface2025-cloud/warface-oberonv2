@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import Autoplay from "embla-carousel-autoplay";
 import {
   Carousel,
   CarouselContent,
@@ -76,25 +77,32 @@ const FeaturedWeaponsSection = () => {
 
         <Carousel
           opts={{
-            align: "start",
+            align: "center",
             loop: true,
           }}
-          className="w-full max-w-5xl mx-auto"
+          plugins={[
+            Autoplay({
+              delay: 4000,
+              stopOnInteraction: false,
+              stopOnMouseEnter: true,
+            }),
+          ]}
+          className="w-full max-w-6xl mx-auto"
         >
-          <CarouselContent className="-ml-2 md:-ml-4">
+          <CarouselContent className="-ml-4 md:-ml-6">
             {weapons.map((weapon) => (
               <CarouselItem
                 key={weapon.id}
-                className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/3"
+                className="pl-4 md:pl-6 basis-full md:basis-1/2 lg:basis-1/2"
               >
                 <Card className="overflow-hidden border-primary/20 hover:border-primary/50 transition-all duration-300 group">
                   <CardContent className="p-0">
-                    <div className="relative aspect-video bg-gradient-to-br from-muted to-muted/50 overflow-hidden">
+                    <div className="relative aspect-[16/10] bg-gradient-to-br from-muted to-muted/50 overflow-hidden">
                       {weapon.image_url ? (
                         <img
                           src={weapon.image_url}
                           alt={weapon.name}
-                          className="w-full h-full object-contain p-4 group-hover:scale-110 transition-transform duration-500"
+                          className="w-full h-full object-contain p-6 group-hover:scale-110 transition-transform duration-500"
                         />
                       ) : (
                         <div className="flex items-center justify-center h-full text-muted-foreground">
@@ -103,13 +111,13 @@ const FeaturedWeaponsSection = () => {
                       )}
                       <Badge
                         variant="secondary"
-                        className="absolute top-2 right-2 bg-primary text-primary-foreground"
+                        className="absolute top-3 right-3 bg-primary text-primary-foreground text-sm px-3 py-1"
                       >
                         {getCategoryLabel(weapon.category)}
                       </Badge>
                     </div>
-                    <div className="p-4 text-center bg-card">
-                      <h3 className="font-semibold text-lg truncate">
+                    <div className="p-5 text-center bg-card">
+                      <h3 className="font-semibold text-xl truncate">
                         {weapon.name}
                       </h3>
                     </div>
@@ -118,8 +126,8 @@ const FeaturedWeaponsSection = () => {
               </CarouselItem>
             ))}
           </CarouselContent>
-          <CarouselPrevious className="hidden md:flex -left-12" />
-          <CarouselNext className="hidden md:flex -right-12" />
+          <CarouselPrevious className="hidden md:flex -left-14 h-12 w-12" />
+          <CarouselNext className="hidden md:flex -right-14 h-12 w-12" />
         </Carousel>
       </div>
     </section>
