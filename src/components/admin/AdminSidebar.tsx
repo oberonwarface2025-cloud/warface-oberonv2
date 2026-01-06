@@ -1,0 +1,171 @@
+import { cn } from "@/lib/utils";
+import {
+  Download,
+  Newspaper,
+  RefreshCw,
+  Users,
+  Palette,
+  Ban,
+  ShoppingCart,
+  FileText,
+  Settings,
+  UserCog,
+  Key,
+  History,
+  Trophy,
+  Shield,
+  BarChart3,
+  Sword,
+  Gift,
+  Wifi,
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  LayoutDashboard,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+
+interface MenuItem {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  category: string;
+  requiresFinancial?: boolean;
+}
+
+const menuItems: MenuItem[] = [
+  // Sistema
+  { id: "settings", label: "Configurações", icon: Settings, category: "Sistema" },
+  { id: "theme", label: "Tema", icon: Palette, category: "Sistema" },
+  
+  // Financeiro
+  { id: "financial", label: "Financeiro", icon: BarChart3, category: "Financeiro", requiresFinancial: true },
+  { id: "shop", label: "Loja", icon: ShoppingCart, category: "Financeiro", requiresFinancial: true },
+  { id: "pins", label: "PINs", icon: Key, category: "Financeiro", requiresFinancial: true },
+  { id: "history", label: "Histórico", icon: History, category: "Financeiro", requiresFinancial: true },
+  { id: "raffles", label: "Sorteios", icon: Gift, category: "Financeiro", requiresFinancial: true },
+  
+  // Usuários
+  { id: "users", label: "Usuários", icon: UserCog, category: "Usuários" },
+  { id: "online", label: "Online", icon: Wifi, category: "Usuários" },
+  { id: "bans", label: "Banimentos", icon: Ban, category: "Usuários" },
+  { id: "staff", label: "Staff", icon: Shield, category: "Usuários" },
+  
+  // Conteúdo
+  { id: "news", label: "Notícias", icon: Newspaper, category: "Conteúdo" },
+  { id: "updates", label: "Atualizações", icon: RefreshCw, category: "Conteúdo" },
+  { id: "downloads", label: "Downloads", icon: Download, category: "Conteúdo" },
+  { id: "eula", label: "EULA", icon: FileText, category: "Conteúdo" },
+  
+  // Comunidade
+  { id: "community", label: "Comunidade", icon: Users, category: "Comunidade" },
+  { id: "clans", label: "Clãs", icon: Trophy, category: "Comunidade" },
+  
+  // Armas
+  { id: "weapons", label: "Armas", icon: Sword, category: "Arsenal" },
+  { id: "featured", label: "Destaques", icon: Sparkles, category: "Arsenal" },
+];
+
+interface AdminSidebarProps {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+  hasFinancialAccess: boolean;
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
+}
+
+export function AdminSidebar({
+  activeTab,
+  onTabChange,
+  hasFinancialAccess,
+  collapsed,
+  onCollapsedChange,
+}: AdminSidebarProps) {
+  const filteredItems = menuItems.filter(
+    (item) => !item.requiresFinancial || hasFinancialAccess
+  );
+
+  const categories = [...new Set(filteredItems.map((item) => item.category))];
+
+  return (
+    <aside
+      className={cn(
+        "fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card/95 backdrop-blur-sm border-r border-border/50 transition-all duration-300 z-40 flex flex-col",
+        collapsed ? "w-16" : "w-64"
+      )}
+    >
+      {/* Header */}
+      <div className="p-4 border-b border-border/50 flex items-center justify-between">
+        {!collapsed && (
+          <div className="flex items-center gap-2">
+            <LayoutDashboard className="w-5 h-5 text-primary" />
+            <span className="font-semibold text-sm">Admin Panel</span>
+          </div>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onCollapsedChange(!collapsed)}
+          className={cn("h-8 w-8", collapsed && "mx-auto")}
+        >
+          {collapsed ? (
+            <ChevronRight className="w-4 h-4" />
+          ) : (
+            <ChevronLeft className="w-4 h-4" />
+          )}
+        </Button>
+      </div>
+
+      {/* Menu */}
+      <ScrollArea className="flex-1 py-4">
+        <div className="space-y-6 px-3">
+          {categories.map((category) => {
+            const categoryItems = filteredItems.filter(
+              (item) => item.category === category
+            );
+
+            return (
+              <div key={category}>
+                {!collapsed && (
+                  <h3 className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {category}
+                  </h3>
+                )}
+                <div className="space-y-1">
+                  {categoryItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+
+                    return (
+                      <Button
+                        key={item.id}
+                        variant={isActive ? "secondary" : "ghost"}
+                        className={cn(
+                          "w-full justify-start gap-3 h-10 transition-all",
+                          collapsed && "justify-center px-2",
+                          isActive && "bg-primary/10 text-primary border-l-2 border-primary rounded-l-none"
+                        )}
+                        onClick={() => onTabChange(item.id)}
+                        title={collapsed ? item.label : undefined}
+                      >
+                        <Icon className={cn("w-4 h-4 shrink-0", isActive && "text-primary")} />
+                        {!collapsed && (
+                          <span className="truncate">{item.label}</span>
+                        )}
+                      </Button>
+                    );
+                  })}
+                </div>
+                {category !== categories[categories.length - 1] && !collapsed && (
+                  <Separator className="mt-4" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </ScrollArea>
+    </aside>
+  );
+}
