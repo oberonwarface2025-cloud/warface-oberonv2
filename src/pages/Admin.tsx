@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Download, Newspaper, RefreshCw, Users, Palette, Ban, ShoppingCart, FileText, Settings, UserCog, Key, History, Trophy, Shield, BarChart3, Sword, Gift, Wifi, Sparkles } from "lucide-react";
+import { ArrowLeft, Menu } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
@@ -24,9 +25,34 @@ import AdminRaffles from "@/components/admin/AdminRaffles";
 import AdminOnlineUsers from "@/components/admin/AdminOnlineUsers";
 import AdminFeaturedWeapons from "@/components/admin/AdminFeaturedWeapons";
 
+const tabTitles: Record<string, { title: string; description: string }> = {
+  settings: { title: "Configurações", description: "Configurações gerais do sistema" },
+  theme: { title: "Tema", description: "Personalize a aparência do site" },
+  financial: { title: "Financeiro", description: "Relatórios e métricas financeiras" },
+  shop: { title: "Loja", description: "Gerencie planos e produtos" },
+  pins: { title: "PINs de Cash", description: "Gerencie códigos de ativação" },
+  history: { title: "Histórico", description: "Histórico de transações e atividades" },
+  raffles: { title: "Sorteios", description: "Gerencie sorteios e prêmios" },
+  users: { title: "Usuários", description: "Gerencie contas de usuários" },
+  online: { title: "Usuários Online", description: "Monitore usuários conectados" },
+  bans: { title: "Banimentos", description: "Gerencie banimentos de jogadores" },
+  staff: { title: "Equipe", description: "Gerencie membros da equipe" },
+  news: { title: "Notícias", description: "Publique e edite notícias" },
+  updates: { title: "Atualizações", description: "Gerencie changelogs e updates" },
+  downloads: { title: "Downloads", description: "Gerencie arquivos para download" },
+  eula: { title: "EULA", description: "Edite termos de uso" },
+  community: { title: "Comunidade", description: "Links e recursos da comunidade" },
+  clans: { title: "Clãs", description: "Gerencie ranking de clãs" },
+  weapons: { title: "Armas", description: "Catálogo completo de armas" },
+  featured: { title: "Destaques", description: "Armas em destaque na home" },
+};
+
 const Admin = () => {
   const { isAdmin, hasFinancialAccess, loading } = useAuth();
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("settings");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !isAdmin) {
@@ -36,8 +62,11 @@ const Admin = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-lg">Carregando...</div>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-muted-foreground">Carregando painel...</p>
+        </div>
       </div>
     );
   }
@@ -46,191 +75,139 @@ const Admin = () => {
     return null;
   }
 
+  const currentTab = tabTitles[activeTab] || { title: "Admin", description: "" };
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case "settings":
+        return <AdminSettings />;
+      case "theme":
+        return <AdminTheme />;
+      case "financial":
+        return hasFinancialAccess ? <AdminFinancial /> : null;
+      case "shop":
+        return hasFinancialAccess ? <AdminShop /> : null;
+      case "pins":
+        return hasFinancialAccess ? <AdminPins /> : null;
+      case "history":
+        return hasFinancialAccess ? <AdminHistory /> : null;
+      case "raffles":
+        return hasFinancialAccess ? <AdminRaffles /> : null;
+      case "users":
+        return <AdminUsers />;
+      case "online":
+        return <AdminOnlineUsers />;
+      case "bans":
+        return <AdminBans />;
+      case "staff":
+        return <AdminStaff />;
+      case "news":
+        return <AdminNews />;
+      case "updates":
+        return <AdminUpdates />;
+      case "downloads":
+        return <AdminDownloads />;
+      case "eula":
+        return <AdminEula />;
+      case "community":
+        return <AdminCommunity />;
+      case "clans":
+        return <AdminClans />;
+      case "weapons":
+        return <AdminWeapons />;
+      case "featured":
+        return <AdminFeaturedWeapons />;
+      default:
+        return <AdminSettings />;
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-background pt-20 pb-12">
-      <div className="container mx-auto px-4">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-2">
-              Painel Administrativo
-            </h1>
-            <p className="text-muted-foreground">
-              Gerencie todo o conteúdo do site
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => navigate("/")} className="gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Voltar ao Site
-          </Button>
-        </div>
+    <div className="min-h-screen bg-background">
+      {/* Mobile Sidebar Overlay */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
 
-        <Tabs defaultValue="settings" className="w-full">
-          <div className="overflow-x-auto pb-2 mb-6">
-            <TabsList className="inline-flex h-auto flex-wrap gap-1 bg-muted/50 p-1">
-              <TabsTrigger value="settings" className="gap-2 text-xs sm:text-sm">
-                <Settings className="w-4 h-4" />
-                <span className="hidden sm:inline">Config</span>
-              </TabsTrigger>
-              {hasFinancialAccess && (
-                <>
-                  <TabsTrigger value="financial" className="gap-2 text-xs sm:text-sm">
-                    <BarChart3 className="w-4 h-4" />
-                    <span className="hidden sm:inline">Financeiro</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="shop" className="gap-2 text-xs sm:text-sm">
-                    <ShoppingCart className="w-4 h-4" />
-                    <span className="hidden sm:inline">Loja</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="pins" className="gap-2 text-xs sm:text-sm">
-                    <Key className="w-4 h-4" />
-                    <span className="hidden sm:inline">PINs</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="history" className="gap-2 text-xs sm:text-sm">
-                    <History className="w-4 h-4" />
-                    <span className="hidden sm:inline">Histórico</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="raffles" className="gap-2 text-xs sm:text-sm">
-                    <Gift className="w-4 h-4" />
-                    <span className="hidden sm:inline">Sorteios</span>
-                  </TabsTrigger>
-                </>
-              )}
-              <TabsTrigger value="users" className="gap-2 text-xs sm:text-sm">
-                <UserCog className="w-4 h-4" />
-                <span className="hidden sm:inline">Usuários</span>
-              </TabsTrigger>
-              <TabsTrigger value="online" className="gap-2 text-xs sm:text-sm">
-                <Wifi className="w-4 h-4" />
-                <span className="hidden sm:inline">Online</span>
-              </TabsTrigger>
-              <TabsTrigger value="theme" className="gap-2 text-xs sm:text-sm">
-                <Palette className="w-4 h-4" />
-                <span className="hidden sm:inline">Tema</span>
-              </TabsTrigger>
-              <TabsTrigger value="bans" className="gap-2 text-xs sm:text-sm">
-                <Ban className="w-4 h-4" />
-                <span className="hidden sm:inline">Bans</span>
-              </TabsTrigger>
-              <TabsTrigger value="clans" className="gap-2 text-xs sm:text-sm">
-                <Trophy className="w-4 h-4" />
-                <span className="hidden sm:inline">Clãs</span>
-              </TabsTrigger>
-              <TabsTrigger value="eula" className="gap-2 text-xs sm:text-sm">
-                <FileText className="w-4 h-4" />
-                <span className="hidden sm:inline">EULA</span>
-              </TabsTrigger>
-              <TabsTrigger value="downloads" className="gap-2 text-xs sm:text-sm">
-                <Download className="w-4 h-4" />
-                <span className="hidden sm:inline">Downloads</span>
-              </TabsTrigger>
-              <TabsTrigger value="news" className="gap-2 text-xs sm:text-sm">
-                <Newspaper className="w-4 h-4" />
-                <span className="hidden sm:inline">Notícias</span>
-              </TabsTrigger>
-              <TabsTrigger value="updates" className="gap-2 text-xs sm:text-sm">
-                <RefreshCw className="w-4 h-4" />
-                <span className="hidden sm:inline">Updates</span>
-              </TabsTrigger>
-              <TabsTrigger value="community" className="gap-2 text-xs sm:text-sm">
-                <Users className="w-4 h-4" />
-                <span className="hidden sm:inline">Comunidade</span>
-              </TabsTrigger>
-              <TabsTrigger value="staff" className="gap-2 text-xs sm:text-sm">
-                <Shield className="w-4 h-4" />
-                <span className="hidden sm:inline">Staff</span>
-              </TabsTrigger>
-              <TabsTrigger value="weapons" className="gap-2 text-xs sm:text-sm">
-                <Sword className="w-4 h-4" />
-                <span className="hidden sm:inline">Armas</span>
-              </TabsTrigger>
-              <TabsTrigger value="featured" className="gap-2 text-xs sm:text-sm">
-                <Sparkles className="w-4 h-4" />
-                <span className="hidden sm:inline">Destaques</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="settings">
-            <AdminSettings />
-          </TabsContent>
-
-          {hasFinancialAccess && (
-            <>
-              <TabsContent value="financial">
-                <AdminFinancial />
-              </TabsContent>
-
-              <TabsContent value="shop">
-                <AdminShop />
-              </TabsContent>
-
-              <TabsContent value="pins">
-                <AdminPins />
-              </TabsContent>
-
-              <TabsContent value="history">
-                <AdminHistory />
-              </TabsContent>
-
-              <TabsContent value="raffles">
-                <AdminRaffles />
-              </TabsContent>
-            </>
-          )}
-
-          <TabsContent value="users">
-            <AdminUsers />
-          </TabsContent>
-
-          <TabsContent value="online">
-            <AdminOnlineUsers />
-          </TabsContent>
-
-          <TabsContent value="theme">
-            <AdminTheme />
-          </TabsContent>
-
-          <TabsContent value="bans">
-            <AdminBans />
-          </TabsContent>
-
-          <TabsContent value="clans">
-            <AdminClans />
-          </TabsContent>
-
-          <TabsContent value="eula">
-            <AdminEula />
-          </TabsContent>
-
-          <TabsContent value="downloads">
-            <AdminDownloads />
-          </TabsContent>
-
-          <TabsContent value="news">
-            <AdminNews />
-          </TabsContent>
-
-          <TabsContent value="updates">
-            <AdminUpdates />
-          </TabsContent>
-
-          <TabsContent value="community">
-            <AdminCommunity />
-          </TabsContent>
-
-          <TabsContent value="staff">
-            <AdminStaff />
-          </TabsContent>
-
-          <TabsContent value="weapons">
-            <AdminWeapons />
-          </TabsContent>
-
-          <TabsContent value="featured">
-            <AdminFeaturedWeapons />
-          </TabsContent>
-        </Tabs>
+      {/* Sidebar - Desktop */}
+      <div className="hidden lg:block">
+        <AdminSidebar
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          hasFinancialAccess={hasFinancialAccess}
+          collapsed={sidebarCollapsed}
+          onCollapsedChange={setSidebarCollapsed}
+        />
       </div>
+
+      {/* Sidebar - Mobile */}
+      <div
+        className={cn(
+          "lg:hidden fixed inset-y-0 left-0 z-40 transition-transform duration-300",
+          mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        <AdminSidebar
+          activeTab={activeTab}
+          onTabChange={(tab) => {
+            setActiveTab(tab);
+            setMobileSidebarOpen(false);
+          }}
+          hasFinancialAccess={hasFinancialAccess}
+          collapsed={false}
+          onCollapsedChange={() => {}}
+        />
+      </div>
+
+      {/* Main Content */}
+      <main
+        className={cn(
+          "min-h-screen transition-all duration-300 pt-16",
+          sidebarCollapsed ? "lg:ml-16" : "lg:ml-64"
+        )}
+      >
+        {/* Top Bar */}
+        <header className="sticky top-16 z-20 bg-background/95 backdrop-blur-sm border-b border-border/50">
+          <div className="flex items-center justify-between px-6 py-4">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="lg:hidden"
+                onClick={() => setMobileSidebarOpen(true)}
+              >
+                <Menu className="w-5 h-5" />
+              </Button>
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">
+                  {currentTab.title}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {currentTab.description}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => navigate("/")}
+              className="gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Voltar ao Site</span>
+            </Button>
+          </div>
+        </header>
+
+        {/* Content Area */}
+        <div className="p-6">
+          <div className="max-w-7xl mx-auto">
+            {renderContent()}
+          </div>
+        </div>
+      </main>
     </div>
   );
 };
