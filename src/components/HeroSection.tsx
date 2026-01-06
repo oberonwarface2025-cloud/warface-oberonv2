@@ -225,32 +225,52 @@ const HeroSection = () => {
                 {statItems.map((stat, index) => (
                   <div
                     key={stat.label}
-                    className={`relative ${isFuturista ? "p-3 rounded-lg bg-background/50 border border-primary/20 hover:border-primary/50 transition-all" : ""}`}
-                    style={{ animationDelay: `${0.3 + index * 0.1}s` }}
+                    className={`relative group cursor-default ${
+                      isFuturista 
+                        ? "p-3 rounded-lg bg-background/50 border border-primary/20 hover:border-primary/50 transition-all duration-300 hover:bg-primary/10 hover:scale-105" 
+                        : "p-3 rounded-lg border border-transparent hover:border-primary/30 hover:bg-primary/5 transition-all duration-300 hover:scale-105"
+                    }`}
+                    style={{ 
+                      animation: `fadeInUp 0.6s ease-out ${0.4 + index * 0.15}s both`,
+                    }}
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className={`text-3xl md:text-4xl font-black mb-1 ${
-                          isFuturista ? "text-shimmer" : "text-primary"
-                        }`}>
+                        <div 
+                          className={`text-3xl md:text-4xl font-black mb-1 transition-all duration-300 group-hover:scale-110 origin-left ${
+                            isFuturista ? "text-shimmer" : "text-primary"
+                          }`}
+                          style={{
+                            animation: `countUp 1s ease-out ${0.6 + index * 0.15}s both`
+                          }}
+                        >
                           {stat.value}
                         </div>
-                        <div className={`text-xs tracking-wider ${
-                          isFuturista ? "text-foreground/60" : "text-muted-foreground"
+                        <div className={`text-xs tracking-wider transition-colors duration-300 ${
+                          isFuturista 
+                            ? "text-foreground/60 group-hover:text-secondary" 
+                            : "text-muted-foreground group-hover:text-primary"
                         }`}>
                           {stat.label}
                         </div>
                       </div>
-                      <div className={`w-10 h-10 rounded-full border flex items-center justify-center ${
+                      <div className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all duration-300 group-hover:scale-110 ${
                         isFuturista 
-                          ? "border-secondary/50 bg-secondary/10" 
-                          : "border-primary/30"
+                          ? "border-secondary/50 bg-secondary/10 group-hover:bg-secondary/20 group-hover:border-secondary group-hover:shadow-[0_0_15px_hsl(var(--secondary)/0.5)]" 
+                          : "border-primary/30 group-hover:border-primary group-hover:bg-primary/10 group-hover:shadow-[0_0_15px_hsl(var(--primary)/0.4)]"
                       }`}>
-                        <stat.icon className={`w-5 h-5 ${
-                          isFuturista ? "text-secondary" : "text-primary/60"
+                        <stat.icon className={`w-5 h-5 transition-all duration-300 group-hover:scale-110 ${
+                          isFuturista ? "text-secondary" : "text-primary/60 group-hover:text-primary"
                         }`} />
                       </div>
                     </div>
+                    
+                    {/* Hover glow effect */}
+                    <div className={`absolute inset-0 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none ${
+                      isFuturista 
+                        ? "bg-gradient-to-br from-primary/10 via-transparent to-secondary/10" 
+                        : "bg-gradient-to-br from-primary/5 via-transparent to-primary/10"
+                    }`} />
                   </div>
                 ))}
               </div>
