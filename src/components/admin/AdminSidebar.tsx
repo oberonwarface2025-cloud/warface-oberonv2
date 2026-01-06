@@ -101,7 +101,7 @@ export function AdminSidebar({
         {!collapsed && (
           <div className="flex items-center gap-2">
             <LayoutDashboard className="w-5 h-5 text-primary" />
-            <span className="font-semibold text-sm">Admin Panel</span>
+            <span className="font-semibold text-sm">Painel Admin</span>
           </div>
         )}
         <Button
