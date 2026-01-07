@@ -74,6 +74,7 @@ interface AdminSidebarProps {
   hasFinancialAccess: boolean;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
+  isMobile?: boolean;
 }
 
 export function AdminSidebar({
@@ -82,6 +83,7 @@ export function AdminSidebar({
   hasFinancialAccess,
   collapsed,
   onCollapsedChange,
+  isMobile = false,
 }: AdminSidebarProps) {
   const filteredItems = menuItems.filter(
     (item) => !item.requiresFinancial || hasFinancialAccess
@@ -92,8 +94,11 @@ export function AdminSidebar({
   return (
     <aside
       className={cn(
-        "fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card/95 backdrop-blur-sm border-r border-border/50 transition-all duration-300 z-40 flex flex-col overflow-hidden",
-        collapsed ? "w-16" : "w-64"
+        "bg-card/95 backdrop-blur-sm border-r border-border/50 transition-all duration-300 z-40 flex flex-col overflow-hidden",
+        isMobile 
+          ? "h-full w-64" 
+          : "fixed left-0 top-16 h-[calc(100vh-4rem)]",
+        !isMobile && (collapsed ? "w-16" : "w-64")
       )}
     >
       {/* Header */}
