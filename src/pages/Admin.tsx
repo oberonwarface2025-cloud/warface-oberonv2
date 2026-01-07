@@ -146,8 +146,8 @@ const Admin = () => {
       {/* Sidebar - Mobile */}
       <div
         className={cn(
-          "lg:hidden fixed top-16 bottom-0 left-0 z-40 transition-transform duration-300",
-          mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          "lg:hidden fixed top-16 bottom-0 right-0 z-40 transition-transform duration-300",
+          mobileSidebarOpen ? "translate-x-0" : "translate-x-full"
         )}
       >
         <AdminSidebar
@@ -168,7 +168,7 @@ const Admin = () => {
       <main
         className={cn(
           "h-[calc(100vh-4rem)] flex flex-col transition-all duration-300",
-          sidebarCollapsed ? "lg:ml-16" : "lg:ml-64"
+          sidebarCollapsed ? "lg:mr-16" : "lg:mr-64"
         )}
       >
         {/* Top Bar - Fixed */}
