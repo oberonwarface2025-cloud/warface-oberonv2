@@ -160,6 +160,7 @@ const Admin = () => {
           collapsed={false}
           onCollapsedChange={() => {}}
           isMobile={true}
+          onClose={() => setMobileSidebarOpen(false)}
         />
       </div>
 
