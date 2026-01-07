@@ -123,7 +123,7 @@ const Admin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen overflow-hidden bg-background pt-16">
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
         <div
@@ -146,7 +146,7 @@ const Admin = () => {
       {/* Sidebar - Mobile */}
       <div
         className={cn(
-          "lg:hidden fixed inset-y-0 left-0 z-40 transition-transform duration-300",
+          "lg:hidden fixed top-16 bottom-0 left-0 z-40 transition-transform duration-300",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -165,12 +165,12 @@ const Admin = () => {
       {/* Main Content */}
       <main
         className={cn(
-          "min-h-screen transition-all duration-300 pt-16",
+          "h-[calc(100vh-4rem)] flex flex-col transition-all duration-300",
           sidebarCollapsed ? "lg:ml-16" : "lg:ml-64"
         )}
       >
-        {/* Top Bar */}
-        <header className="sticky top-16 z-20 bg-background/95 backdrop-blur-sm border-b border-border/50">
+        {/* Top Bar - Fixed */}
+        <header className="flex-shrink-0 bg-background/95 backdrop-blur-sm border-b border-border/50">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center gap-4">
               <Button
@@ -201,8 +201,8 @@ const Admin = () => {
           </div>
         </header>
 
-        {/* Content Area */}
-        <div className="p-6">
+        {/* Content Area - Scrollable */}
+        <div className="flex-1 overflow-y-auto p-6">
           <div className="max-w-7xl mx-auto">
             {renderContent()}
           </div>
