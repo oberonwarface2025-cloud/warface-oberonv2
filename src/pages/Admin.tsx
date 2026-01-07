@@ -159,6 +159,7 @@ const Admin = () => {
           hasFinancialAccess={hasFinancialAccess}
           collapsed={false}
           onCollapsedChange={() => {}}
+          isMobile={true}
         />
       </div>
 
