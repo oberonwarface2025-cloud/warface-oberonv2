@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -75,6 +76,7 @@ interface AdminSidebarProps {
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   isMobile?: boolean;
+  onClose?: () => void;
 }
 
 export function AdminSidebar({
@@ -84,6 +86,7 @@ export function AdminSidebar({
   collapsed,
   onCollapsedChange,
   isMobile = false,
+  onClose,
 }: AdminSidebarProps) {
   const filteredItems = menuItems.filter(
     (item) => !item.requiresFinancial || hasFinancialAccess
@@ -103,24 +106,35 @@ export function AdminSidebar({
     >
       {/* Header */}
       <div className="p-4 border-b border-border/50 flex items-center justify-between">
-        {!collapsed && (
+        {(!collapsed || isMobile) && (
           <div className="flex items-center gap-2">
             <LayoutDashboard className="w-5 h-5 text-primary" />
             <span className="font-semibold text-sm">Painel Admin</span>
           </div>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onCollapsedChange(!collapsed)}
-          className={cn("h-8 w-8", collapsed && "mx-auto")}
-        >
-          {collapsed ? (
-            <ChevronRight className="w-4 h-4" />
-          ) : (
-            <ChevronLeft className="w-4 h-4" />
-          )}
-        </Button>
+        {isMobile ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="h-8 w-8"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onCollapsedChange(!collapsed)}
+            className={cn("h-8 w-8", collapsed && "mx-auto")}
+          >
+            {collapsed ? (
+              <ChevronRight className="w-4 h-4" />
+            ) : (
+              <ChevronLeft className="w-4 h-4" />
+            )}
+          </Button>
+        )}
       </div>
 
       {/* Menu */}
