@@ -92,7 +92,7 @@ export function AdminSidebar({
   return (
     <aside
       className={cn(
-        "fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card/95 backdrop-blur-sm border-r border-border/50 transition-all duration-300 z-40 flex flex-col",
+        "fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card/95 backdrop-blur-sm border-r border-border/50 transition-all duration-300 z-40 flex flex-col overflow-hidden",
         collapsed ? "w-16" : "w-64"
       )}
     >
