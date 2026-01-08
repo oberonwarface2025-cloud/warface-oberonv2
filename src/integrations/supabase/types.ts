@@ -747,6 +747,50 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_notification_logs: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          id: string
+          message_preview: string | null
+          notification_type: string
+          purchase_id: string | null
+          sent_at: string | null
+          status: string
+          telegram_response: Json | null
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          message_preview?: string | null
+          notification_type?: string
+          purchase_id?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_response?: Json | null
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          message_preview?: string | null
+          notification_type?: string
+          purchase_id?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_response?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_notification_logs_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       updates: {
         Row: {
           changes: string[]

@@ -24,6 +24,7 @@ import AdminWeapons from "@/components/admin/AdminWeapons";
 import AdminRaffles from "@/components/admin/AdminRaffles";
 import AdminOnlineUsers from "@/components/admin/AdminOnlineUsers";
 import AdminFeaturedWeapons from "@/components/admin/AdminFeaturedWeapons";
+import AdminNotificationLogs from "@/components/admin/AdminNotificationLogs";
 
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
@@ -33,6 +34,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   pins: { title: "PINs de Cash", description: "Gerencie códigos de ativação" },
   history: { title: "Histórico", description: "Histórico de transações e atividades" },
   raffles: { title: "Sorteios", description: "Gerencie sorteios e prêmios" },
+  notifications: { title: "Notificações", description: "Logs de notificações do Telegram" },
   users: { title: "Usuários", description: "Gerencie contas de usuários" },
   online: { title: "Usuários Online", description: "Monitore usuários conectados" },
   bans: { title: "Banimentos", description: "Gerencie banimentos de jogadores" },
@@ -93,6 +95,8 @@ const Admin = () => {
         return hasFinancialAccess ? <AdminHistory /> : null;
       case "raffles":
         return hasFinancialAccess ? <AdminRaffles /> : null;
+      case "notifications":
+        return hasFinancialAccess ? <AdminNotificationLogs /> : null;
       case "users":
         return <AdminUsers />;
       case "online":

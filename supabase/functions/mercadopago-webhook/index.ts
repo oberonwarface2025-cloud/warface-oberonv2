@@ -5,8 +5,38 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Function to log notification attempt
+async function logNotification(
+  supabaseAdmin: any,
+  purchaseId: string,
+  status: 'pending' | 'success' | 'failed',
+  messagePreview: string,
+  errorMessage?: string,
+  telegramResponse?: unknown
+) {
+  try {
+    await supabaseAdmin
+      .from('telegram_notification_logs')
+      .insert({
+        purchase_id: purchaseId,
+        notification_type: 'sale',
+        status,
+        message_preview: messagePreview.substring(0, 500),
+        error_message: errorMessage || null,
+        telegram_response: telegramResponse || null,
+        sent_at: status !== 'pending' ? new Date().toISOString() : null
+      })
+    console.log(`Notification logged: ${status} for purchase ${purchaseId}`)
+  } catch (error) {
+    console.error('Error logging notification:', error)
+  }
+}
+
 // Function to send Telegram notification
-async function sendTelegramNotification(data: {
+async function sendTelegramNotification(
+  supabaseAdmin: any,
+  purchaseId: string,
+  data: {
   planName: string
   price: number
   playerNick: string
@@ -27,6 +57,7 @@ async function sendTelegramNotification(data: {
 
   if (!telegramBotToken || !telegramChatId) {
     console.log('Telegram not configured, skipping notification')
+    await logNotification(supabaseAdmin, purchaseId, 'failed', 'Telegram not configured', 'TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set')
     return
   }
 
@@ -103,6 +134,9 @@ ${paymentMethodDisplay}
 ✅ Pagamento confirmado com sucesso!
     `.trim()
 
+    // Log pending notification
+    await logNotification(supabaseAdmin, purchaseId, 'pending', message)
+
     // Prepare inline keyboard (only if there are weapons and a weaponRequestId)
     let replyMarkup = undefined
     if (data.hasWeapons && data.weaponRequestId) {
@@ -140,14 +174,18 @@ ${paymentMethodDisplay}
       }
     )
 
+    const responseData = await telegramResponse.json()
+
     if (!telegramResponse.ok) {
-      const errorResult = await telegramResponse.text()
-      console.error('Telegram API error:', errorResult)
+      console.error('Telegram API error:', responseData)
+      await logNotification(supabaseAdmin, purchaseId, 'failed', message, JSON.stringify(responseData), responseData)
     } else {
       console.log('Telegram notification sent successfully with button:', !!replyMarkup)
+      await logNotification(supabaseAdmin, purchaseId, 'success', message, undefined, responseData)
     }
   } catch (error) {
     console.error('Error sending Telegram notification:', error)
+    await logNotification(supabaseAdmin, purchaseId, 'failed', 'Error sending notification', String(error))
   }
 }
 
@@ -395,7 +433,7 @@ Deno.serve(async (req) => {
         const playerNick = userProfile?.nick || 'Não informado'
         const playerEmail = userProfile?.email || 'Não informado'
         
-        await sendTelegramNotification({
+        await sendTelegramNotification(supabaseAdmin, purchase.id, {
           planName: shopPlan.name,
           price: planPrice,
           playerNick: playerNick,

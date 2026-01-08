@@ -23,6 +23,7 @@ import {
   ChevronRight,
   LayoutDashboard,
   X,
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -47,6 +48,7 @@ const menuItems: MenuItem[] = [
   { id: "pins", label: "PINs", icon: Key, category: "Financeiro", requiresFinancial: true },
   { id: "history", label: "Histórico", icon: History, category: "Financeiro", requiresFinancial: true },
   { id: "raffles", label: "Sorteios", icon: Gift, category: "Financeiro", requiresFinancial: true },
+  { id: "notifications", label: "Notificações", icon: Bell, category: "Financeiro", requiresFinancial: true },
   
   // Usuários
   { id: "users", label: "Usuários", icon: UserCog, category: "Usuários" },
