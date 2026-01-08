@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.migrate-weapon-images]
 verify_jwt = true
+
+[functions.resend-telegram-notification]
+verify_jwt = false
