@@ -155,6 +155,7 @@ const WeaponCatalogModal = ({
     setSubmitting(true);
     try {
       // Save weapon request to database if purchaseId is provided
+      let weaponRequestId: string | null = null;
       if (purchaseId && userId) {
         const weaponsData = selectedWeapons.map(w => ({
           id: w.id,
@@ -162,7 +163,7 @@ const WeaponCatalogModal = ({
           category: w.category
         }));
 
-        const { error: insertError } = await supabase
+        const { data: insertData, error: insertError } = await supabase
           .from("weapon_requests")
           .insert({
             user_id: userId,
@@ -171,9 +172,12 @@ const WeaponCatalogModal = ({
             weapon_count: weaponCount,
             weapons_selected: weaponsData,
             status: 'pending'
-          });
+          })
+          .select('id')
+          .single();
 
         if (insertError) throw insertError;
+        weaponRequestId = insertData?.id || null;
       }
 
       // Send all weapons in a single Telegram message
@@ -188,7 +192,8 @@ const WeaponCatalogModal = ({
           weapons: weaponsPayload,
           playerNick,
           planName,
-          requestDate: new Date().toISOString()
+          requestDate: new Date().toISOString(),
+          weaponRequestId // Include the ID for the confirmation button
         }
       });
 
