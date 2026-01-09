@@ -2,10 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { 
-  Coins, Crown, Gem, Star, QrCode, AlertTriangle, Sword, 
+  Coins, Crown, Star, QrCode, AlertTriangle, Sword, 
   Zap, Flame, Trophy, Diamond, Sparkles
 } from "lucide-react";
-
+import { GpIcon } from "@/components/icons/GpIcon";
 interface ShopPlan {
   id: string;
   name: string;
@@ -31,7 +31,7 @@ interface PlanCardProps {
   onTestPurchase: () => void;
 }
 
-const PLAN_ICONS = [Coins, Gem, Crown, Trophy, Flame];
+const PLAN_ICONS = [Coins, Crown, Crown, Trophy, Flame];
 const PLAN_GRADIENTS = [
   { from: "from-amber-400", via: "via-yellow-500", to: "to-orange-500" },
   { from: "from-cyan-400", via: "via-blue-500", to: "to-indigo-500" },
@@ -195,7 +195,7 @@ export const PlanCard = ({
                   )}
                   {plan.gp_amount > 0 && (
                     <div className="flex items-center gap-1.5">
-                      <Gem className="w-4 h-4 text-cyan-400" />
+                      <GpIcon className="w-4 h-4" />
                       <span className="text-sm font-bold text-cyan-400 font-rajdhani">
                         +{plan.gp_amount.toLocaleString()}
                       </span>
