@@ -38,12 +38,22 @@ interface Raffle {
 interface RafflePackage {
   id: string;
   raffle_id: string;
-  shop_plan_id: string;
+  shop_plan_id: string | null;
   winner_user_id: string | null;
   pin_awarded_id: string | null;
   pin_confirmed: boolean;
   drawn_at: string | null;
   shop_plan?: ShopPlan;
+  is_manual?: boolean;
+  manual_pin?: string | null;
+  manual_pin_currency?: string | null;
+  manual_description?: string | null;
+}
+
+interface ManualPackage {
+  description: string;
+  pin: string;
+  currency: string;
 }
 
 interface Participant {
@@ -87,6 +97,12 @@ const AdminRaffles = () => {
 
   // planId -> quantity (how many winners for that same package)
   const [selectedPlanQty, setSelectedPlanQty] = useState<Record<string, number>>({});
+
+  // Manual packages state
+  const [manualPackages, setManualPackages] = useState<ManualPackage[]>([]);
+  const [newManualDescription, setNewManualDescription] = useState("");
+  const [newManualPin, setNewManualPin] = useState("");
+  const [newManualCurrency, setNewManualCurrency] = useState("CASH");
 
   useEffect(() => {
     fetchData();
@@ -157,8 +173,8 @@ const AdminRaffles = () => {
 
     const planIds = Object.keys(selectedPlanQty).filter((id) => (selectedPlanQty[id] ?? 0) > 0);
 
-    if (planIds.length === 0) {
-      toast({ title: "Selecione pelo menos um pacote", variant: "destructive" });
+    if (planIds.length === 0 && manualPackages.length === 0) {
+      toast({ title: "Selecione pelo menos um pacote ou adicione um PIN manual", variant: "destructive" });
       return;
     }
 
@@ -193,17 +209,32 @@ const AdminRaffles = () => {
 
       if (raffleError) throw raffleError;
 
-      // Create raffle packages (repeat the same plan N times)
-      const packages = planIds.flatMap((planId) => {
+      // Create shop-based packages (repeat the same plan N times)
+      const shopPackages = planIds.flatMap((planId) => {
         const qty = Math.max(1, Number(selectedPlanQty[planId] ?? 1));
         return Array.from({ length: qty }, () => ({
           raffle_id: raffleData.id,
           shop_plan_id: planId,
+          is_manual: false,
         }));
       });
 
-      const { error: packagesError } = await supabase.from("raffle_packages").insert(packages);
-      if (packagesError) throw packagesError;
+      // Create manual packages
+      const manualPkgs = manualPackages.map((mp) => ({
+        raffle_id: raffleData.id,
+        shop_plan_id: null,
+        is_manual: true,
+        manual_pin: mp.pin,
+        manual_pin_currency: mp.currency,
+        manual_description: mp.description,
+      }));
+
+      const allPackages = [...shopPackages, ...manualPkgs];
+      
+      if (allPackages.length > 0) {
+        const { error: packagesError } = await supabase.from("raffle_packages").insert(allPackages);
+        if (packagesError) throw packagesError;
+      }
 
       toast({ title: "Sorteio criado com sucesso!" });
       resetForm();
@@ -225,6 +256,28 @@ const AdminRaffles = () => {
     setFormScheduledAt("");
     setSelectedPlanQty({});
     setEditingRaffle(null);
+    setManualPackages([]);
+    setNewManualDescription("");
+    setNewManualPin("");
+    setNewManualCurrency("CASH");
+  };
+
+  const addManualPackage = () => {
+    if (!newManualDescription.trim() || !newManualPin.trim()) {
+      toast({ title: "Preencha descrição e PIN", variant: "destructive" });
+      return;
+    }
+    setManualPackages((prev) => [
+      ...prev,
+      { description: newManualDescription, pin: newManualPin, currency: newManualCurrency },
+    ]);
+    setNewManualDescription("");
+    setNewManualPin("");
+    setNewManualCurrency("CASH");
+  };
+
+  const removeManualPackage = (index: number) => {
+    setManualPackages((prev) => prev.filter((_, i) => i !== index));
   };
 
   const openEditDialog = (raffle: Raffle) => {
@@ -345,21 +398,28 @@ const AdminRaffles = () => {
       // Fetch packages with shop plan info
       const { data: packagesData, error: packagesError } = await supabase
         .from("raffle_packages")
-        .select("*, pin_confirmed")
+        .select("*, pin_confirmed, is_manual, manual_pin, manual_pin_currency, manual_description")
         .eq("raffle_id", raffle.id);
 
       if (packagesError) throw packagesError;
 
-      // Fetch shop plans for packages
-      const planIds = packagesData?.map((p) => p.shop_plan_id) || [];
-      const { data: plansData } = await supabase
-        .from("shop_plans")
-        .select("id, name, cash_amount, gp_amount, crown_amount, price")
-        .in("id", planIds);
+      // Fetch shop plans for non-manual packages
+      const planIds = (packagesData || [])
+        .filter((p) => !p.is_manual && p.shop_plan_id)
+        .map((p) => p.shop_plan_id);
+      
+      let plansData: ShopPlan[] = [];
+      if (planIds.length > 0) {
+        const { data } = await supabase
+          .from("shop_plans")
+          .select("id, name, cash_amount, gp_amount, crown_amount, price")
+          .in("id", planIds);
+        plansData = data || [];
+      }
 
       const packagesWithPlans = (packagesData || []).map((pkg) => ({
         ...pkg,
-        shop_plan: plansData?.find((p) => p.id === pkg.shop_plan_id),
+        shop_plan: pkg.is_manual ? undefined : plansData.find((p) => p.id === pkg.shop_plan_id),
       }));
 
       setRafflePackages(packagesWithPlans);
@@ -487,47 +547,61 @@ const AdminRaffles = () => {
 
         usedUserIds.add(winner.user_id);
 
-        // Find an available PIN for this package
-        const { data: pinData, error: pinError } = await supabase
-          .from("cash_pins")
-          .select("id, pin_code")
-          .eq("shop_plan_id", pkg.shop_plan_id)
-          .eq("is_used", false)
-          .limit(1)
-          .single();
+        // For manual packages, no need to find a PIN - it's already defined
+        if (pkg.is_manual) {
+          // Update raffle package with winner (manual PIN already stored in manual_pin)
+          const { error: updatePackageError } = await supabase
+            .from("raffle_packages")
+            .update({
+              winner_user_id: winner.user_id,
+              drawn_at: new Date().toISOString(),
+            })
+            .eq("id", pkg.id);
 
-        if (pinError || !pinData) {
-          toast({
-            title: "Erro ao encontrar PIN",
-            description: `Não há PIN disponível para o pacote ${pkg.shop_plan?.name}`,
-            variant: "destructive",
-          });
-          continue;
+          if (updatePackageError) throw updatePackageError;
+        } else {
+          // For shop packages, find an available PIN
+          const { data: pinData, error: pinError } = await supabase
+            .from("cash_pins")
+            .select("id, pin_code")
+            .eq("shop_plan_id", pkg.shop_plan_id)
+            .eq("is_used", false)
+            .limit(1)
+            .single();
+
+          if (pinError || !pinData) {
+            toast({
+              title: "Erro ao encontrar PIN",
+              description: `Não há PIN disponível para o pacote ${pkg.shop_plan?.name}`,
+              variant: "destructive",
+            });
+            continue;
+          }
+
+          // Mark PIN as used
+          const { error: updatePinError } = await supabase
+            .from("cash_pins")
+            .update({
+              is_used: true,
+              purchased_by: winner.user_id,
+              purchased_at: new Date().toISOString(),
+            })
+            .eq("id", pinData.id);
+
+          if (updatePinError) throw updatePinError;
+
+          // Update raffle package with winner
+          const { error: updatePackageError } = await supabase
+            .from("raffle_packages")
+            .update({
+              winner_user_id: winner.user_id,
+              pin_awarded_id: pinData.id,
+              drawn_at: new Date().toISOString(),
+            })
+            .eq("id", pkg.id);
+
+          if (updatePackageError) throw updatePackageError;
         }
-
-        // Mark PIN as used
-        const { error: updatePinError } = await supabase
-          .from("cash_pins")
-          .update({
-            is_used: true,
-            purchased_by: winner.user_id,
-            purchased_at: new Date().toISOString(),
-          })
-          .eq("id", pinData.id);
-
-        if (updatePinError) throw updatePinError;
-
-        // Update raffle package with winner
-        const { error: updatePackageError } = await supabase
-          .from("raffle_packages")
-          .update({
-            winner_user_id: winner.user_id,
-            pin_awarded_id: pinData.id,
-            drawn_at: new Date().toISOString(),
-          })
-          .eq("id", pkg.id);
-
-        if (updatePackageError) throw updatePackageError;
       }
 
       toast({ title: "Sorteio realizado com sucesso! Confirme os ganhadores para finalizar." });
@@ -547,10 +621,10 @@ const AdminRaffles = () => {
 
   const handleConfirmPin = async (packageId: string) => {
     try {
-      // Load package details (might not have a PIN attached yet)
+      // Load package details
       const { data: pkg, error: pkgError } = await supabase
         .from("raffle_packages")
-        .select("id, raffle_id, shop_plan_id, winner_user_id, pin_awarded_id, pin_confirmed")
+        .select("id, raffle_id, shop_plan_id, winner_user_id, pin_awarded_id, pin_confirmed, is_manual, manual_pin")
         .eq("id", packageId)
         .single();
 
@@ -564,50 +638,61 @@ const AdminRaffles = () => {
         return;
       }
 
-      // If no PIN assigned, assign one now
-      if (!pkg.pin_awarded_id) {
-        const { data: pinData, error: pinError } = await supabase
-          .from("cash_pins")
-          .select("id")
-          .eq("shop_plan_id", pkg.shop_plan_id)
-          .eq("is_used", false)
-          .limit(1)
-          .single();
+      // For manual packages, no need to find a shop PIN - it's already defined
+      if (pkg.is_manual) {
+        // Just confirm the manual package
+        const { error: confirmError } = await supabase
+          .from("raffle_packages")
+          .update({ pin_confirmed: true })
+          .eq("id", packageId);
 
-        if (pinError || !pinData) {
-          toast({
-            title: "Sem PIN disponível",
-            description: "Não há PIN disponível para este pacote.",
-            variant: "destructive",
-          });
-          return;
+        if (confirmError) throw confirmError;
+      } else {
+        // For shop packages, if no PIN assigned, assign one now
+        if (!pkg.pin_awarded_id) {
+          const { data: pinData, error: pinError } = await supabase
+            .from("cash_pins")
+            .select("id")
+            .eq("shop_plan_id", pkg.shop_plan_id)
+            .eq("is_used", false)
+            .limit(1)
+            .single();
+
+          if (pinError || !pinData) {
+            toast({
+              title: "Sem PIN disponível",
+              description: "Não há PIN disponível para este pacote.",
+              variant: "destructive",
+            });
+            return;
+          }
+
+          const { error: pinUpdateError } = await supabase
+            .from("cash_pins")
+            .update({
+              is_used: true,
+              purchased_by: pkg.winner_user_id,
+              purchased_at: new Date().toISOString(),
+            })
+            .eq("id", pinData.id);
+
+          if (pinUpdateError) throw pinUpdateError;
+
+          const { error: attachError } = await supabase
+            .from("raffle_packages")
+            .update({ pin_awarded_id: pinData.id })
+            .eq("id", pkg.id);
+
+          if (attachError) throw attachError;
         }
 
-        const { error: pinUpdateError } = await supabase
-          .from("cash_pins")
-          .update({
-            is_used: true,
-            purchased_by: pkg.winner_user_id,
-            purchased_at: new Date().toISOString(),
-          })
-          .eq("id", pinData.id);
-
-        if (pinUpdateError) throw pinUpdateError;
-
-        const { error: attachError } = await supabase
+        const { error: confirmError } = await supabase
           .from("raffle_packages")
-          .update({ pin_awarded_id: pinData.id })
-          .eq("id", pkg.id);
+          .update({ pin_confirmed: true })
+          .eq("id", packageId);
 
-        if (attachError) throw attachError;
+        if (confirmError) throw confirmError;
       }
-
-      const { error: confirmError } = await supabase
-        .from("raffle_packages")
-        .update({ pin_confirmed: true })
-        .eq("id", packageId);
-
-      if (confirmError) throw confirmError;
 
       setRafflePackages((prev) =>
         prev.map((p) => (p.id === packageId ? { ...p, pin_confirmed: true } : p))
@@ -670,59 +755,71 @@ const AdminRaffles = () => {
     setDrawing(true);
 
     try {
-      // If there was a previous PIN awarded, mark it as unused again
-      if (pkg.pin_awarded_id) {
-        await supabase
-          .from("cash_pins")
-          .update({
-            is_used: false,
-            purchased_by: null,
-            purchased_at: null,
-          })
-          .eq("id", pkg.pin_awarded_id);
-      }
-
       // Pick a new random winner
       const newWinner = eligibleParticipants[Math.floor(Math.random() * eligibleParticipants.length)];
 
-      // Find a new available PIN
-      const { data: pinData, error: pinError } = await supabase
-        .from("cash_pins")
-        .select("id, pin_code")
-        .eq("shop_plan_id", pkg.shop_plan_id)
-        .eq("is_used", false)
-        .limit(1)
-        .single();
+      // For manual packages, just update the winner
+      if (pkg.is_manual) {
+        await supabase
+          .from("raffle_packages")
+          .update({
+            winner_user_id: newWinner.user_id,
+            pin_confirmed: false,
+            drawn_at: new Date().toISOString(),
+          })
+          .eq("id", packageId);
+      } else {
+        // If there was a previous PIN awarded, mark it as unused again
+        if (pkg.pin_awarded_id) {
+          await supabase
+            .from("cash_pins")
+            .update({
+              is_used: false,
+              purchased_by: null,
+              purchased_at: null,
+            })
+            .eq("id", pkg.pin_awarded_id);
+        }
 
-      if (pinError || !pinData) {
-        toast({
-          title: "Erro ao encontrar PIN",
-          description: `Não há PIN disponível para o pacote ${pkg.shop_plan?.name}`,
-          variant: "destructive",
-        });
-        return;
+        // Find a new available PIN
+        const { data: pinData, error: pinError } = await supabase
+          .from("cash_pins")
+          .select("id, pin_code")
+          .eq("shop_plan_id", pkg.shop_plan_id)
+          .eq("is_used", false)
+          .limit(1)
+          .single();
+
+        if (pinError || !pinData) {
+          toast({
+            title: "Erro ao encontrar PIN",
+            description: `Não há PIN disponível para o pacote ${pkg.shop_plan?.name}`,
+            variant: "destructive",
+          });
+          return;
+        }
+
+        // Mark new PIN as used
+        await supabase
+          .from("cash_pins")
+          .update({
+            is_used: true,
+            purchased_by: newWinner.user_id,
+            purchased_at: new Date().toISOString(),
+          })
+          .eq("id", pinData.id);
+
+        // Update package with new winner (not confirmed yet)
+        await supabase
+          .from("raffle_packages")
+          .update({
+            winner_user_id: newWinner.user_id,
+            pin_awarded_id: pinData.id,
+            pin_confirmed: false,
+            drawn_at: new Date().toISOString(),
+          })
+          .eq("id", packageId);
       }
-
-      // Mark new PIN as used
-      await supabase
-        .from("cash_pins")
-        .update({
-          is_used: true,
-          purchased_by: newWinner.user_id,
-          purchased_at: new Date().toISOString(),
-        })
-        .eq("id", pinData.id);
-
-      // Update package with new winner (not confirmed yet)
-      await supabase
-        .from("raffle_packages")
-        .update({
-          winner_user_id: newWinner.user_id,
-          pin_awarded_id: pinData.id,
-          pin_confirmed: false,
-          drawn_at: new Date().toISOString(),
-        })
-        .eq("id", packageId);
 
       toast({ title: "Re-sorteio realizado! Novo vencedor selecionado." });
       
@@ -932,7 +1029,7 @@ const AdminRaffles = () => {
             </div>
 
             <div className="space-y-2">
-              <Label>Selecione os Pacotes *</Label>
+              <Label>Pacotes da Loja (opcional)</Label>
               <p className="text-xs text-muted-foreground mb-2">
                 Defina quantos ganhadores terão para cada pacote (ex: 10x o mesmo pacote)
               </p>
@@ -1003,6 +1100,77 @@ const AdminRaffles = () => {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Manual PINs Section */}
+            <div className="space-y-3 border-t pt-4">
+              <Label className="flex items-center gap-2">
+                <Gift className="w-4 h-4" />
+                PINs Manuais (opcional)
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Adicione PINs personalizados que não estão cadastrados na loja
+              </p>
+
+              {/* List of added manual packages */}
+              {manualPackages.length > 0 && (
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {manualPackages.map((mp, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between p-2 bg-muted/50 rounded-lg"
+                    >
+                      <div className="flex-1">
+                        <span className="font-medium text-sm">{mp.description}</span>
+                        <div className="text-xs text-muted-foreground">
+                          PIN: <code className="bg-muted px-1 rounded">{mp.pin}</code> • {mp.currency}
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeManualPackage(idx)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add new manual package form */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                <div className="md:col-span-2">
+                  <Input
+                    placeholder="Descrição (ex: 5000 CASH)"
+                    value={newManualDescription}
+                    onChange={(e) => setNewManualDescription(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Input
+                    placeholder="PIN"
+                    value={newManualPin}
+                    onChange={(e) => setNewManualPin(e.target.value)}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <select
+                    value={newManualCurrency}
+                    onChange={(e) => setNewManualCurrency(e.target.value)}
+                    className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="CASH">CASH</option>
+                    <option value="GP">GP</option>
+                    <option value="CROWN">CROWN</option>
+                    <option value="OUTRO">OUTRO</option>
+                  </select>
+                  <Button type="button" size="sm" onClick={addManualPackage} className="h-10">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
@@ -1106,12 +1274,24 @@ const AdminRaffles = () => {
                     className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
                   >
                     <div>
-                      <span className="font-medium">{pkg.shop_plan?.name}</span>
-                      <div className="text-xs text-muted-foreground">
-                        {pkg.shop_plan?.cash_amount > 0 && `${pkg.shop_plan.cash_amount} CASH `}
-                        {pkg.shop_plan?.gp_amount > 0 && `${pkg.shop_plan.gp_amount} GP `}
-                        {pkg.shop_plan?.crown_amount > 0 && `${pkg.shop_plan.crown_amount} Crown`}
-                      </div>
+                      {pkg.is_manual ? (
+                        <>
+                          <span className="font-medium">{pkg.manual_description}</span>
+                          <Badge variant="outline" className="ml-2 text-xs">Manual</Badge>
+                          <div className="text-xs text-muted-foreground">
+                            PIN: <code className="bg-muted px-1 rounded">{pkg.manual_pin}</code> • {pkg.manual_pin_currency}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-medium">{pkg.shop_plan?.name}</span>
+                          <div className="text-xs text-muted-foreground">
+                            {pkg.shop_plan?.cash_amount && pkg.shop_plan.cash_amount > 0 && `${pkg.shop_plan.cash_amount} CASH `}
+                            {pkg.shop_plan?.gp_amount && pkg.shop_plan.gp_amount > 0 && `${pkg.shop_plan.gp_amount} GP `}
+                            {pkg.shop_plan?.crown_amount && pkg.shop_plan.crown_amount > 0 && `${pkg.shop_plan.crown_amount} Crown`}
+                          </div>
+                        </>
+                      )}
                     </div>
                     {pkg.winner_user_id ? (
                       <Badge className="bg-green-500">
@@ -1214,7 +1394,7 @@ const AdminRaffles = () => {
                             </div>
                             <div className="flex items-center gap-2">
                               <Badge className={pkg.pin_confirmed ? "bg-green-500" : "bg-yellow-500"}>
-                                {pkg.shop_plan?.name}
+                                {pkg.is_manual ? pkg.manual_description : pkg.shop_plan?.name}
                               </Badge>
                               {pkg.pin_confirmed ? (
                                 <Badge className="bg-green-600 gap-1">
