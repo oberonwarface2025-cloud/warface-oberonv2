@@ -512,30 +512,42 @@ export type Database = {
           created_at: string
           drawn_at: string | null
           id: string
+          is_manual: boolean | null
+          manual_description: string | null
+          manual_pin: string | null
+          manual_pin_currency: string | null
           pin_awarded_id: string | null
           pin_confirmed: boolean
           raffle_id: string
-          shop_plan_id: string
+          shop_plan_id: string | null
           winner_user_id: string | null
         }
         Insert: {
           created_at?: string
           drawn_at?: string | null
           id?: string
+          is_manual?: boolean | null
+          manual_description?: string | null
+          manual_pin?: string | null
+          manual_pin_currency?: string | null
           pin_awarded_id?: string | null
           pin_confirmed?: boolean
           raffle_id: string
-          shop_plan_id: string
+          shop_plan_id?: string | null
           winner_user_id?: string | null
         }
         Update: {
           created_at?: string
           drawn_at?: string | null
           id?: string
+          is_manual?: boolean | null
+          manual_description?: string | null
+          manual_pin?: string | null
+          manual_pin_currency?: string | null
           pin_awarded_id?: string | null
           pin_confirmed?: boolean
           raffle_id?: string
-          shop_plan_id?: string
+          shop_plan_id?: string | null
           winner_user_id?: string | null
         }
         Relationships: [
