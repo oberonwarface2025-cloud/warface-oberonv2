@@ -24,6 +24,7 @@ import {
   LayoutDashboard,
   X,
   Bell,
+  Vote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -69,6 +70,7 @@ const menuItems: MenuItem[] = [
   // Armas
   { id: "weapons", label: "Armas", icon: Sword, category: "Arsenal" },
   { id: "featured", label: "Destaques", icon: Sparkles, category: "Arsenal" },
+  { id: "weapon-voting", label: "Votação", icon: Vote, category: "Arsenal" },
 ];
 
 interface AdminSidebarProps {

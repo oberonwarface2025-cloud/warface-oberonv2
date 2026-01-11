@@ -932,6 +932,78 @@ export type Database = {
         }
         Relationships: []
       }
+      weapon_votes: {
+        Row: {
+          id: string
+          session_id: string
+          user_id: string
+          voted_at: string
+          weapon_id: string
+        }
+        Insert: {
+          id?: string
+          session_id: string
+          user_id: string
+          voted_at?: string
+          weapon_id: string
+        }
+        Update: {
+          id?: string
+          session_id?: string
+          user_id?: string
+          voted_at?: string
+          weapon_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weapon_votes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "weapon_votes_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "weapon_votes_weapon_id_fkey"
+            columns: ["weapon_id"]
+            isOneToOne: false
+            referencedRelation: "weapons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weapon_votes_sessions: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       weapons: {
         Row: {
           category: string
