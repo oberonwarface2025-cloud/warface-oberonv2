@@ -25,6 +25,7 @@ import AdminRaffles from "@/components/admin/AdminRaffles";
 import AdminOnlineUsers from "@/components/admin/AdminOnlineUsers";
 import AdminFeaturedWeapons from "@/components/admin/AdminFeaturedWeapons";
 import AdminNotificationLogs from "@/components/admin/AdminNotificationLogs";
+import AdminWeaponVoting from "@/components/admin/AdminWeaponVoting";
 
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
@@ -47,6 +48,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   clans: { title: "Clãs", description: "Gerencie ranking de clãs" },
   weapons: { title: "Armas", description: "Catálogo completo de armas" },
   featured: { title: "Destaques", description: "Armas em destaque na home" },
+  "weapon-voting": { title: "Votação de Armas", description: "Gerenciar votações de novas armas" },
 };
 
 const Admin = () => {
@@ -121,6 +123,8 @@ const Admin = () => {
         return <AdminWeapons />;
       case "featured":
         return <AdminFeaturedWeapons />;
+      case "weapon-voting":
+        return <AdminWeaponVoting />;
       default:
         return <AdminSettings />;
     }
