@@ -4,22 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Vote, Check, Loader2, Trophy, Clock, ChevronDown, ChevronUp } from "lucide-react";
+import { Vote, Check, Loader2, Trophy, Clock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface VotingSession {
   id: string;
@@ -43,13 +32,25 @@ interface VoteResult {
   weapon_name: string;
   weapon_image: string | null;
   vote_count: number;
+  category: string;
 }
+
+// Categorias permitidas para votação (1 voto por categoria)
+const VOTING_CATEGORIES = [
+  { id: "Médico", label: "Médico", icon: "🏥" },
+  { id: "Fuzileiro", label: "Fuzileiro", icon: "🎖️" },
+  { id: "Engenheiro", label: "Engenheiro", icon: "🔧" },
+  { id: "Sniper", label: "Sniper", icon: "🎯" },
+  { id: "Pistola", label: "Pistola", icon: "🔫" },
+  { id: "Faca", label: "Faca", icon: "🗡️" },
+];
 
 const WeaponVotingSection = () => {
   const { user } = useAuth();
   const [sessions, setSessions] = useState<VotingSession[]>([]);
   const [weapons, setWeapons] = useState<Weapon[]>([]);
-  const [userVotes, setUserVotes] = useState<Set<string>>(new Set());
+  // Map of category -> weapon_id that user voted for
+  const [userVotes, setUserVotes] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const [votingWeaponId, setVotingWeaponId] = useState<string | null>(null);
   const [activeSession, setActiveSession] = useState<VotingSession | null>(null);
@@ -57,9 +58,7 @@ const WeaponVotingSection = () => {
   const [showResults, setShowResults] = useState<string | null>(null);
   const [results, setResults] = useState<VoteResult[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [categories, setCategories] = useState<string[]>([]);
-  const [isGalleryOpen, setIsGalleryOpen] = useState(true);
+  const [activeCategory, setActiveCategory] = useState(VOTING_CATEGORIES[0].id);
 
   useEffect(() => {
     fetchData();
@@ -92,10 +91,6 @@ const WeaponVotingSection = () => {
       if (weaponsError) throw weaponsError;
       setWeapons(weaponsData || []);
 
-      // Get unique categories
-      const uniqueCategories = [...new Set(weaponsData?.map(w => w.category) || [])];
-      setCategories(uniqueCategories);
-
       // Fetch user votes if logged in and session exists
       if (user && openSession) {
         const { data: votesData, error: votesError } = await supabase
@@ -105,7 +100,16 @@ const WeaponVotingSection = () => {
           .eq("user_id", user.id);
 
         if (votesError) throw votesError;
-        setUserVotes(new Set(votesData?.map(v => v.weapon_id) || []));
+        
+        // Build map of category -> weapon_id
+        const voteMap = new Map<string, string>();
+        votesData?.forEach(vote => {
+          const weapon = weaponsData?.find(w => w.id === vote.weapon_id);
+          if (weapon) {
+            voteMap.set(weapon.category, vote.weapon_id);
+          }
+        });
+        setUserVotes(voteMap);
       }
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -114,7 +118,7 @@ const WeaponVotingSection = () => {
     }
   };
 
-  const handleVote = async (weaponId: string) => {
+  const handleVote = async (weapon: Weapon) => {
     if (!user) {
       toast.error("Você precisa estar logado para votar");
       return;
@@ -125,40 +129,58 @@ const WeaponVotingSection = () => {
       return;
     }
 
-    setVotingWeaponId(weaponId);
+    setVotingWeaponId(weapon.id);
 
     try {
-      if (userVotes.has(weaponId)) {
-        // Remove vote
+      const currentVoteForCategory = userVotes.get(weapon.category);
+      
+      if (currentVoteForCategory === weapon.id) {
+        // Remove vote if clicking on same weapon
         const { error } = await supabase
           .from("weapon_votes")
           .delete()
           .eq("session_id", activeSession.id)
-          .eq("weapon_id", weaponId)
+          .eq("weapon_id", weapon.id)
           .eq("user_id", user.id);
 
         if (error) throw error;
 
         setUserVotes(prev => {
-          const newSet = new Set(prev);
-          newSet.delete(weaponId);
-          return newSet;
+          const newMap = new Map(prev);
+          newMap.delete(weapon.category);
+          return newMap;
         });
         toast.success("Voto removido");
       } else {
-        // Add vote
+        // If already voted for another weapon in this category, remove that vote first
+        if (currentVoteForCategory) {
+          const { error: deleteError } = await supabase
+            .from("weapon_votes")
+            .delete()
+            .eq("session_id", activeSession.id)
+            .eq("weapon_id", currentVoteForCategory)
+            .eq("user_id", user.id);
+
+          if (deleteError) throw deleteError;
+        }
+
+        // Add new vote
         const { error } = await supabase
           .from("weapon_votes")
           .insert({
             session_id: activeSession.id,
-            weapon_id: weaponId,
+            weapon_id: weapon.id,
             user_id: user.id,
           });
 
         if (error) throw error;
 
-        setUserVotes(prev => new Set([...prev, weaponId]));
-        toast.success("Voto registrado!");
+        setUserVotes(prev => {
+          const newMap = new Map(prev);
+          newMap.set(weapon.category, weapon.id);
+          return newMap;
+        });
+        toast.success(`Voto para ${weapon.category} registrado!`);
       }
     } catch (error) {
       console.error("Error voting:", error);
@@ -181,7 +203,8 @@ const WeaponVotingSection = () => {
           weapon_id,
           weapons (
             name,
-            image_url
+            image_url,
+            category
           )
         `)
         .eq("session_id", session.id);
@@ -200,6 +223,7 @@ const WeaponVotingSection = () => {
             weapon_name: vote.weapons?.name || "Arma desconhecida",
             weapon_image: vote.weapons?.image_url,
             vote_count: 1,
+            category: vote.weapons?.category || "Outros",
           });
         }
       });
@@ -216,11 +240,15 @@ const WeaponVotingSection = () => {
     }
   };
 
-  const filteredWeapons = weapons.filter(weapon => {
-    const matchesSearch = weapon.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = categoryFilter === "all" || weapon.category === categoryFilter;
-    return matchesSearch && matchesCategory;
-  });
+  const getWeaponsByCategory = (category: string) => {
+    return weapons
+      .filter(w => w.category === category)
+      .filter(w => w.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  };
+
+  const getVotedCount = () => {
+    return userVotes.size;
+  };
 
   if (loading) {
     return null;
@@ -240,7 +268,7 @@ const WeaponVotingSection = () => {
             Votação de Armas
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Vote nas armas que você quer ver na loja! As mais votadas serão adicionadas ao jogo.
+            Vote em 1 arma por classe! As mais votadas serão adicionadas ao jogo.
           </p>
         </div>
 
@@ -249,7 +277,7 @@ const WeaponVotingSection = () => {
           <div className="mb-8">
             <Card className="border-primary/50 bg-gradient-to-br from-primary/5 to-transparent">
               <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                   <div>
                     <h3 className="text-xl font-semibold flex items-center gap-2">
                       {activeSession.title}
@@ -261,93 +289,130 @@ const WeaponVotingSection = () => {
                       </p>
                     )}
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    Seus votos: <span className="font-bold text-primary">{userVotes.size}</span>
+                  <div className="flex items-center gap-4">
+                    <div className="text-sm">
+                      Votos: <span className="font-bold text-primary">{getVotedCount()}/{VOTING_CATEGORIES.length}</span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Filters */}
-                <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                {/* Category votes summary */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 mb-6">
+                  {VOTING_CATEGORIES.map(cat => {
+                    const votedWeaponId = userVotes.get(cat.id);
+                    const votedWeapon = weapons.find(w => w.id === votedWeaponId);
+                    
+                    return (
+                      <div
+                        key={cat.id}
+                        className={`p-2 rounded-lg text-center text-sm ${
+                          votedWeaponId ? "bg-primary/20 border border-primary" : "bg-muted/50"
+                        }`}
+                      >
+                        <span className="text-lg">{cat.icon}</span>
+                        <p className="font-medium">{cat.label}</p>
+                        {votedWeapon ? (
+                          <p className="text-xs text-primary truncate">{votedWeapon.name}</p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">Não votou</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Search */}
+                <div className="mb-4">
                   <Input
                     placeholder="Buscar arma..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="flex-1"
+                    className="max-w-sm"
                   />
-                  <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
-                      <SelectValue placeholder="Categoria" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todas categorias</SelectItem>
-                      {categories.map(cat => (
-                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
 
-                {/* Collapsible Gallery */}
-                <Collapsible open={isGalleryOpen} onOpenChange={setIsGalleryOpen}>
-                  <CollapsibleTrigger asChild>
-                    <Button variant="ghost" className="w-full mb-4 gap-2">
-                      {isGalleryOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      {isGalleryOpen ? "Ocultar Galeria" : "Mostrar Galeria"} ({filteredWeapons.length} armas)
-                    </Button>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <ScrollArea className="h-[500px]">
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                        {filteredWeapons.map((weapon) => {
-                          const isVoted = userVotes.has(weapon.id);
-                          const isVoting = votingWeaponId === weapon.id;
+                {/* Tabs by category */}
+                <Tabs value={activeCategory} onValueChange={setActiveCategory}>
+                  <TabsList className="flex flex-wrap h-auto gap-1 mb-4">
+                    {VOTING_CATEGORIES.map(cat => {
+                      const hasVote = userVotes.has(cat.id);
+                      return (
+                        <TabsTrigger
+                          key={cat.id}
+                          value={cat.id}
+                          className={`gap-1 ${hasVote ? "data-[state=active]:bg-primary" : ""}`}
+                        >
+                          <span>{cat.icon}</span>
+                          <span className="hidden sm:inline">{cat.label}</span>
+                          {hasVote && <Check className="w-3 h-3" />}
+                        </TabsTrigger>
+                      );
+                    })}
+                  </TabsList>
 
-                          return (
-                            <Card
-                              key={weapon.id}
-                              className={`relative cursor-pointer transition-all hover:scale-105 ${
-                                isVoted ? "ring-2 ring-primary bg-primary/10" : ""
-                              }`}
-                              onClick={() => handleVote(weapon.id)}
-                            >
-                              <CardContent className="p-3">
-                                <div className="aspect-video relative mb-2 bg-muted rounded overflow-hidden">
-                                  {weapon.image_url ? (
-                                    <img
-                                      src={weapon.image_url}
-                                      alt={weapon.name}
-                                      className="w-full h-full object-contain"
-                                    />
-                                  ) : (
-                                    <div className="w-full h-full flex items-center justify-center">
-                                      <Vote className="w-8 h-8 text-muted-foreground" />
-                                    </div>
-                                  )}
-                                  {isVoted && (
-                                    <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full p-1">
-                                      <Check className="w-3 h-3" />
-                                    </div>
-                                  )}
-                                  {isVoting && (
-                                    <div className="absolute inset-0 bg-background/50 flex items-center justify-center">
-                                      <Loader2 className="w-6 h-6 animate-spin" />
-                                    </div>
-                                  )}
-                                </div>
-                                <p className="text-xs font-medium text-center line-clamp-2">
-                                  {weapon.name}
-                                </p>
-                                <p className="text-xs text-muted-foreground text-center">
-                                  {weapon.category}
-                                </p>
-                              </CardContent>
-                            </Card>
-                          );
-                        })}
-                      </div>
-                    </ScrollArea>
-                  </CollapsibleContent>
-                </Collapsible>
+                  {VOTING_CATEGORIES.map(cat => {
+                    const categoryWeapons = getWeaponsByCategory(cat.id);
+                    const votedWeaponId = userVotes.get(cat.id);
+
+                    return (
+                      <TabsContent key={cat.id} value={cat.id}>
+                        <ScrollArea className="h-[400px]">
+                          {categoryWeapons.length === 0 ? (
+                            <p className="text-center text-muted-foreground py-8">
+                              Nenhuma arma encontrada nesta categoria
+                            </p>
+                          ) : (
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                              {categoryWeapons.map((weapon) => {
+                                const isVoted = votedWeaponId === weapon.id;
+                                const isVoting = votingWeaponId === weapon.id;
+
+                                return (
+                                  <Card
+                                    key={weapon.id}
+                                    className={`relative cursor-pointer transition-all hover:scale-105 ${
+                                      isVoted ? "ring-2 ring-primary bg-primary/10" : ""
+                                    }`}
+                                    onClick={() => handleVote(weapon)}
+                                  >
+                                    <CardContent className="p-3">
+                                      <div className="aspect-video relative mb-2 bg-muted rounded overflow-hidden">
+                                        {weapon.image_url ? (
+                                          <img
+                                            src={weapon.image_url}
+                                            alt={weapon.name}
+                                            className="w-full h-full object-contain"
+                                          />
+                                        ) : (
+                                          <div className="w-full h-full flex items-center justify-center">
+                                            <Vote className="w-8 h-8 text-muted-foreground" />
+                                          </div>
+                                        )}
+                                        {isVoted && (
+                                          <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full p-1">
+                                            <Check className="w-3 h-3" />
+                                          </div>
+                                        )}
+                                        {isVoting && (
+                                          <div className="absolute inset-0 bg-background/50 flex items-center justify-center">
+                                            <Loader2 className="w-6 h-6 animate-spin" />
+                                          </div>
+                                        )}
+                                      </div>
+                                      <p className="text-xs font-medium text-center line-clamp-2">
+                                        {weapon.name}
+                                      </p>
+                                    </CardContent>
+                                  </Card>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </ScrollArea>
+                      </TabsContent>
+                    );
+                  })}
+                </Tabs>
 
                 {!user && (
                   <p className="text-center text-sm text-muted-foreground mt-4">
@@ -388,26 +453,44 @@ const WeaponVotingSection = () => {
                   </div>
 
                   {showResults === session.id && results.length > 0 && (
-                    <div className="mt-4 space-y-2">
-                      {results.slice(0, 10).map((result, index) => (
-                        <div
-                          key={result.weapon_id}
-                          className="flex items-center gap-3 p-2 rounded bg-muted/50"
-                        >
-                          <span className="w-6 text-center font-bold">
-                            {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}º`}
-                          </span>
-                          {result.weapon_image && (
-                            <img
-                              src={result.weapon_image}
-                              alt={result.weapon_name}
-                              className="w-12 h-8 object-contain bg-background rounded"
-                            />
-                          )}
-                          <span className="flex-1 font-medium">{result.weapon_name}</span>
-                          <Badge variant="secondary">{result.vote_count} votos</Badge>
-                        </div>
-                      ))}
+                    <div className="mt-4">
+                      {/* Group results by category */}
+                      {VOTING_CATEGORIES.map(cat => {
+                        const categoryResults = results
+                          .filter(r => r.category === cat.id)
+                          .slice(0, 3);
+
+                        if (categoryResults.length === 0) return null;
+
+                        return (
+                          <div key={cat.id} className="mb-4">
+                            <h5 className="font-medium text-sm mb-2 flex items-center gap-1">
+                              <span>{cat.icon}</span> {cat.label}
+                            </h5>
+                            <div className="space-y-1">
+                              {categoryResults.map((result, index) => (
+                                <div
+                                  key={result.weapon_id}
+                                  className="flex items-center gap-3 p-2 rounded bg-muted/50"
+                                >
+                                  <span className="w-6 text-center font-bold">
+                                    {index === 0 ? "🥇" : index === 1 ? "🥈" : "🥉"}
+                                  </span>
+                                  {result.weapon_image && (
+                                    <img
+                                      src={result.weapon_image}
+                                      alt={result.weapon_name}
+                                      className="w-10 h-6 object-contain bg-background rounded"
+                                    />
+                                  )}
+                                  <span className="flex-1 text-sm font-medium">{result.weapon_name}</span>
+                                  <Badge variant="secondary" className="text-xs">{result.vote_count}</Badge>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>
