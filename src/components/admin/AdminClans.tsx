@@ -118,18 +118,35 @@ const AdminClans = () => {
           });
         }
 
-        // First, temporarily set the edited clan to position 999 to avoid conflicts
-        await supabase
+        // First, temporarily set the edited clan to a high position to avoid UNIQUE conflicts
+        const { error: tempError } = await supabase
           .from("clans")
           .update({ position: 999 })
           .eq("id", editingClan.id);
 
-        // Update all affected clans positions
-        for (const update of updates) {
-          await supabase
+        if (tempError) {
+          toast.error("Erro ao preparar reordenação de posições");
+          return;
+        }
+
+        // Update affected clans in a safe order to avoid collisions
+        const orderedUpdates = [...updates].sort((a, b) => {
+          // When moving up, update higher positions first (descending) to free slots.
+          if (newPosition < oldPosition) return b.position - a.position;
+          // When moving down, update lower positions first (ascending).
+          return a.position - b.position;
+        });
+
+        for (const update of orderedUpdates) {
+          const { error: shiftError } = await supabase
             .from("clans")
             .update({ position: update.position })
             .eq("id", update.id);
+
+          if (shiftError) {
+            toast.error("Erro ao reorganizar posições dos clãs");
+            return;
+          }
         }
       }
 
