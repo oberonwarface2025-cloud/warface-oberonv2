@@ -89,11 +89,55 @@ const AdminClans = () => {
       return;
     }
 
+    const newPosition = formData.position;
+
     if (editingClan) {
+      const oldPosition = editingClan.position;
+
+      // If position changed, we need to reorganize other clans
+      if (oldPosition !== newPosition) {
+        // Get all clans except the one being edited
+        const otherClans = clans.filter(c => c.id !== editingClan.id);
+        
+        // Determine which clans need position updates
+        const updates: { id: string; position: number }[] = [];
+        
+        if (newPosition < oldPosition) {
+          // Moving up: shift clans between newPosition and oldPosition-1 down by 1
+          otherClans.forEach(c => {
+            if (c.position >= newPosition && c.position < oldPosition) {
+              updates.push({ id: c.id, position: c.position + 1 });
+            }
+          });
+        } else {
+          // Moving down: shift clans between oldPosition+1 and newPosition up by 1
+          otherClans.forEach(c => {
+            if (c.position > oldPosition && c.position <= newPosition) {
+              updates.push({ id: c.id, position: c.position - 1 });
+            }
+          });
+        }
+
+        // First, temporarily set the edited clan to position 999 to avoid conflicts
+        await supabase
+          .from("clans")
+          .update({ position: 999 })
+          .eq("id", editingClan.id);
+
+        // Update all affected clans positions
+        for (const update of updates) {
+          await supabase
+            .from("clans")
+            .update({ position: update.position })
+            .eq("id", update.id);
+        }
+      }
+
+      // Now update the edited clan with all its new data
       const { error } = await supabase
         .from("clans")
         .update({
-          position: formData.position,
+          position: newPosition,
           name: formData.name.trim(),
           tag: formData.tag.trim() || null,
           leader: formData.leader.trim() || "Sem líder",
@@ -111,8 +155,18 @@ const AdminClans = () => {
 
       toast.success("Clã atualizado com sucesso!");
     } else {
+      // For new clans, shift existing clans at or after the new position
+      const clansToShift = clans.filter(c => c.position >= newPosition);
+      
+      for (const clan of clansToShift.reverse()) {
+        await supabase
+          .from("clans")
+          .update({ position: clan.position + 1 })
+          .eq("id", clan.id);
+      }
+
       const { error } = await supabase.from("clans").insert({
-        position: formData.position,
+        position: newPosition,
         name: formData.name.trim(),
         tag: formData.tag.trim() || null,
         leader: formData.leader.trim() || "Sem líder",
@@ -122,11 +176,7 @@ const AdminClans = () => {
       });
 
       if (error) {
-        if (error.code === "23505") {
-          toast.error("Já existe um clã nessa posição");
-        } else {
-          toast.error("Erro ao adicionar clã");
-        }
+        toast.error("Erro ao adicionar clã");
         return;
       }
 
