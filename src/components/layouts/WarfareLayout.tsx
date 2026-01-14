@@ -91,7 +91,7 @@ const WarfareLayout = () => {
         .from("clans")
         .select("*")
         .order("position", { ascending: true })
-        .limit(5);
+        .limit(10);
       if (clansData) setClans(clansData);
 
       // Fetch featured weapons

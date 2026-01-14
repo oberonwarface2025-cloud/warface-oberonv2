@@ -37,9 +37,9 @@ const AdminTheme = () => {
     {
       id: "warfare" as SiteTheme,
       name: "Warfare",
-      description: "Layout completamente diferente! Estilo militar com cores oliva/dourado, estrutura bento grid e visual de elite.",
+      description: "Layout completamente diferente! Estilo militar vermelho/preto, estrutura bento grid e visual de elite.",
       icon: Shield,
-      preview: "bg-gradient-to-br from-yellow-600 via-green-800 to-black",
+      preview: "bg-gradient-to-br from-red-700 via-red-900 to-black",
     },
   ];
 

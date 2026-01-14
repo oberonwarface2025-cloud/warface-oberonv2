@@ -30,10 +30,8 @@ const ThemeSwitcher = () => {
     <Badge
       variant="outline"
       className={`gap-2 cursor-default ${
-        theme === "combat"
+        theme === "combat" || theme === "warfare"
           ? "border-primary/50 text-primary"
-          : theme === "warfare"
-          ? "border-yellow-500/50 text-yellow-500"
           : "border-border"
       }`}
       onClick={isAdmin ? () => navigate("/admin") : undefined}
