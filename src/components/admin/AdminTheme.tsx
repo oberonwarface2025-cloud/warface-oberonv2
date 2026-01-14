@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Palette, Monitor, Crosshair, Save, Zap } from "lucide-react";
+import { Palette, Monitor, Crosshair, Save, Zap, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 const AdminTheme = () => {
@@ -33,6 +33,13 @@ const AdminTheme = () => {
       description: "Tema cyberpunk com neon vermelho/laranja, animações holográficas e visual de ficção científica.",
       icon: Zap,
       preview: "bg-gradient-to-br from-red-600 via-orange-500 to-black",
+    },
+    {
+      id: "warfare" as SiteTheme,
+      name: "Warfare",
+      description: "Layout completamente diferente! Estilo militar com cores oliva/dourado, estrutura bento grid e visual de elite.",
+      icon: Shield,
+      preview: "bg-gradient-to-br from-yellow-600 via-green-800 to-black",
     },
   ];
 
@@ -68,7 +75,7 @@ const AdminTheme = () => {
           <RadioGroup
             value={selectedTheme}
             onValueChange={(value) => setSelectedTheme(value as SiteTheme)}
-            className="grid grid-cols-1 md:grid-cols-3 gap-4"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {themes.map((t) => {
               const Icon = t.icon;
@@ -127,6 +134,7 @@ const AdminTheme = () => {
           <p>• <strong>Clássico:</strong> Visual limpo e elegante, ideal para foco no conteúdo.</p>
           <p>• <strong>Tático:</strong> Visual militar com efeitos HUD e animações de combate.</p>
           <p>• <strong>Futurista:</strong> Visual cyberpunk com neons, hologramas e animações modernas.</p>
+          <p>• <strong>Warfare:</strong> Layout totalmente repaginado! Estrutura bento grid, cores oliva/dourado, visual de elite militar.</p>
         </CardContent>
       </Card>
     </div>

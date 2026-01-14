@@ -2,12 +2,29 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
-import { Crosshair, Zap } from "lucide-react";
+import { Crosshair, Zap, Shield } from "lucide-react";
 
 const ThemeSwitcher = () => {
   const { theme } = useTheme();
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
+
+  const getThemeInfo = () => {
+    switch (theme) {
+      case "oberon":
+        return { icon: Zap, label: "Clássico" };
+      case "combat":
+        return { icon: Crosshair, label: "Tático" };
+      case "futurista":
+        return { icon: Zap, label: "Futurista" };
+      case "warfare":
+        return { icon: Shield, label: "Warfare" };
+      default:
+        return { icon: Crosshair, label: "Tático" };
+    }
+  };
+
+  const { icon: ThemeIcon, label } = getThemeInfo();
 
   return (
     <Badge
@@ -15,22 +32,15 @@ const ThemeSwitcher = () => {
       className={`gap-2 cursor-default ${
         theme === "combat"
           ? "border-primary/50 text-primary"
+          : theme === "warfare"
+          ? "border-yellow-500/50 text-yellow-500"
           : "border-border"
       }`}
       onClick={isAdmin ? () => navigate("/admin") : undefined}
-      title={isAdmin ? "Alterar tema no painel admin" : `Tema: ${theme === "combat" ? "Tático" : "Clássico"}`}
+      title={isAdmin ? "Alterar tema no painel admin" : `Tema: ${label}`}
     >
-      {theme === "oberon" ? (
-        <>
-          <Zap className="w-3 h-3" />
-          <span className="hidden sm:inline text-xs">Clássico</span>
-        </>
-      ) : (
-        <>
-          <Crosshair className="w-3 h-3" />
-          <span className="hidden sm:inline text-xs">Tático</span>
-        </>
-      )}
+      <ThemeIcon className="w-3 h-3" />
+      <span className="hidden sm:inline text-xs">{label}</span>
     </Badge>
   );
 };

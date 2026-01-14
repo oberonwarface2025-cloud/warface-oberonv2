@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-export type SiteTheme = "oberon" | "combat" | "futurista";
+export type SiteTheme = "oberon" | "combat" | "futurista" | "warfare";
 
 interface ThemeContextType {
   theme: SiteTheme;
