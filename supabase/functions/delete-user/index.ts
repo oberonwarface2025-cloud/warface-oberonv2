@@ -6,6 +6,8 @@ const corsHeaders = {
 }
 
 Deno.serve(async (req) => {
+  console.log('delete-user function called');
+  
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
@@ -18,26 +20,40 @@ Deno.serve(async (req) => {
     )
 
     // Verify the requesting user is an admin
-    const authHeader = req.headers.get('Authorization')!
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      console.log('No authorization header');
+      return new Response(
+        JSON.stringify({ error: 'No authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+    
     const token = authHeader.replace('Bearer ', '')
     
     const { data: { user: requestingUser }, error: authError } = await supabaseAdmin.auth.getUser(token)
     
     if (authError || !requestingUser) {
+      console.log('Auth error:', authError?.message);
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
+    console.log('Requesting user:', requestingUser.email);
+
     // Check if requesting user is admin
-    const { data: roleData } = await supabaseAdmin
+    const { data: roleData, error: roleError } = await supabaseAdmin
       .from('user_roles')
       .select('role')
       .eq('user_id', requestingUser.id)
-      .single()
+      .maybeSingle()
 
-    if (roleData?.role !== 'admin') {
+    console.log('Role data:', roleData, 'Role error:', roleError?.message);
+
+    if (!roleData || roleData.role !== 'admin') {
+      console.log('User is not admin');
       return new Response(
         JSON.stringify({ error: 'Only admins can delete users' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -45,6 +61,7 @@ Deno.serve(async (req) => {
     }
 
     const { userId } = await req.json()
+    console.log('Target user ID:', userId);
 
     if (!userId) {
       return new Response(
@@ -61,12 +78,23 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Delete the user
+    // First, delete related data in order (to avoid foreign key issues)
+    console.log('Deleting user profile...');
+    await supabaseAdmin.from('profiles').delete().eq('id', userId)
+    
+    console.log('Deleting user roles...');
+    await supabaseAdmin.from('user_roles').delete().eq('user_id', userId)
+
+    // Delete the user from auth
+    console.log('Deleting user from auth...');
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId)
 
     if (deleteError) {
+      console.log('Delete error:', deleteError.message);
       throw deleteError
     }
+
+    console.log('User deleted successfully');
 
     return new Response(
       JSON.stringify({ success: true }),
@@ -74,6 +102,7 @@ Deno.serve(async (req) => {
     )
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
+    console.log('Error:', errorMessage);
     return new Response(
       JSON.stringify({ error: errorMessage }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
