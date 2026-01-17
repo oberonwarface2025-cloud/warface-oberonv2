@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil } from "lucide-react";
+import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil, Key } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -64,7 +64,10 @@ const AdminUsers = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editNickDialog, setEditNickDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
+  const [changePasswordDialog, setChangePasswordDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
   const [newNick, setNewNick] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const { toast } = useToast();
   const { user: currentUser, hasFinancialAccess } = useAuth();
 
@@ -285,6 +288,59 @@ const AdminUsers = () => {
     }
   };
 
+  const openChangePasswordDialog = (user: UserProfile) => {
+    setChangePasswordDialog({ open: true, user });
+    setNewPassword("");
+    setConfirmPassword("");
+  };
+
+  const handleChangePassword = async () => {
+    if (!changePasswordDialog.user) return;
+    
+    if (newPassword.length < 6) {
+      toast({
+        title: "Erro",
+        description: "A senha deve ter pelo menos 6 caracteres.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: "Erro",
+        description: "As senhas não coincidem.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setActionLoading(changePasswordDialog.user.id);
+    try {
+      const response = await supabase.functions.invoke('update-user-password', {
+        body: { userId: changePasswordDialog.user.id, newPassword },
+      });
+
+      if (response.error) throw response.error;
+
+      toast({
+        title: "Sucesso!",
+        description: `Senha de ${changePasswordDialog.user.nick || changePasswordDialog.user.email} alterada com sucesso.`,
+      });
+      setChangePasswordDialog({ open: false, user: null });
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível alterar a senha.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const filteredUsers = users.filter(
     (user) =>
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -481,6 +537,17 @@ const AdminUsers = () => {
                                 </>
                               )}
 
+                              {/* Change Password */}
+                              <DropdownMenuItem
+                                onClick={() => openChangePasswordDialog(user)}
+                                className="cursor-pointer"
+                              >
+                                <Key className="w-4 h-4 mr-2" />
+                                Alterar Senha
+                              </DropdownMenuItem>
+                              
+                              <DropdownMenuSeparator />
+
                               {/* Ban User */}
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
@@ -583,6 +650,50 @@ const AdminUsers = () => {
             </Button>
             <Button onClick={handleUpdateNick} disabled={actionLoading === editNickDialog.user?.id}>
               Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change Password Dialog */}
+      <Dialog open={changePasswordDialog.open} onOpenChange={(open) => !open && setChangePasswordDialog({ open: false, user: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar Senha</DialogTitle>
+            <DialogDescription>
+              Defina uma nova senha para {changePasswordDialog.user?.nick || changePasswordDialog.user?.email}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">Nova Senha</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Digite a nova senha..."
+                minLength={6}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirmar Senha</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirme a nova senha..."
+                minLength={6}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setChangePasswordDialog({ open: false, user: null })}>
+              Cancelar
+            </Button>
+            <Button onClick={handleChangePassword} disabled={actionLoading === changePasswordDialog.user?.id}>
+              Alterar Senha
             </Button>
           </DialogFooter>
         </DialogContent>
