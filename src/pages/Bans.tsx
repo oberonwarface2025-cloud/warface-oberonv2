@@ -313,26 +313,22 @@ const Bans = () => {
                         {ban.nick}
                       </h3>
                       <div className={`flex items-center gap-2 mt-1 ${isCombat ? "font-mono" : ""}`}>
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                          ban.reason === "FEZ O L"
-                            ? "bg-gradient-to-r from-yellow-500/30 via-orange-500/30 to-red-500/30 text-yellow-400 border-2 border-yellow-500/60 animate-pulse font-bold shadow-lg shadow-yellow-500/20"
-                            : isFuturista 
+                        {ban.reason === "FEZ O L" ? (
+                          <span className="rainbow-badge inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white border-2 border-white/30 shadow-lg">
+                            <span className="flex items-center justify-center w-5 h-5 bg-white text-black text-[10px] font-black rounded-full">PT</span>
+                            FEZ O L
+                            <span className="flex items-center justify-center w-5 h-5 bg-white text-black text-[10px] font-black rounded-full">PT</span>
+                          </span>
+                        ) : (
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
+                            isFuturista 
                               ? "bg-destructive/20 text-destructive border border-destructive/30" 
                               : "bg-muted text-muted-foreground"
-                        }`}>
-                          {ban.reason === "FEZ O L" ? (
-                            <>
-                              <span className="flex items-center justify-center w-5 h-5 bg-yellow-500 text-black text-[10px] font-black rounded-full">PT</span>
-                              FEZ O L
-                              <span className="flex items-center justify-center w-5 h-5 bg-yellow-500 text-black text-[10px] font-black rounded-full">PT</span>
-                            </>
-                          ) : (
-                            <>
-                              <Ban className="w-3 h-3" />
-                              {ban.reason}
-                            </>
-                          )}
-                        </span>
+                          }`}>
+                            <Ban className="w-3 h-3" />
+                            {ban.reason}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
