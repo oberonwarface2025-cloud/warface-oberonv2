@@ -320,8 +320,18 @@ const Bans = () => {
                               ? "bg-destructive/20 text-destructive border border-destructive/30" 
                               : "bg-muted text-muted-foreground"
                         }`}>
-                          <Ban className="w-3 h-3" />
-                          {ban.reason === "FEZ O L" ? "🏆 FEZ O L 🏆" : ban.reason}
+                          {ban.reason === "FEZ O L" ? (
+                            <>
+                              <span className="flex items-center justify-center w-5 h-5 bg-yellow-500 text-black text-[10px] font-black rounded-full">PT</span>
+                              FEZ O L
+                              <span className="flex items-center justify-center w-5 h-5 bg-yellow-500 text-black text-[10px] font-black rounded-full">PT</span>
+                            </>
+                          ) : (
+                            <>
+                              <Ban className="w-3 h-3" />
+                              {ban.reason}
+                            </>
+                          )}
                         </span>
                       </div>
                     </div>
