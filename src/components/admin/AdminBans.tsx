@@ -38,6 +38,7 @@ const BAN_REASONS = [
   "RACISMO",
   "DIVULGAÇÃO INAPROPRIADA",
   "DENUNCIA INDEVIDA",
+  "FEZ O L",
 ];
 
 const AdminBans = () => {

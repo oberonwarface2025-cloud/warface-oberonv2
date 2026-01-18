@@ -314,12 +314,14 @@ const Bans = () => {
                       </h3>
                       <div className={`flex items-center gap-2 mt-1 ${isCombat ? "font-mono" : ""}`}>
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                          isFuturista 
-                            ? "bg-destructive/20 text-destructive border border-destructive/30" 
-                            : "bg-muted text-muted-foreground"
+                          ban.reason === "FEZ O L"
+                            ? "bg-gradient-to-r from-yellow-500/30 via-orange-500/30 to-red-500/30 text-yellow-400 border-2 border-yellow-500/60 animate-pulse font-bold shadow-lg shadow-yellow-500/20"
+                            : isFuturista 
+                              ? "bg-destructive/20 text-destructive border border-destructive/30" 
+                              : "bg-muted text-muted-foreground"
                         }`}>
                           <Ban className="w-3 h-3" />
-                          {ban.reason}
+                          {ban.reason === "FEZ O L" ? "🏆 FEZ O L 🏆" : ban.reason}
                         </span>
                       </div>
                     </div>
