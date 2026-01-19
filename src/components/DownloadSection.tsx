@@ -60,20 +60,24 @@ const DownloadSection = () => {
   const handleDownload = async () => {
     if (!downloadData) return;
 
-    // Log the download
-    const { data: profile } = user 
-      ? await supabase.from("profiles").select("email, nick").eq("id", user.id).maybeSingle()
-      : { data: null };
-
-    await supabase.from("download_logs").insert({
-      download_id: downloadData.id,
-      user_id: user?.id || null,
-      user_email: profile?.email || null,
-      user_nick: profile?.nick || null,
-    });
-
-    // Open download URL
+    // Open download URL first to ensure it works
     window.open(downloadData.download_url, "_blank");
+
+    // Log the download (don't block on this)
+    try {
+      const { data: profile } = user 
+        ? await supabase.from("profiles").select("email, nick").eq("id", user.id).maybeSingle()
+        : { data: null };
+
+      await supabase.from("download_logs").insert({
+        download_id: downloadData.id,
+        user_id: user?.id || null,
+        user_email: profile?.email || null,
+        user_nick: profile?.nick || null,
+      });
+    } catch (error) {
+      console.error("Error logging download:", error);
+    }
   };
 
   return (
