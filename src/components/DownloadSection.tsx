@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 
 interface DownloadData {
   id: string;
@@ -20,6 +21,7 @@ const DownloadSection = () => {
   const [requirements, setRequirements] = useState<string[]>(["Windows 10 64-bit", "Intel Core i5-6600K", "8 GB RAM", "NVIDIA GTX 1060 6GB"]);
   const { theme } = useTheme();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isCombat = theme === "combat";
 
   useEffect(() => {
@@ -193,7 +195,7 @@ const DownloadSection = () => {
                     size="lg"
                     variant="outline"
                     className={`w-full ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
-                    onClick={() => window.location.href = "/auth"}
+                    onClick={() => navigate("/auth")}
                   >
                     {isCombat ? ">> FAZER LOGIN" : "Fazer Login / Criar Conta"}
                   </Button>
