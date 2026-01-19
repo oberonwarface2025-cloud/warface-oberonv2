@@ -24,20 +24,17 @@ const Auth = () => {
   };
 
   useEffect(() => {
-    let isMounted = true;
-    
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session && isMounted) {
-        navigate("/", { replace: true });
+      if (session) {
+        navigate("/");
       }
     };
     checkUser();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      // Only redirect on actual sign-in events, not on initial load
-      if (session && isMounted && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
-        navigate("/", { replace: true });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        navigate("/");
       }
     });
 
@@ -72,10 +69,7 @@ const Auth = () => {
     };
     fetchWallpaper();
 
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
   const handleAuth = async (e: React.FormEvent) => {

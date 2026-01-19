@@ -5,7 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "react-router-dom";
 
 interface DownloadData {
   id: string;
@@ -21,7 +20,6 @@ const DownloadSection = () => {
   const [requirements, setRequirements] = useState<string[]>(["Windows 10 64-bit", "Intel Core i5-6600K", "8 GB RAM", "NVIDIA GTX 1060 6GB"]);
   const { theme } = useTheme();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const isCombat = theme === "combat";
 
   useEffect(() => {
@@ -62,24 +60,20 @@ const DownloadSection = () => {
   const handleDownload = async () => {
     if (!downloadData) return;
 
-    // Open download URL first to ensure it works
+    // Log the download
+    const { data: profile } = user 
+      ? await supabase.from("profiles").select("email, nick").eq("id", user.id).maybeSingle()
+      : { data: null };
+
+    await supabase.from("download_logs").insert({
+      download_id: downloadData.id,
+      user_id: user?.id || null,
+      user_email: profile?.email || null,
+      user_nick: profile?.nick || null,
+    });
+
+    // Open download URL
     window.open(downloadData.download_url, "_blank");
-
-    // Log the download (don't block on this)
-    try {
-      const { data: profile } = user 
-        ? await supabase.from("profiles").select("email, nick").eq("id", user.id).maybeSingle()
-        : { data: null };
-
-      await supabase.from("download_logs").insert({
-        download_id: downloadData.id,
-        user_id: user?.id || null,
-        user_email: profile?.email || null,
-        user_nick: profile?.nick || null,
-      });
-    } catch (error) {
-      console.error("Error logging download:", error);
-    }
   };
 
   return (
@@ -195,7 +189,7 @@ const DownloadSection = () => {
                     size="lg"
                     variant="outline"
                     className={`w-full ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
-                    onClick={() => navigate("/auth")}
+                    onClick={() => window.location.href = "/auth"}
                   >
                     {isCombat ? ">> FAZER LOGIN" : "Fazer Login / Criar Conta"}
                   </Button>
