@@ -155,17 +155,46 @@ const DownloadSection = () => {
                 </div>
               </div>
 
-              <Button
-                size="lg"
-                className={`w-full shadow-glow hover:scale-105 transition-transform ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
-                onClick={handleDownload}
-                disabled={!downloadData}
-              >
-                <Download className="w-5 h-5 mr-2" />
-                {isCombat 
-                  ? `>> INICIAR DOWNLOAD [${downloadData?.file_size || "4.2 GB"}]` 
-                  : `Baixar Warface Oberon (${downloadData?.file_size || "4.2 GB"})`}
-              </Button>
+              {user ? (
+                <Button
+                  size="lg"
+                  className={`w-full shadow-glow hover:scale-105 transition-transform ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
+                  onClick={handleDownload}
+                  disabled={!downloadData}
+                >
+                  <Download className="w-5 h-5 mr-2" />
+                  {isCombat 
+                    ? `>> INICIAR DOWNLOAD [${downloadData?.file_size || "4.2 GB"}]` 
+                    : `Baixar Warface Oberon (${downloadData?.file_size || "4.2 GB"})`}
+                </Button>
+              ) : (
+                <div className="space-y-3">
+                  <Button
+                    size="lg"
+                    className={`w-full ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
+                    variant="secondary"
+                    disabled
+                  >
+                    <Download className="w-5 h-5 mr-2" />
+                    {isCombat 
+                      ? `>> ACESSO RESTRITO` 
+                      : `Download Disponível para Membros`}
+                  </Button>
+                  <p className={`text-center text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
+                    {isCombat 
+                      ? "> ERRO: Autenticação necessária. Faça login para continuar..." 
+                      : "Faça login ou crie uma conta para baixar o jogo."}
+                  </p>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className={`w-full ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
+                    onClick={() => window.location.href = "/auth"}
+                  >
+                    {isCombat ? ">> FAZER LOGIN" : "Fazer Login / Criar Conta"}
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
