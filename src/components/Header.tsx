@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Target, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift, Wifi } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift, Wifi } from "lucide-react";
+import warfaceLogo from "@/assets/warface-logo.png";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -104,9 +105,13 @@ const Header = () => {
           {/* Logo */}
           <div className="flex items-center gap-2 sm:gap-4">
             <Link to="/" className="flex items-center gap-2 group">
-              <Target className={`w-6 h-6 sm:w-7 sm:h-7 text-primary transition-all duration-300 group-hover:rotate-90 ${
-                isFuturista ? "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)] animate-pulse" : ""
-              } ${isCombat ? "group-hover:drop-shadow-[0_0_10px_hsl(var(--primary)/0.8)]" : ""}`} />
+              <img 
+                src={warfaceLogo} 
+                alt="Warface Oberon Logo" 
+                className={`w-6 h-6 sm:w-7 sm:h-7 transition-all duration-300 group-hover:rotate-12 group-hover:scale-110 ${
+                  isFuturista ? "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)]" : ""
+                } ${isCombat ? "group-hover:drop-shadow-[0_0_10px_hsl(var(--primary)/0.8)]" : ""}`}
+              />
               <span className={`text-xl sm:text-2xl font-black tracking-tight transition-all duration-500 font-orbitron ${
                 isFuturista 
                   ? "text-white group-hover:text-primary animate-text-glow" 
