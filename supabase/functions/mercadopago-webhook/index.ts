@@ -48,7 +48,7 @@ async function sendTelegramNotification(
   purchaseDate: string
   hasWeapons: boolean
   weaponCount: number
-  selectedWeapons: Array<{ name: string; category: string }> | null
+  selectedWeapons: Array<{ name: string; category: string; order_index?: number | null }> | null
   assignedPins: Array<{ pinCode: string; currencyType: string }> | null
   weaponRequestId?: string | null
 }) {
@@ -90,7 +90,10 @@ async function sendTelegramNotification(
     let weaponsSection = ''
     if (data.hasWeapons && data.selectedWeapons && data.selectedWeapons.length > 0) {
       const weaponsList = data.selectedWeapons
-        .map((w, i) => `  ${i + 1}. ${w.name} (${w.category})`)
+        .map((w, i) => {
+          const positionLabel = w.order_index != null ? `[#${w.order_index}] ` : ''
+          return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+        })
         .join('\n')
       weaponsSection = `
 🔫 *Armas Permanentes (${data.selectedWeapons.length}/${data.weaponCount}):*

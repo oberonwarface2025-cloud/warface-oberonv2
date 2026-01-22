@@ -7,6 +7,7 @@ interface WeaponInfo {
   name: string
   description?: string | null
   category?: string
+  order_index?: number | null
 }
 
 interface WeaponRequestData {
@@ -68,9 +69,10 @@ Deno.serve(async (req) => {
 
     // Check if multiple weapons were sent
     if (weapons && weapons.length > 0) {
-      // Build weapon list (all categories included)
+      // Build weapon list (all categories included) with position number
       const weaponLines = weapons.map((w) => {
-        return `• ${w.name}${w.category ? ` _(${w.category})_` : ''}`
+        const positionLabel = w.order_index != null ? `[#${w.order_index}] ` : ''
+        return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
       }).join('\n')
 
       // Build currency info

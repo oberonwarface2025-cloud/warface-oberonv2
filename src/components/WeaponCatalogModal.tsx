@@ -30,12 +30,14 @@ interface Weapon {
   description: string | null;
   image_url: string | null;
   category: string;
+  order_index: number | null;
 }
 
 interface SelectedWeapon {
   id: string;
   name: string;
   category: string;
+  order_index?: number | null;
 }
 
 interface WeaponCatalogModalProps {
@@ -100,7 +102,7 @@ const WeaponCatalogModal = ({
       while (true) {
         const { data, error } = await supabase
           .from("weapons")
-          .select("id, name, description, image_url, category")
+          .select("id, name, description, image_url, category, order_index")
           .eq("is_active", true)
           .order("category", { ascending: true })
           .order("order_index", { ascending: true })
@@ -143,7 +145,8 @@ const WeaponCatalogModal = ({
       const weaponsData: SelectedWeapon[] = selectedWeapons.map(w => ({
         id: w.id,
         name: w.name,
-        category: w.category
+        category: w.category,
+        order_index: w.order_index
       }));
       onWeaponsSelected(weaponsData);
       setSelectedWeapons([]);
@@ -160,7 +163,8 @@ const WeaponCatalogModal = ({
         const weaponsData = selectedWeapons.map(w => ({
           id: w.id,
           name: w.name,
-          category: w.category
+          category: w.category,
+          order_index: w.order_index
         }));
 
         const { data: insertData, error: insertError } = await supabase
@@ -184,7 +188,8 @@ const WeaponCatalogModal = ({
       const weaponsPayload = selectedWeapons.map(w => ({
         name: w.name,
         description: w.description,
-        category: w.category
+        category: w.category,
+        order_index: w.order_index
       }));
 
       const { error } = await supabase.functions.invoke("telegram-weapon-request", {
