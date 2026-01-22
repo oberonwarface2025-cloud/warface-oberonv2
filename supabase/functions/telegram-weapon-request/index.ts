@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     if (weapons && weapons.length > 0) {
       // Build weapon list (all categories included) with position number
       const weaponLines = weapons.map((w) => {
-        const positionLabel = w.order_index != null ? `(${w.order_index}) - ` : ''
+        const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
         return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
       }).join('\n')
 
