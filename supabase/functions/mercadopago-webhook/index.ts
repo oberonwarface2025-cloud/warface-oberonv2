@@ -91,7 +91,7 @@ async function sendTelegramNotification(
     if (data.hasWeapons && data.selectedWeapons && data.selectedWeapons.length > 0) {
       const weaponsList = data.selectedWeapons
         .map((w, i) => {
-          const positionLabel = w.order_index != null ? `(${w.order_index}) - ` : ''
+          const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
           return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
         })
         .join('\n')
