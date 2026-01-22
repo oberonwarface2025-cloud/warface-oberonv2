@@ -48,6 +48,7 @@ interface Weapon {
   image_url: string | null;
   category: string;
   weapon_type: string;
+  order_index: number | null;
 }
 
 interface SelectedWeapon {
@@ -55,6 +56,7 @@ interface SelectedWeapon {
   name: string;
   category: string;
   image_url?: string | null;
+  order_index?: number | null;
 }
 
 const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
@@ -153,7 +155,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
     try {
       const { data, error } = await supabase
         .from("weapons")
-        .select("id, name, description, image_url, category, weapon_type")
+        .select("id, name, description, image_url, category, weapon_type, order_index")
         .eq("is_active", true)
         .order("category", { ascending: true })
         .order("order_index", { ascending: true });
@@ -380,7 +382,8 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
       const weaponsToSend: SelectedWeapon[] = cart.map(w => ({
         id: w.id,
         name: w.name,
-        category: w.category
+        category: w.category,
+        order_index: w.order_index
       }));
       
       // Create test purchase in database
