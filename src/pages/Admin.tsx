@@ -11,6 +11,7 @@ import AdminUpdates from "@/components/admin/AdminUpdates";
 import AdminCommunity from "@/components/admin/AdminCommunity";
 import AdminTheme from "@/components/admin/AdminTheme";
 import AdminBans from "@/components/admin/AdminBans";
+import AdminBanHistory from "@/components/admin/AdminBanHistory";
 import AdminShop from "@/components/admin/AdminShop";
 import AdminEula from "@/components/admin/AdminEula";
 import AdminSettings from "@/components/admin/AdminSettings";
@@ -39,6 +40,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   users: { title: "Usuários", description: "Gerencie contas de usuários" },
   online: { title: "Usuários Online", description: "Monitore usuários conectados" },
   bans: { title: "Banimentos", description: "Gerencie banimentos de jogadores" },
+  "ban-history": { title: "Histórico de Bans", description: "Sistema completo de histórico de banimentos" },
   staff: { title: "Equipe", description: "Gerencie membros da equipe" },
   news: { title: "Notícias", description: "Publique e edite notícias" },
   updates: { title: "Atualizações", description: "Gerencie changelogs e updates" },
@@ -105,6 +107,8 @@ const Admin = () => {
         return <AdminOnlineUsers />;
       case "bans":
         return <AdminBans />;
+      case "ban-history":
+        return <AdminBanHistory />;
       case "staff":
         return <AdminStaff />;
       case "news":
