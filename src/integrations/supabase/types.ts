@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      ban_history: {
+        Row: {
+          admin_nick: string | null
+          ban_number: number
+          ban_type: string
+          banned_at: string
+          category: string
+          created_at: string
+          created_by: string | null
+          duration_days: number | null
+          expires_at: string | null
+          id: string
+          nick: string
+          reason: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_nick?: string | null
+          ban_number?: number
+          ban_type: string
+          banned_at?: string
+          category: string
+          created_at?: string
+          created_by?: string | null
+          duration_days?: number | null
+          expires_at?: string | null
+          id?: string
+          nick: string
+          reason: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_nick?: string | null
+          ban_number?: number
+          ban_type?: string
+          banned_at?: string
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          duration_days?: number | null
+          expires_at?: string | null
+          id?: string
+          nick?: string
+          reason?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       bans: {
         Row: {
           banned_at: string | null
