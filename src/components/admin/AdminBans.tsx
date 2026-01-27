@@ -54,6 +54,7 @@ interface UserBanSummary {
   totalBans: number;
   accountBans: number;
   chatBans: number;
+  temporaryBans: number;
   hasPermanentBan: boolean;
   bans: BanHistoryRecord[];
 }
@@ -270,6 +271,7 @@ const AdminBans = () => {
           totalBans: 0,
           accountBans: 0,
           chatBans: 0,
+          temporaryBans: 0,
           hasPermanentBan: false,
           bans: []
         });
@@ -277,6 +279,12 @@ const AdminBans = () => {
       const summary = userMap.get(nickLower)!;
       summary.bans.push(ban);
       summary.totalBans++;
+      
+      // Contabilizar banimentos temporários
+      if (ban.ban_type === 'temporary') {
+        summary.temporaryBans++;
+      }
+      
       if (ban.category === 'account') {
         summary.accountBans++;
         if (ban.ban_type === 'permanent') {
@@ -630,9 +638,10 @@ const AdminBans = () => {
     ban.nick.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredUsers = getUserSummaries().filter(u =>
-    u.nick.toLowerCase().includes(historySearchTerm.toLowerCase())
-  );
+  // Filtrar apenas usuários que têm banimentos temporários (já têm strikes)
+  const filteredUsers = getUserSummaries()
+    .filter(u => u.temporaryBans > 0) // Apenas quem tem banimentos temporários (strikes)
+    .filter(u => u.nick.toLowerCase().includes(historySearchTerm.toLowerCase()));
 
   // =============== RENDER ===============
   return (
@@ -1081,33 +1090,33 @@ const AdminBans = () => {
 
               <div className="flex flex-wrap gap-2 items-center">
                 <p className="text-sm text-muted-foreground">
-                  Sistema de 3 strikes: ao atingir 3 banimentos (chat + conta), o jogador deve receber ban permanente.
+                  Jogadores com banimentos temporários (strikes). Ao atingir 3 strikes, o próximo ban será permanente.
                 </p>
               </div>
 
               {/* Estatísticas rápidas */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 bg-muted/50 rounded-lg">
-                  <div className="text-2xl font-bold">{getUserSummaries().length}</div>
-                  <div className="text-sm text-muted-foreground">Total de jogadores</div>
+                  <div className="text-2xl font-bold">{getUserSummaries().filter(u => u.temporaryBans > 0).length}</div>
+                  <div className="text-sm text-muted-foreground">Jogadores com strikes</div>
+                </div>
+                <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+                  <div className="text-2xl font-bold text-yellow-600">
+                    {getUserSummaries().filter(u => u.temporaryBans === 1).length}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Com 1 strike</div>
                 </div>
                 <div className="p-4 bg-orange-500/10 border border-orange-500/30 rounded-lg">
                   <div className="text-2xl font-bold text-orange-500">
-                    {getUserSummaries().filter(u => u.totalBans >= 2 && !u.hasPermanentBan).length}
+                    {getUserSummaries().filter(u => u.temporaryBans >= 2 && !u.hasPermanentBan).length}
                   </div>
-                  <div className="text-sm text-muted-foreground">Com 2 strikes (próximo é perm.)</div>
+                  <div className="text-sm text-muted-foreground">Com 2+ strikes (próximo é perm.)</div>
                 </div>
                 <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-lg">
                   <div className="text-2xl font-bold text-destructive">
                     {getUserSummaries().filter(u => u.hasPermanentBan).length}
                   </div>
-                  <div className="text-sm text-muted-foreground">Com ban permanente</div>
-                </div>
-                <div className="p-4 bg-secondary/50 rounded-lg">
-                  <div className="text-2xl font-bold">
-                    {getUserSummaries().filter(u => u.chatBans > 0).length}
-                  </div>
-                  <div className="text-sm text-muted-foreground">Com ban de chat</div>
+                  <div className="text-sm text-muted-foreground">Já com ban permanente</div>
                 </div>
               </div>
 
@@ -1117,7 +1126,7 @@ const AdminBans = () => {
                 </div>
               ) : filteredUsers.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  {historySearchTerm ? "Nenhum resultado encontrado" : "Nenhum banimento cadastrado"}
+                  {historySearchTerm ? "Nenhum resultado encontrado" : "Nenhum jogador com banimentos temporários"}
                 </div>
               ) : (
                 <div className="rounded-md border">
