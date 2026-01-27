@@ -123,6 +123,7 @@ const AdminBans = () => {
   const [formDuration, setFormDuration] = useState<number>(7);
   const [formCustomExpiry, setFormCustomExpiry] = useState<Date | undefined>(undefined);
   const [formUseCustomExpiry, setFormUseCustomExpiry] = useState(false);
+  const [formBanDate, setFormBanDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     fetchBans();
@@ -298,13 +299,15 @@ const AdminBans = () => {
     }
 
     let expiresAtDate: string | null = null;
+    const bannedAtDate = formBanDate ? formBanDate.toISOString() : new Date().toISOString();
+    
     if (finalBanType === 'temporary') {
       if (formUseCustomExpiry && formCustomExpiry) {
         expiresAtDate = formCustomExpiry.toISOString();
       } else if (formDuration) {
-        const expireDate = new Date();
-        expireDate.setDate(expireDate.getDate() + formDuration);
-        expiresAtDate = expireDate.toISOString();
+        const baseDate = formBanDate ? new Date(formBanDate) : new Date();
+        baseDate.setDate(baseDate.getDate() + formDuration);
+        expiresAtDate = baseDate.toISOString();
       }
     }
 
@@ -316,6 +319,7 @@ const AdminBans = () => {
         ban_number: banNumber,
         reason: formReason,
         duration_days: finalBanType === 'temporary' ? formDuration : null,
+        banned_at: bannedAtDate,
         expires_at: expiresAtDate,
         created_by: user?.id,
         admin_nick: adminNick || 'Admin',
@@ -343,6 +347,7 @@ const AdminBans = () => {
     setFormDuration(7);
     setFormCustomExpiry(undefined);
     setFormUseCustomExpiry(false);
+    setFormBanDate(undefined);
   };
 
   // =============== EDIT FUNCTIONS (Legacy) ===============
@@ -746,6 +751,47 @@ const AdminBans = () => {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  {/* Ban Date */}
+                  <div>
+                    <Label>Data do Banimento (opcional)</Label>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Deixe em branco para usar a data atual
+                    </p>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !formBanDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {formBanDate ? format(formBanDate, "dd/MM/yyyy") : <span>Data atual (hoje)</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={formBanDate}
+                          onSelect={setFormBanDate}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {formBanDate && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="mt-1 text-xs"
+                        onClick={() => setFormBanDate(undefined)}
+                      >
+                        Usar data atual
+                      </Button>
+                    )}
                   </div>
 
                   {/* Info Box */}
