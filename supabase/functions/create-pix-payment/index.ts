@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { shopPlanId, couponCode, selectedWeapons } = await req.json()
+    const { shopPlanId, couponCode, selectedWeapons, quantity = 1 } = await req.json()
 
     if (!shopPlanId) {
       return new Response(
@@ -38,6 +38,8 @@ Deno.serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    const purchaseQuantity = Math.min(Math.max(1, quantity), 10) // Limit 1-10
 
     // Get shop plan details
     const { data: shopPlan, error: planError } = await supabaseAdmin
@@ -84,12 +86,13 @@ Deno.serve(async (req) => {
       console.log(`Applying coupon ${couponCode}: ${discountPercent}% discount`)
     }
 
-    // Calculate final price with discount
+    // Calculate final price with discount and quantity
     const originalPrice = Number(shopPlan.price)
     const discountAmount = (originalPrice * discountPercent) / 100
-    const finalPrice = Math.max(originalPrice - discountAmount, 0.01) // Minimum 0.01
+    const pricePerUnit = Math.max(originalPrice - discountAmount, 0.01)
+    const finalPrice = pricePerUnit * purchaseQuantity
 
-    console.log(`Price calculation: Original=${originalPrice}, Discount=${discountPercent}%, Final=${finalPrice}`)
+    console.log(`Price calculation: Original=${originalPrice}, Discount=${discountPercent}%, PricePerUnit=${pricePerUnit}, Quantity=${purchaseQuantity}, Final=${finalPrice}`)
 
     // Check if this is a weapon-only plan (no currencies needed)
     const isWeaponOnlyPlan = shopPlan.plan_type?.startsWith('weapon_') || shopPlan.has_permanent_weapons
@@ -101,7 +104,7 @@ Deno.serve(async (req) => {
       if (shopPlan.crown_amount > 0) requiredCurrencies.push('CROWN');
       if (shopPlan.gp_amount > 0) requiredCurrencies.push('GP');
 
-      // Check if there are available PINs for each required currency (only for non-weapon plans)
+      // Check if there are enough available PINs for each required currency (multiplied by quantity)
       for (const currency of requiredCurrencies) {
         const { data: availablePins, error: pinsError } = await supabaseAdmin
           .from('cash_pins')
@@ -109,11 +112,11 @@ Deno.serve(async (req) => {
           .eq('shop_plan_id', shopPlanId)
           .eq('currency_type', currency)
           .eq('is_used', false)
-          .limit(1)
+          .limit(purchaseQuantity)
 
-        if (pinsError || !availablePins || availablePins.length === 0) {
+        if (pinsError || !availablePins || availablePins.length < purchaseQuantity) {
           return new Response(
-            JSON.stringify({ error: `No ${currency} PINs available for this package` }),
+            JSON.stringify({ error: `Not enough ${currency} PINs available for ${purchaseQuantity} packages` }),
             { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           )
         }
@@ -138,15 +141,16 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Build description based on currencies
+    // Build description based on currencies and quantity
     const descParts: string[] = [];
-    if (shopPlan.cash_amount > 0) descParts.push(`${shopPlan.cash_amount} Cash`);
-    if (shopPlan.crown_amount > 0) descParts.push(`${shopPlan.crown_amount} Crown`);
-    if (shopPlan.gp_amount > 0) descParts.push(`${shopPlan.gp_amount} GP`);
+    if (shopPlan.cash_amount > 0) descParts.push(`${shopPlan.cash_amount * purchaseQuantity} Cash`);
+    if (shopPlan.crown_amount > 0) descParts.push(`${shopPlan.crown_amount * purchaseQuantity} Crown`);
+    if (shopPlan.gp_amount > 0) descParts.push(`${shopPlan.gp_amount * purchaseQuantity} GP`);
     
+    const quantityText = purchaseQuantity > 1 ? ` (${purchaseQuantity}x)` : ''
     const description = discountPercent > 0 
-      ? `${shopPlan.name} - ${descParts.join(' + ')} (${discountPercent}% OFF)`
-      : `${shopPlan.name} - ${descParts.join(' + ')}`
+      ? `${shopPlan.name}${quantityText} - ${descParts.join(' + ')} (${discountPercent}% OFF)`
+      : `${shopPlan.name}${quantityText} - ${descParts.join(' + ')}`
     
     const paymentData = {
       transaction_amount: Number(finalPrice.toFixed(2)),
@@ -155,6 +159,12 @@ Deno.serve(async (req) => {
       payer: {
         email: user.email,
       },
+      external_reference: JSON.stringify({
+        userId: user.id,
+        shopPlanId,
+        couponId: appliedCouponId,
+        quantity: purchaseQuantity
+      }),
       notification_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/mercadopago-webhook`,
     }
 
