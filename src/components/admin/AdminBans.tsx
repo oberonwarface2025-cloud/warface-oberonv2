@@ -225,6 +225,13 @@ const AdminBans = () => {
     ).length;
   };
 
+  const getTotalBanCount = (nick: string): number => {
+    return historyBans.filter(b => 
+      b.nick.toLowerCase() === nick.toLowerCase() && 
+      b.status !== 'removed'
+    ).length;
+  };
+
   const hasPermanentAccountBan = (nick: string): boolean => {
     return historyBans.some(b => 
       b.nick.toLowerCase() === nick.toLowerCase() && 
@@ -232,6 +239,19 @@ const AdminBans = () => {
       b.ban_type === 'permanent' &&
       b.status !== 'removed'
     );
+  };
+
+  const getLastBanForUser = (nick: string): BanHistoryRecord | null => {
+    const userBans = historyBans.filter(b => 
+      b.nick.toLowerCase() === nick.toLowerCase() && 
+      b.status !== 'removed'
+    ).sort((a, b) => new Date(b.banned_at).getTime() - new Date(a.banned_at).getTime());
+    return userBans.length > 0 ? userBans[0] : null;
+  };
+
+  const shouldShowPermanentWarning = (nick: string, category: 'account' | 'chat'): boolean => {
+    const totalBans = getTotalBanCount(nick);
+    return totalBans >= 2; // Se já tem 2, o próximo será o 3º = permanente
   };
 
   const nextBanNumber = (): number | null => {
@@ -270,6 +290,37 @@ const AdminBans = () => {
     return Array.from(userMap.values());
   };
 
+  // Função para buscar sugestões de nicks que já foram banidos
+  const getNickSuggestions = (searchText: string): string[] => {
+    if (!searchText || searchText.length < 2) return [];
+    const uniqueNicks = new Set(historyBans.map(b => b.nick));
+    return Array.from(uniqueNicks)
+      .filter(nick => nick.toLowerCase().includes(searchText.toLowerCase()))
+      .slice(0, 5);
+  };
+
+  const [nickSuggestions, setNickSuggestions] = useState<string[]>([]);
+
+  // Atualizar sugestões quando o nick muda
+  useEffect(() => {
+    if (formNick.length >= 2) {
+      setNickSuggestions(getNickSuggestions(formNick));
+    } else {
+      setNickSuggestions([]);
+    }
+  }, [formNick, historyBans]);
+
+  const selectNickFromSuggestion = (nick: string) => {
+    setFormNick(nick);
+    setNickSuggestions([]);
+    
+    // Preencher informações do último ban
+    const lastBan = getLastBanForUser(nick);
+    if (lastBan) {
+      toast.info(`Último ban: ${lastBan.reason} (${lastBan.category === 'chat' ? 'Chat' : 'Conta'}) em ${new Date(lastBan.banned_at).toLocaleDateString("pt-BR")}`);
+    }
+  };
+
   // =============== UNIFIED NEW BAN SUBMIT ===============
   const handleNewBanSubmit = async () => {
     if (!formNick || !formReason) {
@@ -278,6 +329,7 @@ const AdminBans = () => {
     }
 
     const accountBanCount = getAccountBanCount(formNick);
+    const totalBanCount = getTotalBanCount(formNick);
     const hasPermanent = hasPermanentAccountBan(formNick);
 
     if (hasPermanent && formCategory === 'account') {
@@ -292,11 +344,21 @@ const AdminBans = () => {
 
     let banNumber = 1;
     let finalBanType = formBanType;
+    let showPermanentWarning = false;
 
     if (formCategory === 'account') {
       banNumber = accountBanCount + 1;
-      if (banNumber === 3) {
+      // Se for o 3º banimento de conta OU se o total de bans atingir 3, força permanente
+      if (banNumber === 3 || (totalBanCount + 1) >= 3) {
         finalBanType = 'permanent';
+        showPermanentWarning = true;
+      }
+    } else {
+      // Ban de chat: se o total de bans atingir 3, mostra aviso mas não força permanente
+      if ((totalBanCount + 1) >= 3) {
+        showPermanentWarning = true;
+        // Para chat, sugerir ban permanente de conta ao invés de forçar
+        toast.warning(`Atenção: Este é o ${totalBanCount + 1}º banimento do jogador. Considere aplicar ban permanente de CONTA.`);
       }
     }
 
@@ -330,7 +392,12 @@ const AdminBans = () => {
 
       if (error) throw error;
 
-      toast.success(`Banimento ${formCategory === 'chat' ? 'de chat' : `#${banNumber} de conta`} adicionado!`);
+      if (finalBanType === 'permanent' && formCategory === 'account') {
+        toast.success(`🔒 BANIMENTO PERMANENTE aplicado! Este foi o ${banNumber}º banimento de conta do jogador.`);
+      } else {
+        toast.success(`Banimento ${formCategory === 'chat' ? 'de chat' : `#${banNumber} de conta`} adicionado!`);
+      }
+      
       setIsNewBanDialogOpen(false);
       resetNewBanForm();
       fetchBans();
@@ -522,9 +589,18 @@ const AdminBans = () => {
   const getUserTags = (summary: UserBanSummary) => {
     const tags: JSX.Element[] = [];
     
+    // Aviso de 3 strikes
+    if (summary.totalBans >= 2 && !summary.hasPermanentBan) {
+      tags.push(
+        <Badge key="warning-perm" className="bg-orange-500 hover:bg-orange-600 gap-1 animate-pulse">
+          <AlertTriangle className="w-3 h-3" /> Próximo = Permanente!
+        </Badge>
+      );
+    }
+    
     if (summary.accountBans >= 2) {
       tags.push(
-        <Badge key="reincidente" className="bg-orange-500 hover:bg-orange-600 gap-1">
+        <Badge key="reincidente" variant="secondary" className="gap-1">
           <AlertTriangle className="w-3 h-3" /> Reincidente
         </Badge>
       );
@@ -588,22 +664,77 @@ const AdminBans = () => {
                 </DialogHeader>
                 <div className="space-y-4">
                   {/* Nick */}
-                  <div>
+                  <div className="relative">
                     <Label htmlFor="newNick">Nick do Jogador *</Label>
                     <Input
                       id="newNick"
                       value={formNick}
                       onChange={(e) => setFormNick(e.target.value)}
                       placeholder="Nome do jogador"
+                      autoComplete="off"
                     />
-                    {formNick && formCategory === 'account' && (
-                      <div className="mt-2 text-sm text-muted-foreground">
+                    {/* Sugestões de nick */}
+                    {nickSuggestions.length > 0 && (
+                      <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg">
+                        <div className="p-2 text-xs text-muted-foreground border-b">
+                          Jogadores com histórico:
+                        </div>
+                        {nickSuggestions.map((nick) => {
+                          const totalBans = getTotalBanCount(nick);
+                          const lastBan = getLastBanForUser(nick);
+                          return (
+                            <button
+                              key={nick}
+                              type="button"
+                              className="w-full px-3 py-2 text-left hover:bg-accent flex items-center justify-between"
+                              onClick={() => selectNickFromSuggestion(nick)}
+                            >
+                              <span className="font-medium">{nick}</span>
+                              <div className="flex items-center gap-2">
+                                <Badge variant={totalBans >= 2 ? "destructive" : "secondary"} className="text-xs">
+                                  {totalBans} ban{totalBans !== 1 ? 's' : ''}
+                                </Badge>
+                                {lastBan && (
+                                  <span className="text-xs text-muted-foreground">
+                                    {lastBan.category === 'chat' ? '💬' : '🔒'}
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {formNick && (
+                      <div className="mt-2 space-y-1">
                         {hasPermanentAccountBan(formNick) ? (
-                          <span className="text-destructive font-medium">
-                            ⚠️ Este usuário já possui banimento permanente de conta
-                          </span>
+                          <div className="text-sm text-destructive font-medium flex items-center gap-1">
+                            <Ban className="w-4 h-4" />
+                            Este usuário já possui banimento permanente de conta
+                          </div>
                         ) : (
-                          <>Banimentos de conta: {getAccountBanCount(formNick)}/3</>
+                          <>
+                            <div className="text-sm text-muted-foreground">
+                              Banimentos de conta: {getAccountBanCount(formNick)}/3 | Total: {getTotalBanCount(formNick)}
+                            </div>
+                            {/* Aviso de ban permanente no 3º strike */}
+                            {getTotalBanCount(formNick) >= 2 && (
+                              <div className="p-2 bg-destructive/10 border border-destructive/30 rounded-lg">
+                                <p className="text-sm text-destructive font-medium flex items-center gap-2">
+                                  <AlertTriangle className="w-4 h-4" />
+                                  Atenção: Este será o 3º banimento! Considere aplicar ban PERMANENTE.
+                                </p>
+                              </div>
+                            )}
+                          </>
+                        )}
+                        {/* Mostrar último ban */}
+                        {getLastBanForUser(formNick) && (
+                          <div className="p-2 bg-muted rounded-lg text-sm">
+                            <strong>Último ban:</strong> {getLastBanForUser(formNick)?.reason} 
+                            ({getLastBanForUser(formNick)?.category === 'chat' ? 'Chat' : 'Conta'}) 
+                            em {new Date(getLastBanForUser(formNick)!.banned_at).toLocaleDateString("pt-BR")}
+                          </div>
                         )}
                       </div>
                     )}
@@ -948,9 +1079,37 @@ const AdminBans = () => {
                 />
               </div>
 
-              <p className="text-sm text-muted-foreground">
-                Sistema completo de histórico de banimentos. Cada jogador pode ter no máximo 3 banimentos de conta.
-              </p>
+              <div className="flex flex-wrap gap-2 items-center">
+                <p className="text-sm text-muted-foreground">
+                  Sistema de 3 strikes: ao atingir 3 banimentos (chat + conta), o jogador deve receber ban permanente.
+                </p>
+              </div>
+
+              {/* Estatísticas rápidas */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="p-4 bg-muted/50 rounded-lg">
+                  <div className="text-2xl font-bold">{getUserSummaries().length}</div>
+                  <div className="text-sm text-muted-foreground">Total de jogadores</div>
+                </div>
+                <div className="p-4 bg-orange-500/10 border border-orange-500/30 rounded-lg">
+                  <div className="text-2xl font-bold text-orange-500">
+                    {getUserSummaries().filter(u => u.totalBans >= 2 && !u.hasPermanentBan).length}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Com 2 strikes (próximo é perm.)</div>
+                </div>
+                <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-lg">
+                  <div className="text-2xl font-bold text-destructive">
+                    {getUserSummaries().filter(u => u.hasPermanentBan).length}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Com ban permanente</div>
+                </div>
+                <div className="p-4 bg-secondary/50 rounded-lg">
+                  <div className="text-2xl font-bold">
+                    {getUserSummaries().filter(u => u.chatBans > 0).length}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Com ban de chat</div>
+                </div>
+              </div>
 
               {historyLoading ? (
                 <div className="text-center py-8 text-muted-foreground">
@@ -966,6 +1125,7 @@ const AdminBans = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Jogador</TableHead>
+                        <TableHead>Total de Strikes</TableHead>
                         <TableHead>Banimentos de Conta</TableHead>
                         <TableHead>Banimentos de Chat</TableHead>
                         <TableHead>Tags</TableHead>
@@ -974,14 +1134,25 @@ const AdminBans = () => {
                     </TableHeader>
                     <TableBody>
                       {filteredUsers.map((summary) => (
-                        <TableRow key={summary.nick}>
+                        <TableRow key={summary.nick} className={summary.totalBans >= 2 && !summary.hasPermanentBan ? "bg-orange-500/5" : ""}>
                           <TableCell className="font-medium flex items-center gap-2">
                             <User className="w-4 h-4 text-muted-foreground" />
                             {summary.nick}
                           </TableCell>
                           <TableCell>
+                            <Badge 
+                              variant={summary.totalBans >= 3 ? "destructive" : summary.totalBans >= 2 ? "default" : "secondary"}
+                              className={summary.totalBans >= 2 && summary.totalBans < 3 ? "bg-orange-500 hover:bg-orange-600" : ""}
+                            >
+                              {summary.totalBans}/3
+                            </Badge>
+                            {summary.totalBans >= 2 && !summary.hasPermanentBan && (
+                              <span className="ml-2 text-xs text-orange-500">⚠️</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
                             <span className={summary.accountBans >= 3 ? "text-destructive font-bold" : ""}>
-                              {summary.accountBans}/3
+                              {summary.accountBans}
                             </span>
                           </TableCell>
                           <TableCell>{summary.chatBans}</TableCell>
