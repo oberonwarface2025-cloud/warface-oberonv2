@@ -17,6 +17,8 @@ interface BanRecord {
   status: string;
   expires_at: string | null;
   is_permanent: boolean;
+  source: 'bans' | 'ban_history';
+  category?: 'account' | 'chat';
 }
 
 const Bans = () => {
@@ -34,14 +36,56 @@ const Bans = () => {
 
   const fetchBans = async () => {
     try {
-      const { data, error } = await supabase
+      // Fetch legacy bans from 'bans' table
+      const { data: legacyBans, error: legacyError } = await supabase
         .from("bans")
         .select("*")
         .order("created_at", { ascending: false })
         .order("banned_at", { ascending: false });
 
-      if (error) throw error;
-      setBans(data || []);
+      if (legacyError) throw legacyError;
+
+      // Fetch ALL bans from ban_history (both chat and account)
+      const { data: historyBans, error: historyError } = await supabase
+        .from("ban_history")
+        .select("*")
+        .neq("status", "removed")
+        .order("created_at", { ascending: false });
+
+      if (historyError) throw historyError;
+
+      // Map legacy bans
+      const mappedLegacy: BanRecord[] = (legacyBans || []).map((ban) => ({
+        id: ban.id,
+        nick: ban.nick,
+        reason: ban.reason,
+        banned_at: ban.banned_at || ban.created_at,
+        status: ban.status,
+        expires_at: ban.expires_at,
+        is_permanent: ban.is_permanent ?? true,
+        source: 'bans' as const,
+        category: 'account' as const,
+      }));
+
+      // Map history bans
+      const mappedHistory: BanRecord[] = (historyBans || []).map((ban) => ({
+        id: ban.id,
+        nick: ban.nick,
+        reason: ban.reason,
+        banned_at: ban.banned_at,
+        status: ban.status,
+        expires_at: ban.expires_at,
+        is_permanent: ban.ban_type === 'permanent',
+        source: 'ban_history' as const,
+        category: ban.category as 'account' | 'chat',
+      }));
+
+      // Combine and sort by date
+      const allBans = [...mappedLegacy, ...mappedHistory].sort((a, b) => 
+        new Date(b.banned_at).getTime() - new Date(a.banned_at).getTime()
+      );
+
+      setBans(allBans);
     } catch (error) {
       console.error("Error fetching bans:", error);
     } finally {
