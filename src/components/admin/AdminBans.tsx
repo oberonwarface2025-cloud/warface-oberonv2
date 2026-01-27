@@ -263,6 +263,7 @@ const AdminBans = () => {
   const getUserSummaries = (): UserBanSummary[] => {
     const userMap = new Map<string, UserBanSummary>();
 
+    // Incluir banimentos da tabela ban_history
     historyBans.forEach(ban => {
       const nickLower = ban.nick.toLowerCase();
       if (!userMap.has(nickLower)) {
@@ -295,13 +296,62 @@ const AdminBans = () => {
       }
     });
 
+    // Incluir banimentos da tabela legada 'bans' também
+    bans.filter(b => b.source === 'bans').forEach(ban => {
+      const nickLower = ban.nick.toLowerCase();
+      if (!userMap.has(nickLower)) {
+        userMap.set(nickLower, {
+          nick: ban.nick,
+          totalBans: 0,
+          accountBans: 0,
+          chatBans: 0,
+          temporaryBans: 0,
+          hasPermanentBan: false,
+          bans: []
+        });
+      }
+      const summary = userMap.get(nickLower)!;
+      
+      // Converter para BanHistoryRecord para adicionar ao array de bans
+      const historyRecord: BanHistoryRecord = {
+        id: ban.id,
+        nick: ban.nick,
+        category: 'account',
+        ban_type: ban.is_permanent ? 'permanent' : 'temporary',
+        ban_number: summary.accountBans + 1,
+        reason: ban.reason,
+        duration_days: null,
+        banned_at: ban.banned_at,
+        expires_at: ban.expires_at,
+        created_by: null,
+        admin_nick: null,
+        status: ban.status as 'active' | 'expired' | 'removed',
+        created_at: ban.banned_at
+      };
+      
+      summary.bans.push(historyRecord);
+      summary.totalBans++;
+      summary.accountBans++;
+      
+      // Contabilizar banimentos temporários
+      if (!ban.is_permanent) {
+        summary.temporaryBans++;
+      }
+      
+      if (ban.is_permanent) {
+        summary.hasPermanentBan = true;
+      }
+    });
+
     return Array.from(userMap.values());
   };
 
-  // Função para buscar sugestões de nicks que já foram banidos
+  // Função para buscar sugestões de nicks que já foram banidos (inclui ambas as tabelas)
   const getNickSuggestions = (searchText: string): string[] => {
     if (!searchText || searchText.length < 2) return [];
-    const uniqueNicks = new Set(historyBans.map(b => b.nick));
+    const historyNicks = historyBans.map(b => b.nick);
+    const legacyNicks = bans.filter(b => b.source === 'bans').map(b => b.nick);
+    const uniqueNicks = new Set([...historyNicks, ...legacyNicks]);
     return Array.from(uniqueNicks)
       .filter(nick => nick.toLowerCase().includes(searchText.toLowerCase()))
       .slice(0, 5);
