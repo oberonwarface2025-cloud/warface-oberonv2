@@ -671,26 +671,21 @@ const AdminBans = () => {
                   {/* Duration / Expiry */}
                   {formBanType === 'temporary' && !(formCategory === 'account' && nextBanNumber() === 3) && (
                     <div className="space-y-3">
-                      <div className="flex items-center gap-4">
+                      <Label>Período do Banimento</Label>
+                      <RadioGroup
+                        value={formUseCustomExpiry ? "custom" : "preset"}
+                        onValueChange={(v) => setFormUseCustomExpiry(v === "custom")}
+                        className="flex gap-4"
+                      >
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem 
-                            value="preset" 
-                            id="duration-preset"
-                            checked={!formUseCustomExpiry}
-                            onClick={() => setFormUseCustomExpiry(false)}
-                          />
+                          <RadioGroupItem value="preset" id="duration-preset" />
                           <Label htmlFor="duration-preset" className="cursor-pointer">Período predefinido</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem 
-                            value="custom" 
-                            id="duration-custom"
-                            checked={formUseCustomExpiry}
-                            onClick={() => setFormUseCustomExpiry(true)}
-                          />
+                          <RadioGroupItem value="custom" id="duration-custom" />
                           <Label htmlFor="duration-custom" className="cursor-pointer">Data personalizada</Label>
                         </div>
-                      </div>
+                      </RadioGroup>
 
                       {!formUseCustomExpiry ? (
                         <Select
