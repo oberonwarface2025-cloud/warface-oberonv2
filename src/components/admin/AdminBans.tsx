@@ -134,6 +134,7 @@ const AdminBans = () => {
   // =============== FETCH FUNCTIONS ===============
   const fetchBans = async () => {
     try {
+      // Fetch legacy bans from 'bans' table
       const { data: bansData, error: bansError } = await supabase
         .from("bans")
         .select("*")
@@ -142,14 +143,14 @@ const AdminBans = () => {
 
       if (bansError) throw bansError;
 
-      const { data: chatBansData, error: chatBansError } = await supabase
+      // Fetch ALL bans from ban_history (both chat and account)
+      const { data: historyBansData, error: historyBansError } = await supabase
         .from("ban_history")
         .select("*")
-        .eq("category", "chat")
         .neq("status", "removed")
         .order("created_at", { ascending: false });
 
-      if (chatBansError) throw chatBansError;
+      if (historyBansError) throw historyBansError;
 
       const mappedBans: BanRecord[] = (bansData || []).map((ban) => ({
         id: ban.id,
@@ -160,9 +161,10 @@ const AdminBans = () => {
         expires_at: ban.expires_at,
         is_permanent: ban.is_permanent ?? true,
         source: 'bans' as const,
+        category: 'account' as const,
       }));
 
-      const mappedChatBans: BanRecord[] = (chatBansData || []).map((ban) => ({
+      const mappedHistoryBans: BanRecord[] = (historyBansData || []).map((ban) => ({
         id: ban.id,
         nick: ban.nick,
         reason: ban.reason,
@@ -171,10 +173,10 @@ const AdminBans = () => {
         expires_at: ban.expires_at,
         is_permanent: ban.ban_type === 'permanent',
         source: 'ban_history' as const,
-        category: 'chat' as const,
+        category: ban.category as 'account' | 'chat',
       }));
 
-      const allBans = [...mappedBans, ...mappedChatBans].sort((a, b) => 
+      const allBans = [...mappedBans, ...mappedHistoryBans].sort((a, b) => 
         new Date(b.banned_at).getTime() - new Date(a.banned_at).getTime()
       );
 
