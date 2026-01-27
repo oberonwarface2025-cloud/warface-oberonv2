@@ -56,7 +56,6 @@ const menuItems: MenuItem[] = [
   { id: "users", label: "Usuários", icon: UserCog, category: "Usuários" },
   { id: "online", label: "Online", icon: Wifi, category: "Usuários" },
   { id: "bans", label: "Banimentos", icon: Ban, category: "Usuários" },
-  { id: "ban-history", label: "Histórico Bans", icon: ClipboardList, category: "Usuários" },
   { id: "staff", label: "Staff", icon: Shield, category: "Usuários" },
   
   // Conteúdo
