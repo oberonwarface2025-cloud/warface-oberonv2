@@ -5,7 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Search, Ban, AlertTriangle, Calendar, User, Zap, Shield, Clock, Flame, Skull } from "lucide-react";
+import { ArrowLeft, Search, Ban, AlertTriangle, Calendar, User, Zap, Shield, Clock, Flame, Skull, MessageSquareX } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
@@ -379,6 +379,15 @@ const Bans = () => {
                   
                   {/* Meta info */}
                   <div className="flex flex-wrap items-center gap-3 lg:gap-4">
+                    {ban.category === 'chat' && (
+                      <Badge 
+                        variant="outline" 
+                        className={`px-3 py-1.5 border-orange-500/50 bg-orange-500/10 text-orange-500 ${isCombat ? "font-mono" : ""}`}
+                      >
+                        <MessageSquareX className="w-3.5 h-3.5 mr-1.5" />
+                        Ban de Chat
+                      </Badge>
+                    )}
                     <div className={`flex items-center gap-2 text-sm text-muted-foreground px-3 py-1.5 rounded-lg bg-muted/30 ${isCombat ? "font-mono" : ""}`}>
                       <Calendar className="w-4 h-4" />
                       <span>{new Date(ban.banned_at).toLocaleDateString("pt-BR")}</span>
