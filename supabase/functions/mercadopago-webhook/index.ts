@@ -261,11 +261,27 @@ Deno.serve(async (req) => {
         purchase = pixPurchase;
         console.log('Found purchase by payment_id:', purchase.id)
       } else {
-        // For card payments, try to find by external_reference (user_id|shop_plan_id)
+        // For card payments or new PIX format, try to parse external_reference as JSON
         const externalRef = paymentData.external_reference;
         console.log('Trying external_reference:', externalRef)
         if (externalRef) {
-          const [userId, shopPlanId] = externalRef.split('|');
+          let userId: string | undefined;
+          let shopPlanId: string | undefined;
+          let quantity = 1;
+          
+          // Try to parse as JSON first (new format)
+          try {
+            const parsed = JSON.parse(externalRef);
+            userId = parsed.userId;
+            shopPlanId = parsed.shopPlanId;
+            quantity = parsed.quantity || 1;
+          } catch {
+            // Fallback to old pipe-separated format
+            const parts = externalRef.split('|');
+            userId = parts[0];
+            shopPlanId = parts[1];
+          }
+          
           if (userId && shopPlanId) {
             // Find the most recent pending purchase for this user and plan
             const { data: cardPurchases, error: cardError } = await supabaseAdmin
@@ -279,7 +295,9 @@ Deno.serve(async (req) => {
 
             if (!cardError && cardPurchases && cardPurchases.length > 0) {
               purchase = cardPurchases[0];
-              console.log('Found purchase by external_reference:', purchase.id)
+              // Store quantity in purchase object for later use
+              (purchase as any)._quantity = quantity;
+              console.log('Found purchase by external_reference:', purchase.id, 'quantity:', quantity)
               // Update the purchase with the actual payment ID
               await supabaseAdmin
                 .from('purchases')
@@ -318,14 +336,19 @@ Deno.serve(async (req) => {
 
         // Only process PINs if this is NOT a weapon-only plan
         if (!isWeaponOnlyPlan) {
+          // Get quantity from purchase (stored during external_reference parsing)
+          const purchaseQuantity = (purchase as any)._quantity || 1;
+          console.log('Processing purchase with quantity:', purchaseQuantity);
+
           // Determine which currency types the plan has
           const currenciesToAssign: string[] = [];
           if (shopPlan.cash_amount > 0) currenciesToAssign.push('CASH');
           if (shopPlan.crown_amount > 0) currenciesToAssign.push('CROWN');
           if (shopPlan.gp_amount > 0) currenciesToAssign.push('GP');
 
-          console.log('Currencies to assign:', currenciesToAssign);
+          console.log('Currencies to assign:', currenciesToAssign, 'x', purchaseQuantity);
 
+          // For each currency type, assign the required number of PINs
           for (const currencyType of currenciesToAssign) {
             const { data: availablePins, error: pinError } = await supabaseAdmin
               .from('cash_pins')
@@ -333,45 +356,46 @@ Deno.serve(async (req) => {
               .eq('shop_plan_id', purchase.shop_plan_id)
               .eq('currency_type', currencyType)
               .eq('is_used', false)
-              .limit(1)
+              .limit(purchaseQuantity)
 
-            if (pinError || !availablePins || availablePins.length === 0) {
-              console.error(`No available ${currencyType} PIN for plan ${purchase.shop_plan_id}`);
+            if (pinError || !availablePins || availablePins.length < purchaseQuantity) {
+              console.error(`Not enough ${currencyType} PINs for plan ${purchase.shop_plan_id}. Need: ${purchaseQuantity}, Have: ${availablePins?.length || 0}`);
               continue;
             }
 
-            const selectedPin = availablePins[0];
+            // Assign each PIN
+            for (const selectedPin of availablePins) {
+              // Mark PIN as used and assign to user
+              const { error: updatePinError } = await supabaseAdmin
+                .from('cash_pins')
+                .update({
+                  is_used: true,
+                  purchased_by: purchase.user_id,
+                  purchased_at: new Date().toISOString(),
+                })
+                .eq('id', selectedPin.id)
 
-            // Mark PIN as used and assign to user
-            const { error: updatePinError } = await supabaseAdmin
-              .from('cash_pins')
-              .update({
-                is_used: true,
-                purchased_by: purchase.user_id,
-                purchased_at: new Date().toISOString(),
-              })
-              .eq('id', selectedPin.id)
+              if (updatePinError) {
+                console.error(`Error updating ${currencyType} PIN:`, updatePinError);
+                continue;
+              }
 
-            if (updatePinError) {
-              console.error(`Error updating ${currencyType} PIN:`, updatePinError);
-              continue;
+              // Link PIN to purchase via purchase_pins table
+              const { error: linkError } = await supabaseAdmin
+                .from('purchase_pins')
+                .insert({
+                  purchase_id: purchase.id,
+                  cash_pin_id: selectedPin.id
+                });
+
+              if (linkError) {
+                console.error(`Error linking ${currencyType} PIN to purchase:`, linkError);
+              }
+
+              assignedPins.push(selectedPin.id);
+              assignedPinsDetails.push({ pinCode: selectedPin.pin_code, currencyType: currencyType });
+              console.log(`Assigned ${currencyType} PIN: ${selectedPin.id}`);
             }
-
-            // Link PIN to purchase via purchase_pins table
-            const { error: linkError } = await supabaseAdmin
-              .from('purchase_pins')
-              .insert({
-                purchase_id: purchase.id,
-                cash_pin_id: selectedPin.id
-              });
-
-            if (linkError) {
-              console.error(`Error linking ${currencyType} PIN to purchase:`, linkError);
-            }
-
-            assignedPins.push(selectedPin.id);
-            assignedPinsDetails.push({ pinCode: selectedPin.pin_code, currencyType: currencyType });
-            console.log(`Assigned ${currencyType} PIN: ${selectedPin.id}`);
           }
 
           if (assignedPins.length === 0 && currenciesToAssign.length > 0) {
@@ -430,20 +454,23 @@ Deno.serve(async (req) => {
           }
         }
 
-        const planPrice = Number(shopPlan.price)
+        const purchaseQuantity = (purchase as any)._quantity || 1;
+        const planPrice = Number(shopPlan.price) * purchaseQuantity
         
         // Send Telegram notification for ALL sales
         const playerNick = userProfile?.nick || 'Não informado'
         const playerEmail = userProfile?.email || 'Não informado'
         
+        const quantityLabel = purchaseQuantity > 1 ? ` (${purchaseQuantity}x)` : ''
+        
         await sendTelegramNotification(supabaseAdmin, purchase.id, {
-          planName: shopPlan.name,
+          planName: shopPlan.name + quantityLabel,
           price: planPrice,
           playerNick: playerNick,
           playerEmail: playerEmail,
-          cashAmount: shopPlan.cash_amount || 0,
-          crownAmount: shopPlan.crown_amount || 0,
-          gpAmount: shopPlan.gp_amount || 0,
+          cashAmount: (shopPlan.cash_amount || 0) * purchaseQuantity,
+          crownAmount: (shopPlan.crown_amount || 0) * purchaseQuantity,
+          gpAmount: (shopPlan.gp_amount || 0) * purchaseQuantity,
           paymentMethod: paymentMethod,
           purchaseDate: new Date().toISOString(),
           hasWeapons: shopPlan.has_permanent_weapons || isWeaponOnlyPlan,
@@ -452,7 +479,7 @@ Deno.serve(async (req) => {
           assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null,
           weaponRequestId: weaponRequestId
         })
-        console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId)
+        console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
 
       } else if (paymentData.status !== 'approved') {
         // Update purchase status

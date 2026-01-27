@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword, Crosshair } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword, Crosshair, Minus, Plus } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
@@ -58,6 +58,7 @@ const Shop = () => {
   const [copied, setCopied] = useState(false);
   const [availablePins, setAvailablePins] = useState<Record<string, number>>({});
   const [creditCardEnabled, setCreditCardEnabled] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const [paymentMethodDialog, setPaymentMethodDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
   
@@ -263,7 +264,13 @@ const Shop = () => {
     setCouponCode("");
     setAppliedCoupon(null);
     setSelectedWeapons([]);
+    setQuantity(1);
     setPaymentMethodDialog(true);
+  };
+
+  const getMaxQuantity = (planId: string) => {
+    const available = availablePins[planId] || 0;
+    return Math.min(available, 10); // Maximum 10 packages at once
   };
 
   const validateCoupon = async () => {
@@ -323,6 +330,11 @@ const Shop = () => {
     return price - (price * appliedCoupon.discount_percent / 100);
   };
 
+  const getTotalPrice = (price: number) => {
+    const discounted = getDiscountedPrice(price);
+    return discounted * quantity;
+  };
+
   // Handle payment method selection - check if weapons need to be selected first
   const handlePaymentMethodSelect = (method: 'pix' | 'card') => {
     if (!selectedPlan) return;
@@ -371,7 +383,8 @@ const Shop = () => {
         body: {
           shopPlanId: plan.id,
           couponCode: appliedCoupon?.code || null,
-          selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null
+          selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null,
+          quantity: quantity
         }
       });
       if (error) throw error;
@@ -403,7 +416,8 @@ const Shop = () => {
         body: {
           shopPlanId: plan.id,
           couponCode: appliedCoupon?.code || null,
-          selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null
+          selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null,
+          quantity: quantity
         }
       });
       if (error) throw error;
@@ -980,45 +994,87 @@ const Shop = () => {
               </Alert>
             )}
 
+            {/* Quantity Selector - Only for non-weapon packages */}
+            {selectedPlan && !selectedPlan.has_permanent_weapons && (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Package className="w-4 h-4" />
+                  Quantidade
+                </Label>
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    disabled={quantity <= 1}
+                    className="h-10 w-10"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </Button>
+                  <div className="flex-1 text-center">
+                    <span className="text-2xl font-bold font-orbitron">{quantity}</span>
+                    <span className="text-sm text-muted-foreground ml-2">
+                      {quantity === 1 ? 'pacote' : 'pacotes'}
+                    </span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setQuantity(Math.min(getMaxQuantity(selectedPlan.id), quantity + 1))}
+                    disabled={quantity >= getMaxQuantity(selectedPlan.id)}
+                    className="h-10 w-10"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+                {getMaxQuantity(selectedPlan.id) > 1 && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    Máximo: {getMaxQuantity(selectedPlan.id)} pacotes disponíveis
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Price Display */}
             <div className="p-4 rounded-xl bg-muted/50 border">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Valor original:</span>
+                <span className="text-sm text-muted-foreground">
+                  Valor unitário:
+                </span>
                 <span className={`font-medium ${appliedCoupon ? "line-through text-muted-foreground" : "text-foreground"}`}>
                   R$ {selectedPlan?.price.toFixed(2)}
                 </span>
               </div>
               
               {appliedCoupon && (
-                <>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-green-500 flex items-center gap-1">
-                      <Ticket className="w-4 h-4" />
-                      Desconto ({appliedCoupon.discount_percent}%):
-                    </span>
-                    <span className="font-medium text-green-500">
-                      - R$ {selectedPlan ? ((selectedPlan.price * appliedCoupon.discount_percent) / 100).toFixed(2) : "0.00"}
-                    </span>
-                  </div>
-                  <div className="border-t pt-2 mt-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-lg">Total:</span>
-                      <span className="font-black text-2xl text-green-500">
-                        R$ {selectedPlan ? getDiscountedPrice(selectedPlan.price).toFixed(2) : "0.00"}
-                      </span>
-                    </div>
-                  </div>
-                </>
-              )}
-              
-              {!appliedCoupon && (
-                <div className="flex items-center justify-between border-t pt-2 mt-2">
-                  <span className="font-bold text-lg">Total:</span>
-                  <span className="font-black text-2xl text-primary">
-                    R$ {selectedPlan?.price.toFixed(2)}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm text-green-500 flex items-center gap-1">
+                    <Ticket className="w-4 h-4" />
+                    Desconto ({appliedCoupon.discount_percent}%):
+                  </span>
+                  <span className="font-medium text-green-500">
+                    - R$ {selectedPlan ? ((selectedPlan.price * appliedCoupon.discount_percent) / 100).toFixed(2) : "0.00"}
                   </span>
                 </div>
               )}
+
+              {quantity > 1 && (
+                <div className="flex items-center justify-between mb-2 text-sm">
+                  <span className="text-muted-foreground">Subtotal ({quantity}x):</span>
+                  <span className="font-medium">
+                    R$ {selectedPlan ? (getDiscountedPrice(selectedPlan.price) * quantity).toFixed(2) : "0.00"}
+                  </span>
+                </div>
+              )}
+              
+              <div className="border-t pt-2 mt-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-lg">Total:</span>
+                  <span className={`font-black text-2xl ${appliedCoupon ? "text-green-500" : "text-primary"}`}>
+                    R$ {selectedPlan ? getTotalPrice(selectedPlan.price).toFixed(2) : "0.00"}
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* Coupon Input */}
