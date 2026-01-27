@@ -29,6 +29,8 @@ interface BanRecord {
   status: string;
   expires_at: string | null;
   is_permanent: boolean;
+  source: 'bans' | 'ban_history';
+  category?: 'account' | 'chat';
 }
 
 interface BanHistoryRecord {
@@ -129,14 +131,56 @@ const AdminBans = () => {
   // =============== LEGACY BANS FUNCTIONS ===============
   const fetchBans = async () => {
     try {
-      const { data, error } = await supabase
+      // Fetch from bans table
+      const { data: bansData, error: bansError } = await supabase
         .from("bans")
         .select("*")
         .order("created_at", { ascending: false })
         .order("banned_at", { ascending: false });
 
-      if (error) throw error;
-      setBans(data || []);
+      if (bansError) throw bansError;
+
+      // Fetch chat bans from ban_history
+      const { data: chatBansData, error: chatBansError } = await supabase
+        .from("ban_history")
+        .select("*")
+        .eq("category", "chat")
+        .neq("status", "removed")
+        .order("created_at", { ascending: false });
+
+      if (chatBansError) throw chatBansError;
+
+      // Map bans table data
+      const mappedBans: BanRecord[] = (bansData || []).map((ban) => ({
+        id: ban.id,
+        nick: ban.nick,
+        reason: ban.reason,
+        banned_at: ban.banned_at || ban.created_at,
+        status: ban.status,
+        expires_at: ban.expires_at,
+        is_permanent: ban.is_permanent ?? true,
+        source: 'bans' as const,
+      }));
+
+      // Map chat bans from ban_history
+      const mappedChatBans: BanRecord[] = (chatBansData || []).map((ban) => ({
+        id: ban.id,
+        nick: ban.nick,
+        reason: ban.reason,
+        banned_at: ban.banned_at,
+        status: ban.status,
+        expires_at: ban.expires_at,
+        is_permanent: ban.ban_type === 'permanent',
+        source: 'ban_history' as const,
+        category: 'chat' as const,
+      }));
+
+      // Combine and sort by date
+      const allBans = [...mappedBans, ...mappedChatBans].sort((a, b) => 
+        new Date(b.banned_at).getTime() - new Date(a.banned_at).getTime()
+      );
+
+      setBans(allBans);
     } catch (error) {
       console.error("Error fetching bans:", error);
       toast.error("Erro ao carregar banimentos");
@@ -199,14 +243,20 @@ const AdminBans = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, source: 'bans' | 'ban_history') => {
     if (!confirm("Tem certeza que deseja remover este banimento?")) return;
 
     try {
-      const { error } = await supabase.from("bans").delete().eq("id", id);
-      if (error) throw error;
+      if (source === 'bans') {
+        const { error } = await supabase.from("bans").delete().eq("id", id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("ban_history").delete().eq("id", id);
+        if (error) throw error;
+      }
       toast.success("Banimento removido com sucesso!");
       fetchBans();
+      fetchHistoryBans();
     } catch (error) {
       console.error("Error deleting ban:", error);
       toast.error("Erro ao remover banimento");
@@ -755,6 +805,7 @@ const AdminBans = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Nick</TableHead>
+                        <TableHead>Tipo</TableHead>
                         <TableHead>Motivo</TableHead>
                         <TableHead>Data do Ban</TableHead>
                         <TableHead>Duração</TableHead>
@@ -764,8 +815,21 @@ const AdminBans = () => {
                     </TableHeader>
                     <TableBody>
                       {filteredBans.map((ban) => (
-                        <TableRow key={ban.id}>
+                        <TableRow key={`${ban.source}-${ban.id}`}>
                           <TableCell className="font-medium">{ban.nick}</TableCell>
+                          <TableCell>
+                            {ban.category === 'chat' ? (
+                              <Badge variant="secondary" className="gap-1">
+                                <MessageSquareX className="w-3 h-3" />
+                                Chat
+                              </Badge>
+                            ) : (
+                              <Badge variant="destructive" className="gap-1">
+                                <Shield className="w-3 h-3" />
+                                Conta
+                              </Badge>
+                            )}
+                          </TableCell>
                           <TableCell className="max-w-xs truncate">{ban.reason}</TableCell>
                           <TableCell>
                             {new Date(ban.banned_at).toLocaleDateString("pt-BR")}
@@ -784,17 +848,21 @@ const AdminBans = () => {
                           <TableCell>{getStatusBadge(ban.status)}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
+                              {ban.source === 'bans' && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleEdit(ban)}
+                                  title="Editar"
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => handleEdit(ban)}
-                              >
-                                <Pencil className="w-4 h-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleDelete(ban.id)}
+                                onClick={() => handleDelete(ban.id, ban.source)}
+                                title="Apagar"
                               >
                                 <Trash2 className="w-4 h-4 text-destructive" />
                               </Button>
