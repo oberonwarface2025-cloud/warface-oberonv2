@@ -417,6 +417,23 @@ const AdminBans = () => {
     }
   };
 
+  const handleDeleteAllUserBans = async (nick: string) => {
+    try {
+      const { error } = await supabase
+        .from("ban_history")
+        .delete()
+        .ilike("nick", nick);
+
+      if (error) throw error;
+      toast.success(`Todos os banimentos de ${nick} foram apagados!`);
+      fetchHistoryBans();
+      setSelectedUser(null);
+    } catch (error) {
+      console.error("Error deleting all bans:", error);
+      toast.error("Erro ao apagar banimentos");
+    }
+  };
+
   const handlePermanentDelete = async (id: string) => {
     try {
       const { error } = await supabase
@@ -1026,10 +1043,39 @@ const AdminBans = () => {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => openNewHistoryBanDialog(summary.nick)}
+                                  title="Adicionar banimento"
                                 >
                                   <Plus className="w-4 h-4" />
                                 </Button>
                               )}
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    title="Apagar todos os banimentos deste jogador"
+                                  >
+                                    <Trash2 className="w-4 h-4 text-destructive" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Apagar todos os banimentos?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Esta ação irá apagar permanentemente todos os {summary.totalBans} banimento(s) do jogador <strong>{summary.nick}</strong>. Esta ação não pode ser desfeita.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => handleDeleteAllUserBans(summary.nick)}
+                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    >
+                                      Apagar Todos
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
                             </div>
                           </TableCell>
                         </TableRow>
