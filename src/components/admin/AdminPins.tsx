@@ -603,7 +603,7 @@ const AdminPins = () => {
             }
             
             const currencyCode = getCurrencyCode(currency.value);
-            const command = `/create_pin ${pin.pin_code} 0 /addmoney {0} ${currencyCode} ${currencyAmount}`;
+            const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${currencyCode} ${currencyAmount}`;
             doc.text(command, marginLeft, yPosition);
             yPosition += lineHeight;
           });
@@ -631,7 +631,7 @@ const AdminPins = () => {
             }
             
             const currencyCode = getCurrencyCode(currency.value);
-            const command = `/create_pin ${pin.pin_code} 0 /addmoney {0} ${currencyCode} ${currencyAmount}`;
+            const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${currencyCode} ${currencyAmount}`;
             doc.text(command, marginLeft, yPosition);
             yPosition += lineHeight;
           });
