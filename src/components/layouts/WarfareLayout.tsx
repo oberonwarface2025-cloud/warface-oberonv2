@@ -140,8 +140,8 @@ const WarfareLayout = () => {
           </div>
 
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-black leading-[0.9] mb-6">
-            <span className="text-foreground block warfare-title">WARFACE</span>
-            <span className="text-primary block warfare-accent">OBERON</span>
+            <span className="text-foreground block warfare-title">OBERON</span>
+            <span className="text-primary block warfare-accent">PROJECT</span>
           </h1>
 
           <p className="text-muted-foreground text-lg md:text-xl max-w-md mb-10 leading-relaxed">

@@ -163,10 +163,10 @@ const Auth = () => {
               </div>
               <div>
                 <h1 className="text-5xl xl:text-6xl font-black text-white tracking-tight">
-                  WARFACE
+                  OBERON
                 </h1>
                 <h2 className="text-4xl xl:text-5xl font-black text-red-500 tracking-tight -mt-1">
-                  OBERON
+                  PROJECT
                 </h2>
               </div>
             </div>
@@ -281,7 +281,7 @@ const Auth = () => {
                 <Target className="w-10 h-10 text-red-600" />
                 <div>
                   <h1 className="text-3xl font-black text-white tracking-wider">
-                    WARFACE <span className="text-red-600">OBERON</span>
+                    OBERON <span className="text-red-600">PROJECT</span>
                   </h1>
                 </div>
               </div>
@@ -342,7 +342,7 @@ const Auth = () => {
                         onChange={(e) => setNick(e.target.value)}
                         required={!isLogin}
                         className="relative bg-gray-950/80 border-red-900/30 text-white placeholder:text-gray-600 focus:border-red-800/60 focus:ring-red-900/20 h-12 rounded-lg pl-4"
-                        placeholder="Seu nick no Warface"
+                        placeholder="Seu nick no jogo"
                       />
                     </div>
                   </div>

@@ -100,7 +100,7 @@ const DownloadSection = () => {
             {isCombat ? (
               <span className="text-primary cyber-glow">BAIXAR CLIENTE</span>
             ) : (
-              <>Baixe <span className="text-primary">Warface Oberon</span></>
+              <>Baixe <span className="text-primary">Oberon Project</span></>
             )}
           </h2>
           <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
@@ -115,7 +115,7 @@ const DownloadSection = () => {
             <CardHeader>
               <CardTitle className={`text-2xl ${isCombat ? "font-mono flex items-center gap-2" : ""}`}>
                 {isCombat && <Shield className="w-5 h-5 text-primary" />}
-                {downloadData?.title || (isCombat ? "WARFACE_OBERON.exe" : "Warface Oberon Client")}
+                {downloadData?.title || (isCombat ? "OBERON_PROJECT.exe" : "Oberon Project Client")}
               </CardTitle>
               <CardDescription className={isCombat ? "font-mono" : ""}>
                 {isCombat ? `// VERSÃO ${downloadData?.version || "2.1.5"}` : `Versão ${downloadData?.version || "2.1.5"}`}
@@ -165,7 +165,7 @@ const DownloadSection = () => {
                   <Download className="w-5 h-5 mr-2" />
                   {isCombat 
                     ? `>> INICIAR DOWNLOAD [${downloadData?.file_size || "4.2 GB"}]` 
-                    : `Baixar Warface Oberon (${downloadData?.file_size || "4.2 GB"})`}
+                    : `Baixar Oberon Project (${downloadData?.file_size || "4.2 GB"})`}
                 </Button>
               ) : (
                 <div className="space-y-3">
