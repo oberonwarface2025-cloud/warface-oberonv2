@@ -30,6 +30,7 @@ interface Weapon {
   image_url: string | null;
   category: string;
   is_active: boolean;
+  order_index: number;
 }
 
 const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bgColor: string; borderColor: string }> = {
@@ -63,7 +64,7 @@ const Weapons = () => {
       while (true) {
         const { data, error } = await supabase
           .from("weapons")
-          .select("id, name, description, image_url, category, is_active")
+          .select("id, name, description, image_url, category, is_active, order_index")
           .order("category", { ascending: true })
           .order("order_index", { ascending: true })
           .range(from, from + pageSize - 1);
@@ -334,6 +335,16 @@ const Weapons = () => {
                               Inativa
                             </Badge>
                           )}
+                        </div>
+
+                        {/* Weapon Number Badge */}
+                        <div className="absolute top-2 left-2 z-10">
+                          <Badge 
+                            variant="secondary" 
+                            className="text-xs font-bold px-2 py-0.5 bg-primary/20 text-primary border-primary/50"
+                          >
+                            #{weapon.order_index}
+                          </Badge>
                         </div>
 
                         {/* Image */}
