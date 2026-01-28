@@ -38,25 +38,41 @@ const ImageUpload = ({ value, onChange, folder = "uploads" }: ImageUploadProps) 
       const fileExt = file.name.split(".").pop();
       const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
+      console.log("Uploading file to:", fileName);
+
       const { data, error } = await supabase.storage
         .from("site-assets")
         .upload(fileName, file, {
           cacheControl: "3600",
-          upsert: false,
+          upsert: true, // Allow overwrite if file exists
         });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Storage upload error:", error);
+        throw error;
+      }
+
+      console.log("Upload successful:", data);
 
       // Get public URL
       const { data: urlData } = supabase.storage
         .from("site-assets")
         .getPublicUrl(data.path);
 
+      console.log("Public URL:", urlData.publicUrl);
       onChange(urlData.publicUrl);
       toast.success("Imagem enviada com sucesso!");
     } catch (error: any) {
-      console.error("Upload error:", error);
-      toast.error("Erro ao enviar imagem: " + error.message);
+      console.error("Upload error details:", error);
+      
+      // More specific error messages
+      if (error.message?.includes("security") || error.message?.includes("policy")) {
+        toast.error("Sem permissão para fazer upload. Verifique se você está logado como admin.");
+      } else if (error.message?.includes("size")) {
+        toast.error("Arquivo muito grande. Máximo: 5MB");
+      } else {
+        toast.error("Erro ao enviar imagem: " + (error.message || "Erro desconhecido"));
+      }
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
