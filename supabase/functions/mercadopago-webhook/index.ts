@@ -192,6 +192,102 @@ ${paymentMethodDisplay}
   }
 }
 
+// Function to check low stock and send alert
+async function checkLowStockAlert(supabaseAdmin: any) {
+  const LOW_STOCK_THRESHOLD = 3
+
+  try {
+    // Get all active shop plans
+    const { data: shopPlans, error: plansError } = await supabaseAdmin
+      .from('shop_plans')
+      .select('id, name, cash_amount, crown_amount, gp_amount, plan_type, has_permanent_weapons')
+      .eq('is_active', true)
+
+    if (plansError || !shopPlans) {
+      console.error('Error fetching shop plans for stock check:', plansError)
+      return
+    }
+
+    const lowStockAlerts: string[] = []
+
+    for (const plan of shopPlans) {
+      // Skip weapon-only plans
+      const isWeaponOnlyPlan = plan.plan_type?.startsWith('weapon_') || 
+        (plan.has_permanent_weapons && plan.cash_amount === 0 && plan.crown_amount === 0 && plan.gp_amount === 0)
+      
+      if (isWeaponOnlyPlan) continue
+
+      // Check each currency type
+      const currenciesToCheck: string[] = []
+      if (plan.cash_amount > 0) currenciesToCheck.push('CASH')
+      if (plan.crown_amount > 0) currenciesToCheck.push('CROWN')
+      if (plan.gp_amount > 0) currenciesToCheck.push('GP')
+
+      for (const currencyType of currenciesToCheck) {
+        const { count, error: countError } = await supabaseAdmin
+          .from('cash_pins')
+          .select('id', { count: 'exact', head: true })
+          .eq('shop_plan_id', plan.id)
+          .eq('currency_type', currencyType)
+          .eq('is_used', false)
+
+        if (countError) {
+          console.error(`Error counting ${currencyType} pins for plan ${plan.name}:`, countError)
+          continue
+        }
+
+        if (count !== null && count <= LOW_STOCK_THRESHOLD) {
+          lowStockAlerts.push(`⚠️ *${plan.name}* - ${currencyType}: ${count} PINs restantes`)
+          console.log(`Low stock alert: ${plan.name} - ${currencyType}: ${count} PINs`)
+        }
+      }
+    }
+
+    // Send Telegram alert if there are low stock items
+    if (lowStockAlerts.length > 0) {
+      const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
+      const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
+
+      if (!telegramBotToken || !telegramChatId) {
+        console.log('Telegram not configured for low stock alert')
+        return
+      }
+
+      const message = `
+🚨 *ALERTA DE ESTOQUE BAIXO!* 🚨
+
+Os seguintes pacotes estão com estoque baixo (≤${LOW_STOCK_THRESHOLD} PINs):
+
+${lowStockAlerts.join('\n')}
+
+📦 Por favor, reabasteça o estoque!
+      `.trim()
+
+      const response = await fetch(
+        `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: telegramChatId,
+            text: message,
+            parse_mode: 'Markdown',
+          }),
+        }
+      )
+
+      if (response.ok) {
+        console.log('Low stock alert sent to Telegram')
+      } else {
+        const errorData = await response.json()
+        console.error('Error sending low stock alert:', errorData)
+      }
+    }
+  } catch (error) {
+    console.error('Error checking low stock:', error)
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -480,6 +576,9 @@ Deno.serve(async (req) => {
           weaponRequestId: weaponRequestId
         })
         console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
+
+        // Check for low stock after successful purchase
+        await checkLowStockAlert(supabaseAdmin)
 
       } else if (paymentData.status !== 'approved') {
         // Update purchase status
