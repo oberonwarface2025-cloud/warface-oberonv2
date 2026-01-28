@@ -17,8 +17,8 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "robots.txt"],
       manifest: {
-        name: "Warface Oberon",
-        short_name: "Warface",
+        name: "Oberon Project",
+        short_name: "Oberon",
         description: "O melhor jogo FPS tático multiplayer gratuito",
         theme_color: "#dc2626",
         background_color: "#0a0a0a",

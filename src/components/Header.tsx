@@ -107,7 +107,7 @@ const Header = () => {
             <Link to="/" className="flex items-center gap-2 group">
               <img 
                 src={warfaceLogo} 
-                alt="Warface Oberon Logo" 
+                alt="Oberon Project Logo" 
                 className={`w-6 h-6 sm:w-7 sm:h-7 transition-all duration-300 group-hover:rotate-12 group-hover:scale-110 ${
                   isFuturista ? "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)]" : ""
                 } ${isCombat ? "group-hover:drop-shadow-[0_0_10px_hsl(var(--primary)/0.8)]" : ""}`}
