@@ -500,7 +500,7 @@ const AdminPins = () => {
     // Title
     doc.setFontSize(18);
     doc.setFont("helvetica", "bold");
-    doc.text("Relatório de PINs - Warface Oberon", pageWidth / 2, yPosition, { align: "center" });
+    doc.text("Relatório de PINs - Oberon Project", pageWidth / 2, yPosition, { align: "center" });
     yPosition += 10;
 
     // Date filter info
@@ -642,7 +642,7 @@ const AdminPins = () => {
     });
 
     // Save the PDF
-    doc.save(`pins-warface-oberon-${new Date().toISOString().split("T")[0]}.pdf`);
+    doc.save(`pins-oberon-project-${new Date().toISOString().split("T")[0]}.pdf`);
 
     toast({
       title: "PDF Exportado!",

@@ -19,10 +19,10 @@ const Footer = () => {
               {isCombat ? (
                 <span className="flex items-center gap-2">
                   <Terminal className="w-5 h-5" />
-                  WARFACE OBERON
+                  OBERON PROJECT
                 </span>
               ) : (
-                "WARFACE OBERON"
+                "OBERON PROJECT"
               )}
             </h3>
             <p className={`text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
@@ -110,7 +110,7 @@ const Footer = () => {
 
         <div className={`border-t border-border/50 pt-8 text-center text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
           <p>
-            © 2025 Warface Oberon. Todos os direitos reservados.
+            © 2025 Oberon Project. Todos os direitos reservados.
           </p>
           <p className="mt-2">
             <Link to="/eula" className="hover:text-primary transition-colors">

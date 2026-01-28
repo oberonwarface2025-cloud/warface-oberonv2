@@ -145,7 +145,7 @@ const Weapons = () => {
             </h1>
           </div>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Conheça todas as armas disponíveis no Warface Oberon. 
+            Conheça todas as armas disponíveis no Oberon Project. 
             Explore o catálogo completo de equipamentos do jogo.
           </p>
           <div className="flex items-center justify-center gap-4 mt-6">

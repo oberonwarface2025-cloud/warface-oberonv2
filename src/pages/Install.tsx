@@ -71,7 +71,7 @@ const Install = () => {
               INSTALAR APP
             </h1>
             <p className="text-muted-foreground text-lg">
-              Tenha o Warface Oberon na tela inicial do seu celular
+              Tenha o Oberon Project na tela inicial do seu celular
             </p>
           </div>
 
@@ -83,7 +83,7 @@ const Install = () => {
                   App Instalado!
                 </h2>
                 <p className="text-muted-foreground">
-                  O Warface Oberon já está na sua tela inicial.
+                  O Oberon Project já está na sua tela inicial.
                 </p>
               </CardContent>
             </Card>
