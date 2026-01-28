@@ -37,13 +37,13 @@ const clearPWACache = async () => {
 const isLovablePreview = window.location.hostname.includes("lovableproject.com") || 
                           window.location.hostname.includes("lovable.app");
 const isVercel = window.location.hostname.includes("vercel.app") ||
-                 window.location.hostname.includes("vercel.com.br") ||
-                 window.location.hostname === "projectoberon.vercel.com.br";
+                 window.location.hostname === "oberonproject.vercel.app";
 
 // Redirect from old domains to new domain
 if (window.location.hostname === "warface-oberonv2.lovable.app" || 
-    window.location.hostname === "warface-oberonv2.vercel.app") {
-  window.location.replace("https://projectoberon.vercel.com.br" + window.location.pathname + window.location.search + window.location.hash);
+    window.location.hostname === "warface-oberonv2.vercel.app" ||
+    window.location.hostname === "projectoberon.vercel.com.br") {
+  window.location.replace("https://oberonproject.vercel.app" + window.location.pathname + window.location.search + window.location.hash);
 } else if (isLovablePreview) {
   // Clear cache then render on Lovable preview
   clearPWACache().then(() => {
