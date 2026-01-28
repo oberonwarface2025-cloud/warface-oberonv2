@@ -3,7 +3,7 @@ import App from "./App.tsx";
 import "./index.css";
 
 // Version indicator for debugging cache issues - INCREMENT THIS ON EACH DEPLOY
-const BUILD_VERSION = "2024-12-30-v3";
+const BUILD_VERSION = "2024-12-30-v4";
 console.log("[Oberon Project] Build:", BUILD_VERSION, "| Host:", window.location.hostname);
 
 // Check for updates and force reload if needed
@@ -36,11 +36,14 @@ const clearPWACache = async () => {
 // Detect environment
 const isLovablePreview = window.location.hostname.includes("lovableproject.com") || 
                           window.location.hostname.includes("lovable.app");
-const isVercel = window.location.hostname.includes("vercel.app");
+const isVercel = window.location.hostname.includes("vercel.app") ||
+                 window.location.hostname.includes("vercel.com.br") ||
+                 window.location.hostname === "projectoberon.vercel.com.br";
 
-// Redirect from Lovable domain to Vercel domain
-if (window.location.hostname === "warface-oberonv2.lovable.app") {
-  window.location.replace("https://warface-oberonv2.vercel.app" + window.location.pathname + window.location.search + window.location.hash);
+// Redirect from old domains to new domain
+if (window.location.hostname === "warface-oberonv2.lovable.app" || 
+    window.location.hostname === "warface-oberonv2.vercel.app") {
+  window.location.replace("https://projectoberon.vercel.com.br" + window.location.pathname + window.location.search + window.location.hash);
 } else if (isLovablePreview) {
   // Clear cache then render on Lovable preview
   clearPWACache().then(() => {
