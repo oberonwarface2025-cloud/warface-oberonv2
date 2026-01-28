@@ -116,14 +116,14 @@ const Header = () => {
                 isFuturista 
                   ? "text-white group-hover:text-primary animate-text-glow" 
                   : "text-white group-hover:text-primary"
-              }`}>WARFACE</span>
+              }`}>OBERON</span>
               <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 transition-all duration-300 font-rajdhani ${
                 isFuturista 
                   ? "bg-primary text-primary-foreground rounded-sm animate-glow-pulse shadow-[0_0_15px_hsl(var(--primary)/0.5)]" 
                   : isCombat 
                     ? "bg-primary text-primary-foreground rounded hover:shadow-[0_0_15px_hsl(var(--primary)/0.6)]"
                     : "bg-primary text-primary-foreground rounded"
-              }`}>OBERON</span>
+              }`}>PROJECT</span>
             </Link>
             
             {/* Server Status - Desktop */}
