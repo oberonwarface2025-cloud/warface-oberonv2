@@ -125,6 +125,9 @@ const Footer = () => {
               Regras
             </Link>
           </p>
+          <p className="mt-4 text-xs text-muted-foreground/70 max-w-2xl mx-auto">
+            Oberon Project é um servidor privado de Warface. Todos os direitos do jogo original pertencem à My Games. Este projeto não é afiliado ou endossado oficialmente.
+          </p>
         </div>
       </div>
     </footer>
