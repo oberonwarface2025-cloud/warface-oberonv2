@@ -91,7 +91,7 @@ const ClanRankingSection = () => {
             </h2>
           </div>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Os 10 melhores clãs do Warface Oberon. Batalhe, vença e conquiste sua posição!
+            Os 10 melhores clãs do Oberon Project. Batalhe, vença e conquiste sua posição!
           </p>
         </div>
 

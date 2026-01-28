@@ -4,7 +4,7 @@ import "./index.css";
 
 // Version indicator for debugging cache issues - INCREMENT THIS ON EACH DEPLOY
 const BUILD_VERSION = "2024-12-30-v3";
-console.log("[Warface Oberon] Build:", BUILD_VERSION, "| Host:", window.location.hostname);
+console.log("[Oberon Project] Build:", BUILD_VERSION, "| Host:", window.location.hostname);
 
 // Check for updates and force reload if needed
 const checkForUpdates = async () => {

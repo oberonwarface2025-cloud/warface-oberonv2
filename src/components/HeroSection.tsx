@@ -128,7 +128,7 @@ const HeroSection = () => {
                     : undefined
                 }}
               >
-                WARFACE
+                OBERON
               </span>
               <br />
               <span 
@@ -142,7 +142,7 @@ const HeroSection = () => {
                   opacity: !isFuturista ? 0 : 1
                 }}
               >
-                OBERON
+                PROJECT
               </span>
             </h1>
             
