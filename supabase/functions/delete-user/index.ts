@@ -78,10 +78,48 @@ Deno.serve(async (req) => {
       )
     }
 
-    // First, delete related data in order (to avoid foreign key issues)
+    // First, get all purchases for this user to delete related data
+    console.log('Getting user purchases...');
+    const { data: userPurchases } = await supabaseAdmin
+      .from('purchases')
+      .select('id')
+      .eq('user_id', userId)
+    
+    const purchaseIds = userPurchases?.map(p => p.id) || []
+    console.log('User purchase IDs:', purchaseIds);
+
+    // Delete telegram notification logs that reference user's purchases
+    if (purchaseIds.length > 0) {
+      console.log('Deleting telegram notification logs...');
+      await supabaseAdmin
+        .from('telegram_notification_logs')
+        .delete()
+        .in('purchase_id', purchaseIds)
+      
+      console.log('Deleting purchase pins...');
+      await supabaseAdmin
+        .from('purchase_pins')
+        .delete()
+        .in('purchase_id', purchaseIds)
+    }
+
+    // Delete weapon requests
+    console.log('Deleting weapon requests...');
+    await supabaseAdmin.from('weapon_requests').delete().eq('user_id', userId)
+
+    // Delete raffle participants
+    console.log('Deleting raffle participants...');
+    await supabaseAdmin.from('raffle_participants').delete().eq('user_id', userId)
+
+    // Delete purchases
+    console.log('Deleting purchases...');
+    await supabaseAdmin.from('purchases').delete().eq('user_id', userId)
+
+    // Delete user profile
     console.log('Deleting user profile...');
     await supabaseAdmin.from('profiles').delete().eq('id', userId)
     
+    // Delete user roles
     console.log('Deleting user roles...');
     await supabaseAdmin.from('user_roles').delete().eq('user_id', userId)
 
