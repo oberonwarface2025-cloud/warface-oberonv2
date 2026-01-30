@@ -26,6 +26,8 @@ import {
   Bell,
   Vote,
   ClipboardList,
+  Wallet,
+  UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -37,6 +39,7 @@ interface MenuItem {
   icon: React.ElementType;
   category: string;
   requiresFinancial?: boolean;
+  requiresExpenseAccess?: boolean;
 }
 
 const menuItems: MenuItem[] = [
@@ -51,6 +54,10 @@ const menuItems: MenuItem[] = [
   { id: "history", label: "Histórico", icon: History, category: "Financeiro", requiresFinancial: true },
   { id: "raffles", label: "Sorteios", icon: Gift, category: "Financeiro", requiresFinancial: true },
   { id: "notifications", label: "Notificações", icon: Bell, category: "Financeiro", requiresFinancial: true },
+  
+  // Despesas (requer expense_access)
+  { id: "expenses", label: "Despesas", icon: Wallet, category: "Despesas", requiresExpenseAccess: true },
+  { id: "expense-access", label: "Acesso", icon: UserCheck, category: "Despesas", requiresExpenseAccess: true },
   
   // Usuários
   { id: "users", label: "Usuários", icon: UserCog, category: "Usuários" },
@@ -78,6 +85,7 @@ interface AdminSidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   hasFinancialAccess: boolean;
+  hasExpenseAccess: boolean;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   isMobile?: boolean;
@@ -88,13 +96,18 @@ export function AdminSidebar({
   activeTab,
   onTabChange,
   hasFinancialAccess,
+  hasExpenseAccess,
   collapsed,
   onCollapsedChange,
   isMobile = false,
   onClose,
 }: AdminSidebarProps) {
   const filteredItems = menuItems.filter(
-    (item) => !item.requiresFinancial || hasFinancialAccess
+    (item) => {
+      if (item.requiresFinancial && !hasFinancialAccess) return false;
+      if (item.requiresExpenseAccess && !hasExpenseAccess) return false;
+      return true;
+    }
   );
 
   const categories = [...new Set(filteredItems.map((item) => item.category))];

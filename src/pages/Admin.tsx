@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useExpenseAccess } from "@/hooks/useExpenseAccess";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,8 @@ import AdminOnlineUsers from "@/components/admin/AdminOnlineUsers";
 import AdminFeaturedWeapons from "@/components/admin/AdminFeaturedWeapons";
 import AdminNotificationLogs from "@/components/admin/AdminNotificationLogs";
 import AdminWeaponVoting from "@/components/admin/AdminWeaponVoting";
+import AdminExpenses from "@/components/admin/AdminExpenses";
+import AdminExpenseAccess from "@/components/admin/AdminExpenseAccess";
 
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
@@ -37,6 +40,8 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   history: { title: "Histórico", description: "Histórico de transações e atividades" },
   raffles: { title: "Sorteios", description: "Gerencie sorteios e prêmios" },
   notifications: { title: "Notificações", description: "Logs de notificações do Telegram" },
+  expenses: { title: "Despesas", description: "Controle de despesas e pagamentos do projeto" },
+  "expense-access": { title: "Acesso Despesas", description: "Gerencie quem pode ver as despesas" },
   users: { title: "Usuários", description: "Gerencie contas de usuários" },
   online: { title: "Usuários Online", description: "Monitore usuários conectados" },
   bans: { title: "Banimentos", description: "Gerencie banimentos e histórico de jogadores" },
@@ -54,6 +59,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
 
 const Admin = () => {
   const { isAdmin, hasFinancialAccess, loading } = useAuth();
+  const { hasExpenseAccess } = useExpenseAccess();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("settings");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -100,6 +106,10 @@ const Admin = () => {
         return hasFinancialAccess ? <AdminRaffles /> : null;
       case "notifications":
         return hasFinancialAccess ? <AdminNotificationLogs /> : null;
+      case "expenses":
+        return hasExpenseAccess ? <AdminExpenses /> : null;
+      case "expense-access":
+        return hasExpenseAccess ? <AdminExpenseAccess /> : null;
       case "users":
         return <AdminUsers />;
       case "online":
@@ -147,6 +157,7 @@ const Admin = () => {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           hasFinancialAccess={hasFinancialAccess}
+          hasExpenseAccess={hasExpenseAccess}
           collapsed={sidebarCollapsed}
           onCollapsedChange={setSidebarCollapsed}
         />
@@ -166,6 +177,7 @@ const Admin = () => {
             setMobileSidebarOpen(false);
           }}
           hasFinancialAccess={hasFinancialAccess}
+          hasExpenseAccess={hasExpenseAccess}
           collapsed={false}
           onCollapsedChange={() => {}}
           isMobile={true}
