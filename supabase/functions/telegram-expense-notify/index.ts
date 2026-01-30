@@ -20,10 +20,11 @@ Deno.serve(async (req) => {
 
   try {
     const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
-    const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
+    // Chat ID do grupo de despesas (separado do grupo de vendas)
+    const telegramChatId = '5048597181'
 
-    if (!telegramBotToken || !telegramChatId) {
-      console.error('Telegram credentials not configured')
+    if (!telegramBotToken) {
+      console.error('Telegram bot token not configured')
       return new Response(JSON.stringify({ error: 'Telegram not configured' }), { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
