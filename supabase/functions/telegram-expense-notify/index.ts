@@ -20,8 +20,8 @@ Deno.serve(async (req) => {
 
   try {
     const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
-    // Chat ID do grupo de despesas (separado do grupo de vendas)
-    const telegramChatId = '5048597181'
+    // Chat ID do grupo de despesas (supergrupo)
+    const telegramChatId = '-1005048597181'
 
     if (!telegramBotToken) {
       console.error('Telegram bot token not configured')
