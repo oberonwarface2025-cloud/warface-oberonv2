@@ -342,6 +342,78 @@ export type Database = {
         }
         Relationships: []
       }
+      expense_access: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          description: string | null
+          due_date: string
+          id: string
+          is_paid: boolean
+          is_recurring: boolean
+          notes: string | null
+          paid_at: string | null
+          recurrence_type: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          category?: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          due_date: string
+          id?: string
+          is_paid?: boolean
+          is_recurring?: boolean
+          notes?: string | null
+          paid_at?: string | null
+          recurrence_type?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_date?: string
+          id?: string
+          is_paid?: boolean
+          is_recurring?: boolean
+          notes?: string | null
+          paid_at?: string | null
+          recurrence_type?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       news: {
         Row: {
           category: string
@@ -1105,6 +1177,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_expense_access: { Args: { _user_id: string }; Returns: boolean }
       has_financial_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
