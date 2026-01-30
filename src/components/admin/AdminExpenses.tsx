@@ -120,6 +120,47 @@ export default function AdminExpenses() {
     setDialogOpen(true);
   };
 
+  const sendTelegramNotification = async (expenseData: {
+    title: string;
+    amount: number;
+    dueDate: string;
+    category: string;
+    isRecurring: boolean;
+    recurrenceType?: string;
+  }) => {
+    try {
+      const dueDateObj = new Date(expenseData.dueDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      dueDateObj.setHours(0, 0, 0, 0);
+      
+      const daysUntilDue = differenceInDays(dueDateObj, today);
+      
+      // Notifica se vencer em até 7 dias ou já estiver vencido
+      if (daysUntilDue <= 7) {
+        const response = await supabase.functions.invoke('telegram-expense-notify', {
+          body: {
+            title: expenseData.title,
+            amount: expenseData.amount,
+            dueDate: expenseData.dueDate,
+            category: expenseData.category,
+            isRecurring: expenseData.isRecurring,
+            recurrenceType: expenseData.recurrenceType,
+            daysUntilDue
+          }
+        });
+
+        if (response.error) {
+          console.error('Erro ao notificar Telegram:', response.error);
+        } else {
+          console.log('Notificação Telegram enviada com sucesso');
+        }
+      }
+    } catch (err) {
+      console.error('Erro ao enviar notificação:', err);
+    }
+  };
+
   const handleSave = async () => {
     if (!title.trim() || !amount || !dueDate) {
       toast({
@@ -165,6 +206,16 @@ export default function AdminExpenses() {
         variant: "destructive"
       });
     } else {
+      // Enviar notificação Telegram se despesa tem data próxima
+      await sendTelegramNotification({
+        title: title.trim(),
+        amount: parseFloat(amount),
+        dueDate,
+        category,
+        isRecurring,
+        recurrenceType: isRecurring ? recurrenceType : undefined
+      });
+
       toast({
         title: editingExpense ? "Despesa atualizada" : "Despesa criada",
         description: `"${title}" foi ${editingExpense ? "atualizada" : "adicionada"} com sucesso`
