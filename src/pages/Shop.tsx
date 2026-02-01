@@ -643,10 +643,16 @@ const Shop = () => {
 
   const bestValuePlan = getBestValue();
 
-  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""} ${isEsports ? "pb-20" : ""}`}>
+  // Calculate padding based on esports layout
+  const getEsportsPadding = () => {
+    // Default esports layout (dock-right is most common)
+    return "md:pr-24";
+  };
+
+  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}>
       {isEsports ? <EsportsNavigation /> : <Header />}
       
-      <main className={`pt-24 pb-12 ${isEsports ? "px-4 md:pl-24" : ""}`}>
+      <main className={`pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
         {/* Hero Section */}
         <div className="relative overflow-hidden mb-12">
           <div className={`absolute inset-0 ${

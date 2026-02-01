@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, Gift, Home, Newspaper, Bell, UsersRound } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, Gift, Home, Newspaper, Bell, UsersRound, Wifi, Server } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { useOnlinePresence } from "@/hooks/useOnlinePresence";
+import OnlineUsersModal from "@/components/OnlineUsersModal";
 import {
   Tooltip,
   TooltipContent,
@@ -16,10 +18,13 @@ type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar";
 const EsportsNavigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [navLayout, setNavLayout] = useState<NavLayout>("hamburger");
+  const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
+  const [showOnlineModal, setShowOnlineModal] = useState(false);
   
   const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const onlineCount = useOnlinePresence();
 
   const isHomePage = location.pathname === "/";
 
@@ -27,12 +32,17 @@ const EsportsNavigation = () => {
     const fetchSettings = async () => {
       const { data } = await supabase
         .from("site_settings")
-        .select("key, value")
-        .eq("key", "esports_layout")
-        .maybeSingle();
+        .select("key, value");
       
-      if (data?.value) {
-        setNavLayout(data.value as NavLayout);
+      if (data) {
+        data.forEach(item => {
+          if (item.key === "esports_layout") {
+            setNavLayout(item.value as NavLayout);
+          }
+          if (item.key === "server_status") {
+            setServerStatus(item.value as "online" | "offline");
+          }
+        });
       }
     };
     fetchSettings();
@@ -41,10 +51,13 @@ const EsportsNavigation = () => {
       .channel('esports-nav-settings')
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'site_settings', filter: 'key=eq.esports_layout' },
+        { event: '*', schema: 'public', table: 'site_settings' },
         (payload: any) => {
-          if (payload.new?.value) {
+          if (payload.new?.key === 'esports_layout') {
             setNavLayout(payload.new.value as NavLayout);
+          }
+          if (payload.new?.key === 'server_status') {
+            setServerStatus(payload.new.value as "online" | "offline");
           }
         }
       )
@@ -80,12 +93,55 @@ const EsportsNavigation = () => {
     { to: "/sorteios", label: "Sorteios", icon: Gift },
   ];
 
+  // Status indicators component - rendered in a fixed position
+  const StatusIndicators = ({ position }: { position: "dock" | "header" | "bottom" }) => {
+    if (position === "dock") {
+      return (
+        <div className="flex flex-col gap-2 mt-auto mb-4">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-card/50 border border-primary/20">
+                <div className="flex flex-col items-center">
+                  <div className={`w-2.5 h-2.5 rounded-full mb-1 ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+                  <Server className="w-4 h-4 text-muted-foreground" />
+                </div>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="left">
+              Servidor {serverStatus === "online" ? "Online" : "Offline"}
+            </TooltipContent>
+          </Tooltip>
+          
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setShowOnlineModal(true)}
+                className="w-12 h-12 rounded-xl flex items-center justify-center bg-accent/10 border border-accent/20 hover:bg-accent/20 transition-colors"
+              >
+                <div className="flex flex-col items-center">
+                  <span className="text-xs font-bold text-accent">{onlineCount}</span>
+                  <Wifi className="w-4 h-4 text-accent" />
+                </div>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left">
+              {onlineCount} online agora
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      );
+    }
+    
+    return null;
+  };
+
   // Dock component for left/right layouts
   const DockSidebar = ({ position }: { position: "left" | "right" }) => (
     <div className={`fixed top-0 ${position === "left" ? "left-0" : "right-0"} h-full w-20 bg-card/90 backdrop-blur-xl border-${position === "left" ? "r" : "l"} border-primary/20 z-50 flex flex-col items-center py-6 gap-2`}>
-      {/* Logo */}
-      <Link to="/" className="mb-6">
+      {/* Logo - clicável para home */}
+      <Link to="/" className="mb-6 flex flex-col items-center group">
         <img src={warfaceLogo} alt="Logo" className="w-10 h-10 hover:scale-110 transition-transform" />
+        <span className="text-[10px] font-bold text-white group-hover:text-primary transition-colors mt-1">OBERON</span>
       </Link>
 
       {/* Nav Links */}
@@ -128,6 +184,9 @@ const EsportsNavigation = () => {
           </Tooltip>
         ))}
       </div>
+
+      {/* Status Indicators - Fixed at bottom right of dock */}
+      <StatusIndicators position="dock" />
 
       {/* User Actions */}
       <div className="flex flex-col gap-2">
@@ -177,75 +236,98 @@ const EsportsNavigation = () => {
 
   // Bottom Bar component
   const BottomBar = () => (
-    <div className="fixed bottom-0 left-0 right-0 h-16 bg-card/90 backdrop-blur-xl border-t border-primary/20 z-50">
-      <div className="h-full flex items-center justify-center gap-1 px-2">
-        {/* Home */}
-        <button
-          onClick={() => navigate("/")}
-          className={`flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center transition-all duration-300 gap-0.5 ${
-            location.pathname === "/" 
-              ? "text-primary bg-primary/10" 
-              : "text-muted-foreground hover:text-primary hover:bg-primary/10"
-          }`}
-        >
-          <Home className="w-5 h-5" />
-          <span className="text-[9px]">Início</span>
-        </button>
-        
-        {pageLinks.slice(0, 3).map((link) => (
-          <Link
-            key={link.to}
-            to={link.to}
+    <>
+      {/* Top header bar with status - Fixed position */}
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-primary/20 bg-background/80 backdrop-blur-xl">
+        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2 group">
+            <img src={warfaceLogo} alt="Logo" className="w-8 h-8" />
+            <span className="text-xl font-black text-white group-hover:text-primary transition-colors">OBERON</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+            <button
+              onClick={() => setShowOnlineModal(true)}
+              className="flex items-center gap-1.5 text-sm text-accent"
+            >
+              <Wifi className="w-4 h-4" />
+              {onlineCount}
+            </button>
+          </div>
+        </div>
+      </header>
+      
+      {/* Bottom navigation bar */}
+      <div className="fixed bottom-0 left-0 right-0 h-16 bg-card/90 backdrop-blur-xl border-t border-primary/20 z-50">
+        <div className="h-full flex items-center justify-center gap-1 px-2">
+          {/* Home */}
+          <button
+            onClick={() => navigate("/")}
             className={`flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center transition-all duration-300 gap-0.5 ${
-              location.pathname === link.to 
+              location.pathname === "/" 
                 ? "text-primary bg-primary/10" 
                 : "text-muted-foreground hover:text-primary hover:bg-primary/10"
             }`}
           >
-            <link.icon className="w-5 h-5" />
-            <span className="text-[9px]">{link.label}</span>
-          </Link>
-        ))}
-
-        {/* More menu */}
-        <button
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
-        >
-          <Menu className="w-5 h-5" />
-          <span className="text-[9px]">Mais</span>
-        </button>
-
-        {user ? (
-          <>
-            {isAdmin && (
-              <button
-                onClick={() => navigate("/admin")}
-                className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
-              >
-                <Shield className="w-5 h-5" />
-                <span className="text-[9px]">Admin</span>
-              </button>
-            )}
-            <button
-              onClick={signOut}
-              className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 gap-0.5"
+            <Home className="w-5 h-5" />
+            <span className="text-[9px]">Início</span>
+          </button>
+          
+          {pageLinks.slice(0, 3).map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center transition-all duration-300 gap-0.5 ${
+                location.pathname === link.to 
+                  ? "text-primary bg-primary/10" 
+                  : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+              }`}
             >
-              <LogOut className="w-5 h-5" />
-              <span className="text-[9px]">Sair</span>
-            </button>
-          </>
-        ) : (
+              <link.icon className="w-5 h-5" />
+              <span className="text-[9px]">{link.label}</span>
+            </Link>
+          ))}
+
+          {/* More menu */}
           <button
-            onClick={() => navigate("/auth")}
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
             className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
           >
-            <User className="w-5 h-5" />
-            <span className="text-[9px]">Entrar</span>
+            <Menu className="w-5 h-5" />
+            <span className="text-[9px]">Mais</span>
           </button>
-        )}
+
+          {user ? (
+            <>
+              {isAdmin && (
+                <button
+                  onClick={() => navigate("/admin")}
+                  className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+                >
+                  <Shield className="w-5 h-5" />
+                  <span className="text-[9px]">Admin</span>
+                </button>
+              )}
+              <button
+                onClick={signOut}
+                className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 gap-0.5"
+              >
+                <LogOut className="w-5 h-5" />
+                <span className="text-[9px]">Sair</span>
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => navigate("/auth")}
+              className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+            >
+              <User className="w-5 h-5" />
+              <span className="text-[9px]">Entrar</span>
+            </button>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 
   // Hamburger Menu Overlay
@@ -332,6 +414,7 @@ const EsportsNavigation = () => {
       <>
         <DockSidebar position="left" />
         <MenuOverlay />
+        <OnlineUsersModal open={showOnlineModal} onOpenChange={setShowOnlineModal} />
       </>
     );
   }
@@ -341,6 +424,7 @@ const EsportsNavigation = () => {
       <>
         <DockSidebar position="right" />
         <MenuOverlay />
+        <OnlineUsersModal open={showOnlineModal} onOpenChange={setShowOnlineModal} />
       </>
     );
   }
@@ -350,6 +434,7 @@ const EsportsNavigation = () => {
       <>
         <BottomBar />
         <MenuOverlay />
+        <OnlineUsersModal open={showOnlineModal} onOpenChange={setShowOnlineModal} />
       </>
     );
   }
