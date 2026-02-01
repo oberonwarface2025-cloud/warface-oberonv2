@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword, Crosshair, Minus, Plus } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EsportsNavigation from "@/components/layouts/EsportsNavigation";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NickVerificationModal from "@/components/NickVerificationModal";
@@ -88,6 +89,7 @@ const Shop = () => {
   const navigate = useNavigate();
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
+  const isEsports = theme === "esports";
 
   useEffect(() => {
     fetchPlans();
@@ -641,10 +643,10 @@ const Shop = () => {
 
   const bestValuePlan = getBestValue();
 
-  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}>
-      <Header />
+  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""} ${isEsports ? "pb-20" : ""}`}>
+      {isEsports ? <EsportsNavigation /> : <Header />}
       
-      <main className="pt-24 pb-12">
+      <main className={`pt-24 pb-12 ${isEsports ? "px-4 md:pl-24" : ""}`}>
         {/* Hero Section */}
         <div className="relative overflow-hidden mb-12">
           <div className={`absolute inset-0 ${
@@ -1188,7 +1190,7 @@ const Shop = () => {
         mode="selection"
       />
 
-      <Footer />
+      {!isEsports && <Footer />}
     </div>;
 };
 export default Shop;

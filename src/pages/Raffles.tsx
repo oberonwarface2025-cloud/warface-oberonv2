@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EsportsNavigation from "@/components/layouts/EsportsNavigation";
 
 interface Raffle {
   id: string;
@@ -70,6 +72,8 @@ interface UserPrize {
 
 const Raffles = () => {
   const { user, isAdmin } = useAuth();
+  const { theme } = useTheme();
+  const isEsports = theme === "esports";
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRaffle, setSelectedRaffle] = useState<Raffle | null>(null);
@@ -733,10 +737,10 @@ const Raffles = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <div className={`min-h-screen bg-background ${isEsports ? "pb-20" : ""}`}>
+      {isEsports ? <EsportsNavigation /> : <Header />}
       
-      <main className="pt-24 pb-12">
+      <main className={`pt-24 pb-12 ${isEsports ? "px-4 md:pl-24" : ""}`}>
         <div className="container mx-auto px-4">
           {/* Page Header */}
           <div className="text-center mb-12">
@@ -1242,7 +1246,7 @@ const Raffles = () => {
         </DialogContent>
       </Dialog>
 
-      <Footer />
+      {!isEsports && <Footer />}
     </div>
   );
 };
