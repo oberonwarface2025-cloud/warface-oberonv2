@@ -649,7 +649,18 @@ const Shop = () => {
     return "md:pr-24";
   };
 
-  return <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}>
+  return (
+    <div
+      className={`relative min-h-screen w-full overflow-x-hidden bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}
+    >
+      {/* Full-screen background layer (fix: avoid centered/partial glow on E-sports shop) */}
+      {isEsports && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-gradient-to-b from-primary/12 via-background to-background" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_right,_var(--tw-gradient-stops))] from-primary/18 via-transparent to-transparent" />
+        </div>
+      )}
+
       {isEsports ? <EsportsNavigation /> : <Header />}
       
       <main className={`pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
@@ -1197,6 +1208,7 @@ const Shop = () => {
       />
 
       {!isEsports && <Footer />}
-    </div>;
+    </div>
+  );
 };
 export default Shop;
