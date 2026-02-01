@@ -5,7 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, Gamepad2, Users, Trophy, Swords, Star, ArrowLeft } from "lucide-react";
+import { 
+  Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, 
+  Gamepad2, Users, Trophy, Swords, Star, ArrowLeft, Sparkles,
+  Play, ChevronRight
+} from "lucide-react";
+import { useTheme } from "@/contexts/ThemeContext";
+import warfaceLogo from "@/assets/warface-logo.png";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -17,6 +23,7 @@ const Auth = () => {
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [wallpaperLoading, setWallpaperLoading] = useState(true);
   const navigate = useNavigate();
+  const { theme } = useTheme();
 
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -117,353 +124,323 @@ const Auth = () => {
   };
 
   const features = [
-    { icon: Users, label: "Comunidade Ativa", desc: "Milhares de jogadores online" },
-    { icon: Trophy, label: "Ranqueadas", desc: "Competições e torneios" },
-    { icon: Swords, label: "Arsenal Completo", desc: "Centenas de armas" },
-    { icon: Star, label: "Eventos", desc: "Recompensas exclusivas" },
+    { icon: Users, label: "Comunidade Ativa", value: "10K+" },
+    { icon: Swords, label: "Arsenal Completo", value: "500+" },
+    { icon: Trophy, label: "Torneios", value: "24/7" },
+    { icon: Star, label: "Eventos", value: "∞" },
   ];
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex bg-black">
-      {/* ========== LEFT SIDE - Game Info (Desktop Only) ========== */}
-      <div className="hidden lg:flex lg:w-1/2 xl:w-3/5 relative flex-col justify-center items-center p-12">
-        {/* Background Image */}
+    <div className="min-h-screen relative overflow-hidden flex bg-background">
+      {/* Animated Background */}
+      <div className="absolute inset-0">
         {wallpaper && !wallpaperLoading && (
           <div 
             className="absolute inset-0 bg-cover bg-center bg-no-repeat animate-fade-in"
             style={{ backgroundImage: `url(${wallpaper})` }}
           />
         )}
+        <div className="absolute inset-0 bg-gradient-to-br from-background via-background/95 to-background/80" />
         
-        {/* Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/60 to-black" />
-        
-        {/* Animated Grid */}
-        <div className="absolute inset-0 opacity-10">
-          <div 
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `
-                linear-gradient(rgba(220,38,38,0.3) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(220,38,38,0.3) 1px, transparent 1px)
-              `,
-              backgroundSize: '60px 60px',
-            }}
-          />
-        </div>
-
-        {/* Content */}
-        <div className="relative z-10 max-w-lg text-left">
-          {/* Logo */}
-          <div className="mb-8">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="relative">
-                <div className="absolute -inset-3 bg-red-500/30 blur-xl rounded-full" />
-                <Target className="relative w-16 h-16 text-red-500" />
-              </div>
-              <div>
-                <h1 className="text-5xl xl:text-6xl font-black text-white tracking-tight">
-                  OBERON
-                </h1>
-                <h2 className="text-4xl xl:text-5xl font-black text-red-500 tracking-tight -mt-1">
-                  PROJECT
-                </h2>
-              </div>
-            </div>
-            <p className="text-xl text-gray-300 leading-relaxed">
-              Entre na batalha. Domine o campo de guerra. 
-              <span className="text-red-400"> Sua jornada começa aqui.</span>
-            </p>
-          </div>
-
-          {/* Features Grid */}
-          <div className="grid grid-cols-2 gap-4 mt-10">
-            {features.map((feature, index) => (
-              <div 
-                key={index}
-                className="group p-4 bg-black/40 backdrop-blur-sm border border-red-500/20 rounded-xl hover:border-red-500/50 transition-all duration-300"
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                <feature.icon className="w-8 h-8 text-red-500 mb-2 group-hover:scale-110 transition-transform" />
-                <h3 className="text-white font-bold text-sm">{feature.label}</h3>
-                <p className="text-gray-400 text-xs mt-1">{feature.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Stats */}
-          <div className="flex gap-8 mt-10 pt-8 border-t border-red-500/20">
-            <div>
-              <div className="text-3xl font-black text-red-500">10K+</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wider">Jogadores</div>
-            </div>
-            <div>
-              <div className="text-3xl font-black text-red-500">500+</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wider">Armas</div>
-            </div>
-            <div>
-              <div className="text-3xl font-black text-red-500">24/7</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wider">Online</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Decorative Elements */}
-        <div className="absolute top-8 left-8 w-24 h-24 border-l-2 border-t-2 border-red-500/40" />
-        <div className="absolute bottom-8 left-8 w-24 h-24 border-l-2 border-b-2 border-red-500/40" />
+        {/* Animated gradient orbs */}
+        <div className="absolute top-1/4 -left-20 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-primary/15 rounded-full blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
       </div>
 
-      {/* ========== RIGHT SIDE - Login Form ========== */}
-      <div className="w-full lg:w-1/2 xl:w-2/5 relative flex items-center justify-center p-6 lg:p-12">
-        {/* Background for mobile */}
-        <div className="lg:hidden absolute inset-0">
-          {wallpaper && !wallpaperLoading && (
-            <div 
-              className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-              style={{ backgroundImage: `url(${wallpaper})` }}
-            />
-          )}
-          <div className="absolute inset-0 bg-black/85" />
-        </div>
+      {/* Grid Pattern */}
+      <div className="absolute inset-0 opacity-[0.03]">
+        <div 
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `
+              linear-gradient(hsl(var(--primary) / 0.3) 1px, transparent 1px),
+              linear-gradient(90deg, hsl(var(--primary) / 0.3) 1px, transparent 1px)
+            `,
+            backgroundSize: '50px 50px',
+          }}
+        />
+      </div>
 
-        {/* Desktop dark background */}
-        <div className="hidden lg:block absolute inset-0 bg-gradient-to-br from-gray-950 via-black to-gray-950" />
+      {/* Main Content */}
+      <div className="relative z-10 w-full flex flex-col lg:flex-row min-h-screen">
         
-        {/* Subtle pattern - tactical grid */}
-        <div className="absolute inset-0 opacity-[0.03]">
-          <div 
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `radial-gradient(circle at 1px 1px, rgba(127,29,29,0.8) 1px, transparent 0)`,
-              backgroundSize: '20px 20px',
-            }}
-          />
-        </div>
-
-        {/* Floating Particles - darker red */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {[...Array(12)].map((_, i) => (
-            <div
-              key={i}
-              className="absolute w-1 h-1 bg-red-900/40 rounded-full"
-              style={{
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
-                animation: `float ${3 + Math.random() * 4}s ease-in-out infinite`,
-                animationDelay: `${Math.random() * 2}s`
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Corner Decorations - darker tactical red */}
-        <div className="absolute top-6 right-6 w-20 h-20 border-r-2 border-t-2 border-red-900/40" />
-        <div className="absolute bottom-6 right-6 w-20 h-20 border-r-2 border-b-2 border-red-900/40" />
-
-        {/* Back Button */}
-        <Link
-          to="/"
-          className="absolute top-6 left-6 lg:top-8 lg:left-8 z-20 flex items-center gap-2 text-gray-400 hover:text-red-500 transition-colors group"
-        >
-          <div className="w-10 h-10 rounded-lg bg-black/50 border border-red-900/40 flex items-center justify-center group-hover:border-red-800/60 group-hover:bg-red-950/20 transition-all">
-            <ArrowLeft className="w-5 h-5" />
-          </div>
-          <span className="hidden sm:inline text-sm font-medium uppercase tracking-wider">Voltar</span>
-        </Link>
-
-        {/* Form Container */}
-        <div className="relative z-10 w-full max-w-md">
-          {/* Mobile Logo */}
-          <div className="lg:hidden text-center mb-8">
-            <div className="relative inline-block">
-              <div className="absolute -inset-4 bg-red-950/30 blur-2xl rounded-full" />
-              <div className="relative flex items-center justify-center gap-3">
-                <Target className="w-10 h-10 text-red-600" />
-                <div>
-                  <h1 className="text-3xl font-black text-white tracking-wider">
-                    OBERON <span className="text-red-600">PROJECT</span>
-                  </h1>
+        {/* Left Side - Branding (Desktop) */}
+        <div className="hidden lg:flex lg:w-1/2 flex-col justify-center items-center p-12 relative">
+          {/* Decorative corners */}
+          <div className="absolute top-8 left-8 w-32 h-32 border-l-2 border-t-2 border-primary/30" />
+          <div className="absolute bottom-8 left-8 w-32 h-32 border-l-2 border-b-2 border-primary/30" />
+          
+          <div className="max-w-lg">
+            {/* Logo */}
+            <div className="flex items-center gap-4 mb-8">
+              <div className="relative">
+                <div className="absolute -inset-4 bg-primary/30 blur-2xl rounded-full" />
+                <img src={warfaceLogo} alt="Logo" className="relative w-20 h-20" />
+              </div>
+              <div>
+                <h1 className="text-6xl font-black text-foreground tracking-tight">
+                  OBERON
+                </h1>
+                <div className="flex items-center gap-2">
+                  <div className="h-1 w-8 bg-primary rounded-full" />
+                  <span className="text-2xl font-bold text-primary tracking-widest">PROJECT</span>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Desktop Title */}
-          <div className="hidden lg:block mb-8">
-            <h2 className="text-3xl font-black text-white mb-2">
-              {isLogin ? "BEM-VINDO DE VOLTA" : "JUNTE-SE A NÓS"}
-            </h2>
-            <p className="text-gray-400">
-              {isLogin ? "Entre para acessar sua conta" : "Crie sua conta e entre na batalha"}
-            </p>
-          </div>
+            {/* Tagline */}
+            <div className="space-y-4 mb-12">
+              <h2 className="text-4xl font-bold text-foreground leading-tight">
+                Entre na batalha.
+                <br />
+                <span className="text-primary">Domine o campo de guerra.</span>
+              </h2>
+              <p className="text-lg text-muted-foreground">
+                Milhares de jogadores já estão online. Sua jornada épica começa aqui.
+              </p>
+            </div>
 
-          {/* Login Card */}
-          <div className="relative group">
-            {/* Card Glow - darker tactical */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-red-950/40 via-red-900/30 to-red-950/40 rounded-2xl blur-lg opacity-50 group-hover:opacity-70 transition-opacity duration-500" />
-            
-            <div className="relative bg-gray-950/90 lg:bg-gray-950/95 backdrop-blur-xl rounded-2xl border border-red-900/30 overflow-hidden">
-              {/* Card Header */}
-              <div className="relative px-6 lg:px-8 py-5 border-b border-red-900/20 bg-gradient-to-r from-red-950/20 via-transparent to-red-950/20">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-800 to-red-950 flex items-center justify-center border border-red-700/30">
-                      {isLogin ? <User className="w-5 h-5 text-red-100" /> : <Shield className="w-5 h-5 text-red-100" />}
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-white">
-                        {isLogin ? "ENTRAR" : "CRIAR CONTA"}
-                      </h3>
-                      <p className="text-xs text-red-400/60 uppercase tracking-wider">
-                        {isLogin ? "Acesse sua conta" : "Junte-se ao combate"}
-                      </p>
-                    </div>
-                  </div>
-                  <Crosshair className="w-5 h-5 text-red-800/50" />
+            {/* Stats Grid */}
+            <div className="grid grid-cols-4 gap-4">
+              {features.map((feature, index) => (
+                <div 
+                  key={index}
+                  className="group p-4 rounded-2xl bg-card/50 backdrop-blur-sm border border-primary/20 hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 text-center"
+                >
+                  <feature.icon className="w-6 h-6 text-primary mx-auto mb-2 group-hover:scale-110 transition-transform" />
+                  <div className="text-2xl font-black text-primary">{feature.value}</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">{feature.label}</div>
                 </div>
-                <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-red-800/50 to-transparent" />
-              </div>
+              ))}
+            </div>
 
-              {/* Form */}
-              <form onSubmit={handleAuth} className="p-6 lg:p-8 space-y-4">
-                {/* Nick Field - Signup only */}
-                {!isLogin && (
+            {/* Play Now CTA */}
+            <div className="mt-12 flex items-center gap-4">
+              <div className="flex -space-x-3">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/60 to-primary/30 border-2 border-background flex items-center justify-center">
+                    <User className="w-4 h-4 text-primary-foreground" />
+                  </div>
+                ))}
+              </div>
+              <div>
+                <div className="text-sm font-medium text-foreground">+2.500 jogadores online</div>
+                <div className="text-xs text-muted-foreground">Junte-se agora!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side - Form */}
+        <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+          {/* Back Button */}
+          <Link
+            to="/"
+            className="absolute top-6 left-6 lg:top-8 lg:left-auto lg:right-8 z-20 flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-card/80 backdrop-blur-sm border border-primary/20 flex items-center justify-center group-hover:border-primary/50 group-hover:bg-primary/10 transition-all">
+              <ArrowLeft className="w-5 h-5" />
+            </div>
+            <span className="hidden sm:inline text-sm font-medium">Voltar</span>
+          </Link>
+
+          {/* Form Container */}
+          <div className="w-full max-w-md">
+            {/* Mobile Logo */}
+            <div className="lg:hidden text-center mb-8">
+              <div className="flex items-center justify-center gap-3 mb-4">
+                <img src={warfaceLogo} alt="Logo" className="w-12 h-12" />
+                <div>
+                  <h1 className="text-3xl font-black text-foreground">OBERON</h1>
+                  <span className="text-sm font-bold text-primary tracking-widest">PROJECT</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Form Card */}
+            <div className="relative group">
+              {/* Glow Effect */}
+              <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 via-primary/20 to-primary/30 rounded-3xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-500" />
+              
+              <div className="relative bg-card/90 backdrop-blur-xl rounded-3xl border border-primary/20 overflow-hidden shadow-2xl">
+                {/* Header Tabs */}
+                <div className="flex border-b border-primary/10">
+                  <button
+                    onClick={() => setIsLogin(true)}
+                    className={`flex-1 py-5 px-6 text-center font-bold uppercase tracking-wider transition-all relative ${
+                      isLogin 
+                        ? "text-primary" 
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span className="relative z-10 flex items-center justify-center gap-2">
+                      <User className="w-4 h-4" />
+                      Entrar
+                    </span>
+                    {isLogin && (
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => setIsLogin(false)}
+                    className={`flex-1 py-5 px-6 text-center font-bold uppercase tracking-wider transition-all relative ${
+                      !isLogin 
+                        ? "text-primary" 
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span className="relative z-10 flex items-center justify-center gap-2">
+                      <Sparkles className="w-4 h-4" />
+                      Criar Conta
+                    </span>
+                    {!isLogin && (
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Form Content */}
+                <form onSubmit={handleAuth} className="p-6 lg:p-8 space-y-5">
+                  {/* Welcome Message */}
+                  <div className="text-center mb-6">
+                    <h2 className="text-2xl font-bold text-foreground mb-1">
+                      {isLogin ? "Bem-vindo de volta!" : "Junte-se à batalha!"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {isLogin ? "Entre para continuar sua jornada" : "Crie sua conta e comece a jogar"}
+                    </p>
+                  </div>
+
+                  {/* Nick Field - Signup only */}
+                  {!isLogin && (
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        <Gamepad2 className="w-4 h-4 text-primary" />
+                        Nick do Jogo
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          type="text"
+                          value={nick}
+                          onChange={(e) => setNick(e.target.value)}
+                          required={!isLogin}
+                          className="h-12 bg-background/50 border-primary/20 text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:ring-primary/20 rounded-xl pl-4"
+                          placeholder="Seu nick no jogo"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Email */}
                   <div className="space-y-2">
-                    <Label className="text-gray-400 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
-                      <Gamepad2 className="w-3 h-3 text-red-700" />
-                      Nick do Jogo
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                      <Mail className="w-4 h-4 text-primary" />
+                      Email
                     </Label>
-                    <div className="relative group/input">
-                      <div className="absolute -inset-0.5 bg-gradient-to-r from-red-900/30 to-red-800/30 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
+                    <div className="relative">
                       <Input
-                        type="text"
-                        value={nick}
-                        onChange={(e) => setNick(e.target.value)}
-                        required={!isLogin}
-                        className="relative bg-gray-950/80 border-red-900/30 text-white placeholder:text-gray-600 focus:border-red-800/60 focus:ring-red-900/20 h-12 rounded-lg pl-4"
-                        placeholder="Seu nick no jogo"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        className="h-12 bg-background/50 border-primary/20 text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:ring-primary/20 rounded-xl pl-4"
+                        placeholder="seu@email.com"
                       />
                     </div>
                   </div>
-                )}
 
-                {/* Email */}
-                <div className="space-y-2">
-                  <Label className="text-gray-400 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
-                    <Mail className="w-3 h-3 text-red-700" />
-                    Email
-                  </Label>
-                  <div className="relative group/input">
-                    <div className="absolute -inset-0.5 bg-gradient-to-r from-red-900/30 to-red-800/30 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
-                    <Input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="relative bg-gray-950/80 border-red-900/30 text-white placeholder:text-gray-600 focus:border-red-800/60 focus:ring-red-900/20 h-12 rounded-lg pl-4"
-                      placeholder="seu@gmail.com"
-                    />
+                  {/* Password */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-primary" />
+                      Senha
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        className="h-12 bg-background/50 border-primary/20 text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:ring-primary/20 rounded-xl pl-4 pr-12"
+                        placeholder="••••••••"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Forgot Password */}
+                  {isLogin && (
+                    <div className="text-right">
+                      <Link
+                        to="/forgot-password"
+                        className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        Esqueceu sua senha?
+                      </Link>
+                    </div>
+                  )}
+
+                  {/* Submit Button */}
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-14 relative overflow-hidden group/btn bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg uppercase tracking-wider rounded-xl transition-all duration-300 shadow-lg shadow-primary/25 hover:shadow-primary/40 hover:scale-[1.02]"
+                  >
+                    <span className="relative z-10 flex items-center justify-center gap-3">
+                      {loading ? (
+                        <>
+                          <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                          Processando...
+                        </>
+                      ) : (
+                        <>
+                          {isLogin ? <Zap className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+                          {isLogin ? "Entrar" : "Criar Conta"}
+                          <ChevronRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
+                        </>
+                      )}
+                    </span>
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700" />
+                  </Button>
+                </form>
+
+                {/* Footer */}
+                <div className="px-6 lg:px-8 pb-6 lg:pb-8">
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+                    <span className="text-xs text-muted-foreground uppercase tracking-wider">Seguro</span>
+                    <div className="flex-1 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+                  </div>
+                  <div className="mt-4 flex items-center justify-center gap-4 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Shield className="w-3 h-3 text-primary" />
+                      Dados criptografados
+                    </div>
+                    <div className="w-1 h-1 rounded-full bg-primary/50" />
+                    <div className="flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-primary" />
+                      Conexão SSL
+                    </div>
                   </div>
                 </div>
-
-                {/* Password */}
-                <div className="space-y-2">
-                  <Label className="text-gray-400 text-xs uppercase tracking-wider font-semibold flex items-center gap-2">
-                    <Lock className="w-3 h-3 text-red-700" />
-                    Senha
-                  </Label>
-                  <div className="relative group/input">
-                    <div className="absolute -inset-0.5 bg-gradient-to-r from-red-900/30 to-red-800/30 rounded-lg blur opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="relative bg-gray-950/80 border-red-900/30 text-white placeholder:text-gray-600 focus:border-red-800/60 focus:ring-red-900/20 h-12 rounded-lg pl-4 pr-12"
-                      placeholder="••••••••"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-600 transition-colors"
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Submit */}
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full h-12 lg:h-14 relative overflow-hidden group/btn bg-gradient-to-r from-red-900 via-red-800 to-red-900 hover:from-red-800 hover:via-red-700 hover:to-red-800 border border-red-700/30 text-white font-bold text-base lg:text-lg uppercase tracking-wider rounded-lg transition-all duration-300 shadow-lg shadow-red-950/50 hover:shadow-red-900/40 mt-6"
-                >
-                  <span className="relative z-10 flex items-center justify-center gap-3">
-                    {loading ? (
-                      <>
-                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        Processando...
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="w-5 h-5" />
-                        {isLogin ? "Entrar" : "Criar Conta"}
-                      </>
-                    )}
-                  </span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700" />
-                </Button>
-
-                {/* Forgot Password Link - Login only */}
-                {isLogin && (
-                  <div className="text-center mt-4">
-                    <Link
-                      to="/forgot-password"
-                      className="text-sm text-gray-400 hover:text-red-500 transition-colors"
-                    >
-                      Esqueceu sua senha?
-                    </Link>
-                  </div>
-                )}
-              </form>
-
-              {/* Footer */}
-              <div className="px-6 lg:px-8 pb-6 lg:pb-8">
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-red-900/20" />
-                  </div>
-                  <div className="relative flex justify-center">
-                    <span className="bg-gray-950 px-4 text-xs text-gray-600 uppercase tracking-wider">ou</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsLogin(!isLogin)}
-                  className="mt-5 w-full py-3 text-center text-gray-400 hover:text-white transition-colors text-sm font-medium uppercase tracking-wider border border-red-900/20 rounded-lg hover:border-red-800/40 hover:bg-red-950/20"
-                >
-                  {isLogin ? "Criar nova conta" : "Já tenho uma conta"}
-                </button>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Info */}
-          <p className="text-center text-gray-500 text-xs mt-6 uppercase tracking-wider">
-            Conexão segura • Dados criptografados
-          </p>
+            {/* Bottom Text */}
+            <p className="text-center text-muted-foreground text-xs mt-6">
+              Ao continuar, você concorda com nossos{" "}
+              <Link to="/eula" className="text-primary hover:underline">Termos de Uso</Link>
+            </p>
+          </div>
         </div>
       </div>
-
-      {/* CSS for floating animation */}
-      <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0) translateX(0); opacity: 0.5; }
-          50% { transform: translateY(-20px) translateX(10px); opacity: 1; }
-        }
-      `}</style>
     </div>
   );
 };
