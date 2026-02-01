@@ -22,8 +22,14 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [wallpaperLoading, setWallpaperLoading] = useState(true);
+  const [loginStats, setLoginStats] = useState([
+    { icon: Users, label: "Comunidade Ativa", value: "10K+" },
+    { icon: Swords, label: "Arsenal Completo", value: "500+" },
+    { icon: Trophy, label: "Torneios", value: "24/7" },
+    { icon: Star, label: "Eventos", value: "∞" },
+  ]);
   const navigate = useNavigate();
-  const { theme } = useTheme();
+  const { theme, esportsColor } = useTheme();
 
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,36 +51,43 @@ const Auth = () => {
       }
     });
 
-    const fetchWallpaper = async () => {
+    const fetchSettings = async () => {
       try {
-        const { data: loginWallpaper } = await supabase
+        const { data } = await supabase
           .from("site_settings")
-          .select("value")
-          .eq("key", "login_wallpaper")
-          .maybeSingle();
+          .select("key, value");
         
-        if (loginWallpaper?.value) {
-          setWallpaper(loginWallpaper.value);
-          setWallpaperLoading(false);
-          return;
-        }
-
-        const { data: heroWallpaper } = await supabase
-          .from("site_settings")
-          .select("value")
-          .eq("key", "hero_wallpaper")
-          .maybeSingle();
-        
-        if (heroWallpaper?.value) {
-          setWallpaper(heroWallpaper.value);
+        if (data) {
+          // Find login wallpaper or hero wallpaper
+          const loginWallpaperSetting = data.find(d => d.key === "login_wallpaper");
+          const heroWallpaperSetting = data.find(d => d.key === "hero_wallpaper");
+          
+          if (loginWallpaperSetting?.value) {
+            setWallpaper(loginWallpaperSetting.value);
+          } else if (heroWallpaperSetting?.value) {
+            setWallpaper(heroWallpaperSetting.value);
+          }
+          
+          // Load login stats from database
+          const stat1 = data.find(d => d.key === "login_stat_1");
+          const stat2 = data.find(d => d.key === "login_stat_2");
+          const stat3 = data.find(d => d.key === "login_stat_3");
+          const stat4 = data.find(d => d.key === "login_stat_4");
+          
+          setLoginStats([
+            { icon: Users, label: stat1?.value?.split("|")[0] || "Comunidade Ativa", value: stat1?.value?.split("|")[1] || "10K+" },
+            { icon: Swords, label: stat2?.value?.split("|")[0] || "Arsenal Completo", value: stat2?.value?.split("|")[1] || "500+" },
+            { icon: Trophy, label: stat3?.value?.split("|")[0] || "Torneios", value: stat3?.value?.split("|")[1] || "24/7" },
+            { icon: Star, label: stat4?.value?.split("|")[0] || "Eventos", value: stat4?.value?.split("|")[1] || "∞" },
+          ]);
         }
       } catch (error) {
-        console.error("Error fetching wallpaper:", error);
+        console.error("Error fetching settings:", error);
       } finally {
         setWallpaperLoading(false);
       }
     };
-    fetchWallpaper();
+    fetchSettings();
 
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -123,12 +136,7 @@ const Auth = () => {
     }
   };
 
-  const features = [
-    { icon: Users, label: "Comunidade Ativa", value: "10K+" },
-    { icon: Swords, label: "Arsenal Completo", value: "500+" },
-    { icon: Trophy, label: "Torneios", value: "24/7" },
-    { icon: Star, label: "Eventos", value: "∞" },
-  ];
+  // loginStats is now loaded from database in useEffect
 
   return (
     <div className="min-h-screen relative overflow-hidden flex bg-background">
@@ -203,14 +211,14 @@ const Auth = () => {
 
             {/* Stats Grid */}
             <div className="grid grid-cols-4 gap-4">
-              {features.map((feature, index) => (
+              {loginStats.map((stat, index) => (
                 <div 
                   key={index}
                   className="group p-4 rounded-2xl bg-card/50 backdrop-blur-sm border border-primary/20 hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 text-center"
                 >
-                  <feature.icon className="w-6 h-6 text-primary mx-auto mb-2 group-hover:scale-110 transition-transform" />
-                  <div className="text-2xl font-black text-primary">{feature.value}</div>
-                  <div className="text-xs text-muted-foreground uppercase tracking-wider">{feature.label}</div>
+                  <stat.icon className="w-6 h-6 text-primary mx-auto mb-2 group-hover:scale-110 transition-transform" />
+                  <div className="text-2xl font-black text-primary">{stat.value}</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">{stat.label}</div>
                 </div>
               ))}
             </div>

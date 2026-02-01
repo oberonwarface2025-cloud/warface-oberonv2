@@ -55,19 +55,9 @@ const FloatingStatCard = ({
   </div>
 );
 
-type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar";
-type ThemeColor = "blue" | "cyan" | "green" | "purple" | "orange" | "pink" | "red" | "emerald";
+import { useTheme } from "@/contexts/ThemeContext";
 
-const themeColorMap: Record<ThemeColor, { hue: string }> = {
-  blue: { hue: "210" },
-  cyan: { hue: "180" },
-  green: { hue: "142" },
-  purple: { hue: "270" },
-  orange: { hue: "25" },
-  pink: { hue: "330" },
-  red: { hue: "0" },
-  emerald: { hue: "160" },
-};
+type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar";
 
 const EsportsLayout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -78,7 +68,6 @@ const EsportsLayout = () => {
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
   const [navLayout, setNavLayout] = useState<NavLayout>("hamburger");
-  const [themeColor, setThemeColor] = useState<ThemeColor>("blue");
   const [stats, setStats] = useState({
     players: "1.450+",
     weapons: "4.500+",
@@ -87,21 +76,12 @@ const EsportsLayout = () => {
   });
   
   const { user, isAdmin, signOut } = useAuth();
+  const { esportsColor } = useTheme(); // Use color from context (already applied to CSS)
   const navigate = useNavigate();
   const location = useLocation();
   const onlineCount = useOnlinePresence();
 
   const isHomePage = location.pathname === "/";
-
-  // Apply theme color CSS variables
-  useEffect(() => {
-    const color = themeColorMap[themeColor];
-    if (color) {
-      document.documentElement.style.setProperty('--primary', `${color.hue} 100% 55%`);
-      document.documentElement.style.setProperty('--accent', `${Math.max(0, parseInt(color.hue) - 30)} 100% 50%`);
-      document.documentElement.style.setProperty('--ring', `${color.hue} 100% 55%`);
-    }
-  }, [themeColor]);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -127,9 +107,6 @@ const EsportsLayout = () => {
           if (item.key === "esports_layout") {
             setNavLayout(item.value as NavLayout);
           }
-          if (item.key === "esports_color") {
-            setThemeColor(item.value as ThemeColor);
-          }
         });
       }
       setLoading(false);
@@ -147,9 +124,6 @@ const EsportsLayout = () => {
           }
           if (payload.new?.key === "esports_layout") {
             setNavLayout(payload.new.value as NavLayout);
-          }
-          if (payload.new?.key === "esports_color") {
-            setThemeColor(payload.new.value as ThemeColor);
           }
         }
       )

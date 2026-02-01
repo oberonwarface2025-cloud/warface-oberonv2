@@ -6,6 +6,7 @@ import {
   Users,
   Palette,
   Ban,
+  LogIn,
   ShoppingCart,
   FileText,
   Settings,
@@ -46,6 +47,7 @@ const menuItems: MenuItem[] = [
   // Sistema
   { id: "settings", label: "Configurações", icon: Settings, category: "Sistema" },
   { id: "theme", label: "Tema", icon: Palette, category: "Sistema" },
+  { id: "login-stats", label: "Login Stats", icon: LogIn, category: "Sistema" },
   
   // Financeiro
   { id: "financial", label: "Financeiro", icon: BarChart3, category: "Financeiro", requiresFinancial: true },
