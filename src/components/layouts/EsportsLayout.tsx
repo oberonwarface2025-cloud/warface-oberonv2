@@ -6,7 +6,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
 import OnlineUsersModal from "@/components/OnlineUsersModal";
-import EsportsCustomizer, { NavLayout, ThemeColor } from "./EsportsCustomizer";
 import warfaceLogo from "@/assets/warface-logo.png";
 import heroImage from "@/assets/warface-hero.jpg";
 import {
@@ -56,6 +55,20 @@ const FloatingStatCard = ({
   </div>
 );
 
+type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar";
+type ThemeColor = "blue" | "cyan" | "green" | "purple" | "orange" | "pink" | "red" | "emerald";
+
+const themeColorMap: Record<ThemeColor, { hue: string }> = {
+  blue: { hue: "210" },
+  cyan: { hue: "180" },
+  green: { hue: "142" },
+  purple: { hue: "270" },
+  orange: { hue: "25" },
+  pink: { hue: "330" },
+  red: { hue: "0" },
+  emerald: { hue: "160" },
+};
+
 const EsportsLayout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
@@ -80,6 +93,16 @@ const EsportsLayout = () => {
 
   const isHomePage = location.pathname === "/";
 
+  // Apply theme color CSS variables
+  useEffect(() => {
+    const color = themeColorMap[themeColor];
+    if (color) {
+      document.documentElement.style.setProperty('--primary', `${color.hue} 100% 55%`);
+      document.documentElement.style.setProperty('--accent', `${Math.max(0, parseInt(color.hue) - 30)} 100% 50%`);
+      document.documentElement.style.setProperty('--ring', `${color.hue} 100% 55%`);
+    }
+  }, [themeColor]);
+
   useEffect(() => {
     const fetchSettings = async () => {
       const { data } = await supabase
@@ -100,6 +123,13 @@ const EsportsLayout = () => {
           if (item.key === "stat_players") setStats(s => ({ ...s, players: item.value }));
           if (item.key === "stat_battles") setStats(s => ({ ...s, weapons: item.value }));
           if (item.key === "stat_years") setStats(s => ({ ...s, maps: item.value }));
+          // Load esports customization settings
+          if (item.key === "esports_layout") {
+            setNavLayout(item.value as NavLayout);
+          }
+          if (item.key === "esports_color") {
+            setThemeColor(item.value as ThemeColor);
+          }
         });
       }
       setLoading(false);
@@ -114,6 +144,12 @@ const EsportsLayout = () => {
         (payload: any) => {
           if (payload.new?.key === "server_status") {
             setServerStatus(payload.new.value as "online" | "offline");
+          }
+          if (payload.new?.key === "esports_layout") {
+            setNavLayout(payload.new.value as NavLayout);
+          }
+          if (payload.new?.key === "esports_color") {
+            setThemeColor(payload.new.value as ThemeColor);
           }
         }
       )
@@ -620,14 +656,6 @@ const EsportsLayout = () => {
           </div>
         </div>
       </section>
-
-      {/* Customizer Panel */}
-      <EsportsCustomizer
-        navLayout={navLayout}
-        themeColor={themeColor}
-        onNavLayoutChange={setNavLayout}
-        onThemeColorChange={setThemeColor}
-      />
 
       {/* Online Users Modal */}
       <OnlineUsersModal
