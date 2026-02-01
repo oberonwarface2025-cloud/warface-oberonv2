@@ -666,16 +666,21 @@ const Shop = () => {
       <main className={`pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
         {/* Hero Section */}
         <div className="relative overflow-hidden mb-12">
-          <div className={`absolute inset-0 ${
-            isFuturista 
-              ? "bg-gradient-to-b from-primary/30 via-primary/10 to-transparent"
-              : "bg-gradient-to-b from-primary/20 via-primary/5 to-transparent"
-          }`} />
-          <div className={`absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] ${
-            isFuturista
-              ? "from-primary/20 via-transparent to-transparent"
-              : "from-primary/10 via-transparent to-transparent"
-          }`} />
+          {/* Gradients only for non-esports themes (esports uses full-page bg) */}
+          {!isEsports && (
+            <>
+              <div className={`absolute inset-0 ${
+                isFuturista 
+                  ? "bg-gradient-to-b from-primary/30 via-primary/10 to-transparent"
+                  : "bg-gradient-to-b from-primary/20 via-primary/5 to-transparent"
+              }`} />
+              <div className={`absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] ${
+                isFuturista
+                  ? "from-primary/20 via-transparent to-transparent"
+                  : "from-primary/10 via-transparent to-transparent"
+              }`} />
+            </>
+          )}
           
           {/* Futurista decorative elements */}
           {isFuturista && (
