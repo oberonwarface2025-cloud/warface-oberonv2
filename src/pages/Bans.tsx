@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Search, Ban, AlertTriangle, Calendar, User, Zap, Shield, Clock, Flame, Skull, MessageSquareX } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EsportsNavigation from "@/components/layouts/EsportsNavigation";
 
 interface BanRecord {
   id: string;
@@ -29,6 +30,7 @@ const Bans = () => {
   const navigate = useNavigate();
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
+  const isEsports = theme === "esports";
 
   useEffect(() => {
     fetchBans();
@@ -115,8 +117,8 @@ const Bans = () => {
   const permanentBans = bans.filter(b => b.is_permanent).length;
 
   return (
-    <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}>
-      <Header />
+    <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""} ${isEsports ? "pb-20" : ""}`}>
+      {isEsports ? <EsportsNavigation /> : <Header />}
       
       {/* Background decorative elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -428,7 +430,7 @@ const Bans = () => {
         )}
       </main>
 
-      <Footer />
+      {!isEsports && <Footer />}
 
       <style>{`
         @keyframes fade-in {

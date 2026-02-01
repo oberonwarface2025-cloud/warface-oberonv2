@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import EsportsNavigation from "@/components/layouts/EsportsNavigation";
 import {
   Sword,
   Search,
@@ -44,6 +46,8 @@ const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: 
 
 const Weapons = () => {
   const { isAdmin } = useAuth();
+  const { theme } = useTheme();
+  const isEsports = theme === "esports";
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -132,10 +136,10 @@ const Weapons = () => {
   const totalInactive = weapons.filter(w => !w.is_active).length;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <div className={`min-h-screen bg-background ${isEsports ? "pb-20" : ""}`}>
+      {isEsports ? <EsportsNavigation /> : <Header />}
 
-      <main className="container mx-auto px-4 pt-24 pb-12">
+      <main className={`container mx-auto px-4 pt-24 pb-12 ${isEsports ? "pl-4 md:pl-24" : ""}`}>
         {/* Hero Section */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
@@ -378,7 +382,7 @@ const Weapons = () => {
         )}
       </main>
 
-      <Footer />
+      {!isEsports && <Footer />}
     </div>
   );
 };

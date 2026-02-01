@@ -28,6 +28,14 @@ const Auth = () => {
     { icon: Trophy, label: "Torneios", value: "24/7" },
     { icon: Star, label: "Eventos", value: "∞" },
   ]);
+  
+  // Configurable texts
+  const [tagline1, setTagline1] = useState("Entre na batalha.");
+  const [tagline2, setTagline2] = useState("Domine o campo de guerra.");
+  const [description, setDescription] = useState("Milhares de jogadores já estão online. Sua jornada épica começa aqui.");
+  const [onlineCount, setOnlineCount] = useState("+2.500 jogadores online");
+  const [onlineSubtext, setOnlineSubtext] = useState("Junte-se agora!");
+  
   const navigate = useNavigate();
   const { theme, esportsColor } = useTheme();
 
@@ -80,6 +88,15 @@ const Auth = () => {
             { icon: Trophy, label: stat3?.value?.split("|")[0] || "Torneios", value: stat3?.value?.split("|")[1] || "24/7" },
             { icon: Star, label: stat4?.value?.split("|")[0] || "Eventos", value: stat4?.value?.split("|")[1] || "∞" },
           ]);
+          
+          // Load configurable texts
+          data.forEach(item => {
+            if (item.key === "login_tagline_1" && item.value) setTagline1(item.value);
+            if (item.key === "login_tagline_2" && item.value) setTagline2(item.value);
+            if (item.key === "login_description" && item.value) setDescription(item.value);
+            if (item.key === "login_online_count" && item.value) setOnlineCount(item.value);
+            if (item.key === "login_online_subtext" && item.value) setOnlineSubtext(item.value);
+          });
         }
       } catch (error) {
         console.error("Error fetching settings:", error);
@@ -200,12 +217,12 @@ const Auth = () => {
             {/* Tagline */}
             <div className="space-y-4 mb-12">
               <h2 className="text-4xl font-bold text-foreground leading-tight">
-                Entre na batalha.
+                {tagline1}
                 <br />
-                <span className="text-primary">Domine o campo de guerra.</span>
+                <span className="text-primary">{tagline2}</span>
               </h2>
               <p className="text-lg text-muted-foreground">
-                Milhares de jogadores já estão online. Sua jornada épica começa aqui.
+                {description}
               </p>
             </div>
 
@@ -233,8 +250,8 @@ const Auth = () => {
                 ))}
               </div>
               <div>
-                <div className="text-sm font-medium text-foreground">+2.500 jogadores online</div>
-                <div className="text-xs text-muted-foreground">Junte-se agora!</div>
+                <div className="text-sm font-medium text-foreground">{onlineCount}</div>
+                <div className="text-xs text-muted-foreground">{onlineSubtext}</div>
               </div>
             </div>
           </div>
