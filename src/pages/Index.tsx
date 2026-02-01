@@ -10,6 +10,7 @@ import StaffSection from "@/components/StaffSection";
 import WeaponVotingSection from "@/components/WeaponVotingSection";
 import Footer from "@/components/Footer";
 import WarfareLayout from "@/components/layouts/WarfareLayout";
+import EsportsLayout from "@/components/layouts/EsportsLayout";
 import { useTheme } from "@/contexts/ThemeContext";
 
 const Index = () => {
@@ -21,6 +22,26 @@ const Index = () => {
       <div className="min-h-screen">
         <Header />
         <WarfareLayout />
+        <Footer />
+      </div>
+    );
+  }
+
+  // E-sports theme with new gaming layout
+  if (theme === "esports") {
+    return (
+      <div className="min-h-screen">
+        <EsportsLayout />
+        <main>
+          <DownloadSection />
+          <FeaturedWeaponsSection />
+          <WeaponVotingSection />
+          <NewsSection />
+          <UpdatesSection />
+          <StaffSection />
+          <CommunitySection />
+          <ClanRankingSection />
+        </main>
         <Footer />
       </div>
     );

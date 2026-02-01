@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Palette, Monitor, Crosshair, Save, Zap, Shield } from "lucide-react";
+import { Palette, Monitor, Crosshair, Save, Zap, Shield, Gamepad2 } from "lucide-react";
 import { toast } from "sonner";
 
 const AdminTheme = () => {
@@ -40,6 +40,13 @@ const AdminTheme = () => {
       description: "Layout completamente diferente! Estilo militar vermelho/preto, estrutura bento grid e visual de elite.",
       icon: Shield,
       preview: "bg-gradient-to-br from-red-700 via-red-900 to-black",
+    },
+    {
+      id: "esports" as SiteTheme,
+      name: "E-sports",
+      description: "Visual Gaming/E-sports com azul vibrante, menu hamburger e cards flutuantes de estatísticas.",
+      icon: Gamepad2,
+      preview: "bg-gradient-to-br from-blue-600 via-cyan-500 to-slate-900",
     },
   ];
 
@@ -134,7 +141,8 @@ const AdminTheme = () => {
           <p>• <strong>Clássico:</strong> Visual limpo e elegante, ideal para foco no conteúdo.</p>
           <p>• <strong>Tático:</strong> Visual militar com efeitos HUD e animações de combate.</p>
           <p>• <strong>Futurista:</strong> Visual cyberpunk com neons, hologramas e animações modernas.</p>
-          <p>• <strong>Warfare:</strong> Layout totalmente repaginado! Estrutura bento grid, cores oliva/dourado, visual de elite militar.</p>
+          <p>• <strong>Warfare:</strong> Layout totalmente repaginado! Estrutura bento grid, cores vermelhas, visual de elite militar.</p>
+          <p>• <strong>E-sports:</strong> Visual gaming azul vibrante com menu hamburger e estatísticas em cards flutuantes.</p>
         </CardContent>
       </Card>
     </div>
