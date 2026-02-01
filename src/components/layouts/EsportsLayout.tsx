@@ -300,15 +300,15 @@ const EsportsLayout = () => {
   // Bottom Bar component
   const BottomBar = () => (
     <div className="fixed bottom-0 left-0 right-0 h-16 bg-card/90 backdrop-blur-xl border-t border-primary/20 z-50">
-      <div className="h-full flex items-center justify-center gap-1 px-4">
-        {navLinks.slice(0, 3).map((link) => (
+      <div className="h-full flex items-center justify-center gap-1 px-2">
+        {navLinks.slice(0, 2).map((link) => (
           <button
             key={link.id}
             onClick={() => handleNavClick(link.id)}
-            className="flex-1 max-w-[80px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-1"
+            className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
           >
             <link.icon className="w-5 h-5" />
-            <span className="text-[10px]">{link.label}</span>
+            <span className="text-[9px]">{link.label}</span>
           </button>
         ))}
         
@@ -316,37 +316,48 @@ const EsportsLayout = () => {
           <Link
             key={link.to}
             to={link.to}
-            className="flex-1 max-w-[80px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-1"
+            className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
           >
             <link.icon className="w-5 h-5" />
-            <span className="text-[10px]">{link.label}</span>
+            <span className="text-[9px]">{link.label}</span>
           </Link>
         ))}
 
         {/* More menu */}
         <button
           onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="flex-1 max-w-[80px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-1"
+          className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
         >
           <Menu className="w-5 h-5" />
-          <span className="text-[10px]">Mais</span>
+          <span className="text-[9px]">Mais</span>
         </button>
 
         {user ? (
-          <button
-            onClick={() => navigate(isAdmin ? "/admin" : "/auth")}
-            className="flex-1 max-w-[80px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-1"
-          >
-            {isAdmin ? <Shield className="w-5 h-5" /> : <User className="w-5 h-5" />}
-            <span className="text-[10px]">{isAdmin ? "Admin" : "Perfil"}</span>
-          </button>
+          <>
+            {isAdmin && (
+              <button
+                onClick={() => navigate("/admin")}
+                className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+              >
+                <Shield className="w-5 h-5" />
+                <span className="text-[9px]">Admin</span>
+              </button>
+            )}
+            <button
+              onClick={signOut}
+              className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 gap-0.5"
+            >
+              <LogOut className="w-5 h-5" />
+              <span className="text-[9px]">Sair</span>
+            </button>
+          </>
         ) : (
           <button
             onClick={() => navigate("/auth")}
-            className="flex-1 max-w-[80px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-1"
+            className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
           >
             <User className="w-5 h-5" />
-            <span className="text-[10px]">Entrar</span>
+            <span className="text-[9px]">Entrar</span>
           </button>
         )}
       </div>
