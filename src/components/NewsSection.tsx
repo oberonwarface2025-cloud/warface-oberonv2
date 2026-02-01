@@ -17,6 +17,7 @@ const NewsSection = () => {
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const { theme } = useTheme();
   const isCombat = theme === "combat";
+  const isEsports = theme === "esports";
 
   useEffect(() => {
     const fetchNews = async () => {
@@ -33,7 +34,7 @@ const NewsSection = () => {
   }, []);
 
   return (
-    <section id="news" className={`py-20 ${isCombat ? "relative" : "bg-secondary/30"}`}>
+    <section id="news" className={`py-20 ${isCombat ? "relative" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
       {isCombat && (
         <>
           <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent" />
