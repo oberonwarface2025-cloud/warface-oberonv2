@@ -19,6 +19,8 @@ const ThemeSwitcher = () => {
         return { icon: Zap, label: "Futurista" };
       case "warfare":
         return { icon: Shield, label: "Warfare" };
+      case "esports":
+        return { icon: Crosshair, label: "E-sports" };
       default:
         return { icon: Crosshair, label: "Tático" };
     }
