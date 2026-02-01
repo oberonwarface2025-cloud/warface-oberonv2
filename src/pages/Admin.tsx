@@ -11,6 +11,7 @@ import AdminNews from "@/components/admin/AdminNews";
 import AdminUpdates from "@/components/admin/AdminUpdates";
 import AdminCommunity from "@/components/admin/AdminCommunity";
 import AdminTheme from "@/components/admin/AdminTheme";
+import AdminLoginStats from "@/components/admin/AdminLoginStats";
 import AdminBans from "@/components/admin/AdminBans";
 
 import AdminShop from "@/components/admin/AdminShop";
@@ -34,6 +35,7 @@ import AdminExpenseAccess from "@/components/admin/AdminExpenseAccess";
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
   theme: { title: "Tema", description: "Personalize a aparência do site" },
+  "login-stats": { title: "Estatísticas do Login", description: "Configure as estatísticas da página de login" },
   financial: { title: "Financeiro", description: "Relatórios e métricas financeiras" },
   shop: { title: "Loja", description: "Gerencie planos e produtos" },
   pins: { title: "PINs de Cash", description: "Gerencie códigos de ativação" },
@@ -94,6 +96,8 @@ const Admin = () => {
         return <AdminSettings />;
       case "theme":
         return <AdminTheme />;
+      case "login-stats":
+        return <AdminLoginStats />;
       case "financial":
         return hasFinancialAccess ? <AdminFinancial /> : null;
       case "shop":
