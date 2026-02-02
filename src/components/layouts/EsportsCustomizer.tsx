@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
-export type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar";
+export type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar" | "top-bar";
 export type ThemeColor = "blue" | "green" | "purple" | "orange" | "pink" | "cyan";
 
 interface EsportsCustomizerProps {
@@ -18,6 +18,7 @@ const navLayouts = [
   { id: "hamburger" as NavLayout, name: "Menu Hamburger", description: "Menu expansível no canto" },
   { id: "dock-left" as NavLayout, name: "Dock Esquerda", description: "Barra lateral fixa à esquerda" },
   { id: "dock-right" as NavLayout, name: "Dock Direita", description: "Barra lateral fixa à direita" },
+  { id: "top-bar" as NavLayout, name: "Barra Superior", description: "Navegação fixa no topo" },
   { id: "bottom-bar" as NavLayout, name: "Barra Inferior", description: "Navegação fixa no rodapé" },
 ];
 
