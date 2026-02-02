@@ -9,6 +9,7 @@ import OnlineUsersModal from "@/components/OnlineUsersModal";
 import {
   Tooltip,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import warfaceLogo from "@/assets/warface-logo.png";
@@ -137,101 +138,109 @@ const EsportsNavigation = () => {
 
   // Dock component for left/right layouts
   const DockSidebar = ({ position }: { position: "left" | "right" }) => (
-    <div className={`fixed top-0 ${position === "left" ? "left-0" : "right-0"} h-full w-20 bg-card/90 backdrop-blur-xl border-${position === "left" ? "r" : "l"} border-primary/20 z-50 flex flex-col items-center py-6 gap-2`}>
-      {/* Logo - clicável para home */}
-      <Link to="/" className="mb-6 flex flex-col items-center group">
-        <img src={warfaceLogo} alt="Logo" className="w-10 h-10 hover:scale-110 transition-transform" />
-        <span className="text-[10px] font-bold text-white group-hover:text-primary transition-colors mt-1">OBERON</span>
-      </Link>
+    <TooltipProvider delayDuration={100}>
+      <div className={`fixed top-0 ${position === "left" ? "left-0" : "right-0"} h-full w-20 bg-card/90 backdrop-blur-xl border-${position === "left" ? "r" : "l"} border-primary/20 z-50 flex flex-col items-center py-6 gap-2`}>
+        {/* Logo - clicável para home */}
+        <Link to="/" className="mb-6 flex flex-col items-center group">
+          <img src={warfaceLogo} alt="Logo" className="w-10 h-10 hover:scale-110 transition-transform" />
+          <span className="text-[10px] font-bold text-white group-hover:text-primary transition-colors mt-1">OBERON</span>
+        </Link>
 
-      {/* Nav Links */}
-      <div className="flex-1 flex flex-col gap-2">
-        {navLinks.map((link) => (
-          <Tooltip key={link.id}>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => link.action ? link.action() : handleNavClick(link.id)}
-                className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
-              >
-                <link.icon className="w-5 h-5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side={position === "left" ? "right" : "left"}>
-              {link.label}
-            </TooltipContent>
-          </Tooltip>
-        ))}
+        {/* Nav Links */}
+        <div className="flex-1 flex flex-col gap-2">
+          {navLinks.map((link) => (
+            <Tooltip key={link.id}>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => link.action ? link.action() : handleNavClick(link.id)}
+                  className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
+                >
+                  <link.icon className="w-5 h-5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side={position === "left" ? "right" : "left"} className="bg-card border-primary/30 text-foreground">
+                {link.label}
+              </TooltipContent>
+            </Tooltip>
+          ))}
 
-        <div className="h-px bg-primary/20 my-2 w-8 mx-auto" />
+          <div className="h-px bg-primary/20 my-2 w-8 mx-auto" />
 
-        {pageLinks.map((link) => (
-          <Tooltip key={link.to}>
-            <TooltipTrigger asChild>
-              <Link
-                to={link.to}
-                className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${
-                  location.pathname === link.to 
-                    ? "text-primary bg-primary/10" 
-                    : "text-muted-foreground hover:text-primary hover:bg-primary/10"
-                }`}
-              >
-                <link.icon className="w-5 h-5" />
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side={position === "left" ? "right" : "left"}>
-              {link.label}
-            </TooltipContent>
-          </Tooltip>
-        ))}
-      </div>
+          {pageLinks.map((link) => (
+            <Tooltip key={link.to}>
+              <TooltipTrigger asChild>
+                <Link
+                  to={link.to}
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${
+                    location.pathname === link.to 
+                      ? "text-primary bg-primary/10" 
+                      : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                  }`}
+                >
+                  <link.icon className="w-5 h-5" />
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent side={position === "left" ? "right" : "left"} className="bg-card border-primary/30 text-foreground">
+                {link.label}
+              </TooltipContent>
+            </Tooltip>
+          ))}
+        </div>
 
-      {/* Status Indicators - Fixed at bottom right of dock */}
-      <StatusIndicators position="dock" />
+        {/* Status Indicators - Fixed at bottom right of dock */}
+        <StatusIndicators position="dock" />
 
-      {/* User Actions */}
-      <div className="flex flex-col gap-2">
-        {user ? (
-          <>
-            {isAdmin && (
+        {/* User Actions */}
+        <div className="flex flex-col gap-2">
+          {user ? (
+            <>
+              {isAdmin && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => navigate("/admin")}
+                      className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
+                    >
+                      <Shield className="w-5 h-5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side={position === "left" ? "right" : "left"} className="bg-card border-primary/30 text-foreground">
+                    Admin
+                  </TooltipContent>
+                </Tooltip>
+              )}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
-                    onClick={() => navigate("/admin")}
-                    className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
+                    onClick={signOut}
+                    className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300"
                   >
-                    <Shield className="w-5 h-5" />
+                    <LogOut className="w-5 h-5" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent side={position === "left" ? "right" : "left"}>Admin</TooltipContent>
+                <TooltipContent side={position === "left" ? "right" : "left"} className="bg-card border-primary/30 text-foreground">
+                  Sair
+                </TooltipContent>
               </Tooltip>
-            )}
+            </>
+          ) : (
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={signOut}
-                  className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300"
+                  onClick={() => navigate("/auth")}
+                  className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
                 >
-                  <LogOut className="w-5 h-5" />
+                  <User className="w-5 h-5" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side={position === "left" ? "right" : "left"}>Sair</TooltipContent>
+              <TooltipContent side={position === "left" ? "right" : "left"} className="bg-card border-primary/30 text-foreground">
+                Entrar
+              </TooltipContent>
             </Tooltip>
-          </>
-        ) : (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => navigate("/auth")}
-                className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
-              >
-                <User className="w-5 h-5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side={position === "left" ? "right" : "left"}>Entrar</TooltipContent>
-          </Tooltip>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </TooltipProvider>
   );
 
   // Bottom Bar component
