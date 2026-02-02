@@ -846,6 +846,157 @@ export type Database = {
         }
         Relationships: []
       }
+      sponsor_notification_logs: {
+        Row: {
+          error_message: string | null
+          id: string
+          notification_type: string
+          sent_at: string | null
+          subscription_id: string
+          telegram_sent: boolean | null
+          user_id: string
+          whatsapp_sent: boolean | null
+        }
+        Insert: {
+          error_message?: string | null
+          id?: string
+          notification_type: string
+          sent_at?: string | null
+          subscription_id: string
+          telegram_sent?: boolean | null
+          user_id: string
+          whatsapp_sent?: boolean | null
+        }
+        Update: {
+          error_message?: string | null
+          id?: string
+          notification_type?: string
+          sent_at?: string | null
+          subscription_id?: string
+          telegram_sent?: boolean | null
+          user_id?: string
+          whatsapp_sent?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sponsor_notification_logs_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "sponsor_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sponsor_pins: {
+        Row: {
+          created_at: string
+          currency_type: string
+          id: string
+          period_end: string
+          period_start: string
+          pin_code: string
+          subscription_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency_type?: string
+          id?: string
+          period_end: string
+          period_start: string
+          pin_code: string
+          subscription_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          currency_type?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          pin_code?: string
+          subscription_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sponsor_pins_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "sponsor_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sponsor_subscriptions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          notified_1_day: boolean | null
+          notified_3_days: boolean | null
+          notified_7_days: boolean | null
+          purchase_id: string | null
+          renewed_at: string | null
+          shop_plan_id: string
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+          weapons_claimed: boolean | null
+          weapons_selected: Json | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          notified_1_day?: boolean | null
+          notified_3_days?: boolean | null
+          notified_7_days?: boolean | null
+          purchase_id?: string | null
+          renewed_at?: string | null
+          shop_plan_id: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          weapons_claimed?: boolean | null
+          weapons_selected?: Json | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          notified_1_day?: boolean | null
+          notified_3_days?: boolean | null
+          notified_7_days?: boolean | null
+          purchase_id?: string | null
+          renewed_at?: string | null
+          shop_plan_id?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          weapons_claimed?: boolean | null
+          weapons_selected?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sponsor_subscriptions_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sponsor_subscriptions_shop_plan_id_fkey"
+            columns: ["shop_plan_id"]
+            isOneToOne: false
+            referencedRelation: "shop_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff: {
         Row: {
           avatar_url: string | null
@@ -1186,6 +1337,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_sponsor: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
