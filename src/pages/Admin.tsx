@@ -31,6 +31,7 @@ import AdminNotificationLogs from "@/components/admin/AdminNotificationLogs";
 import AdminWeaponVoting from "@/components/admin/AdminWeaponVoting";
 import AdminExpenses from "@/components/admin/AdminExpenses";
 import AdminExpenseAccess from "@/components/admin/AdminExpenseAccess";
+import AdminSponsor from "@/components/admin/AdminSponsor";
 
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
@@ -38,6 +39,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   "login-stats": { title: "Estatísticas do Login", description: "Configure as estatísticas da página de login" },
   financial: { title: "Financeiro", description: "Relatórios e métricas financeiras" },
   shop: { title: "Loja", description: "Gerencie planos e produtos" },
+  sponsor: { title: "Patrocinador", description: "Configure o plano de assinatura mensal" },
   pins: { title: "PINs de Cash", description: "Gerencie códigos de ativação" },
   history: { title: "Histórico", description: "Histórico de transações e atividades" },
   raffles: { title: "Sorteios", description: "Gerencie sorteios e prêmios" },
@@ -102,6 +104,8 @@ const Admin = () => {
         return hasFinancialAccess ? <AdminFinancial /> : null;
       case "shop":
         return hasFinancialAccess ? <AdminShop /> : null;
+      case "sponsor":
+        return hasFinancialAccess ? <AdminSponsor /> : null;
       case "pins":
         return hasFinancialAccess ? <AdminPins /> : null;
       case "history":

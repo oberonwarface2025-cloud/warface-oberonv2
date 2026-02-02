@@ -14,6 +14,7 @@ import {
   Key,
   History,
   Trophy,
+  Crown,
   Shield,
   BarChart3,
   Sword,
@@ -52,6 +53,7 @@ const menuItems: MenuItem[] = [
   // Financeiro
   { id: "financial", label: "Financeiro", icon: BarChart3, category: "Financeiro", requiresFinancial: true },
   { id: "shop", label: "Loja", icon: ShoppingCart, category: "Financeiro", requiresFinancial: true },
+  { id: "sponsor", label: "Patrocinador", icon: Crown, category: "Financeiro", requiresFinancial: true },
   { id: "pins", label: "PINs", icon: Key, category: "Financeiro", requiresFinancial: true },
   { id: "history", label: "Histórico", icon: History, category: "Financeiro", requiresFinancial: true },
   { id: "raffles", label: "Sorteios", icon: Gift, category: "Financeiro", requiresFinancial: true },
