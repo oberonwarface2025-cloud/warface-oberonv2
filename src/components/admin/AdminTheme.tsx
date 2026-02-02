@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Palette, Monitor, Crosshair, Save, Zap, Shield, Gamepad2, Layout, PanelLeft, PanelRight, Menu, Rows3 } from "lucide-react";
+import { Palette, Monitor, Crosshair, Save, Zap, Shield, Gamepad2, Layout, PanelLeft, PanelRight, Menu, Rows3, PanelTop } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar";
+type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar" | "top-bar";
 
 const themeColors = [
   { id: "blue", name: "Azul", hue: "210", preview: "bg-blue-500" },
@@ -25,6 +25,7 @@ const navLayouts = [
   { id: "hamburger" as NavLayout, name: "Menu Hamburger", icon: Menu, description: "Menu lateral deslizante" },
   { id: "dock-left" as NavLayout, name: "Dock Esquerda", icon: PanelLeft, description: "Barra fixa na esquerda" },
   { id: "dock-right" as NavLayout, name: "Dock Direita", icon: PanelRight, description: "Barra fixa na direita" },
+  { id: "top-bar" as NavLayout, name: "Barra Superior", icon: PanelTop, description: "Navegação fixa no topo" },
   { id: "bottom-bar" as NavLayout, name: "Barra Inferior", icon: Rows3, description: "Navegação na parte inferior" },
 ];
 
