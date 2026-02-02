@@ -28,6 +28,7 @@ interface SponsorPlan {
   name: string;
   description: string | null;
   price: number;
+  activation_price: number | null;
   cash_amount: number;
   crown_amount: number;
   gp_amount: number;
@@ -46,6 +47,7 @@ const AdminSponsor = () => {
   const [formData, setFormData] = useState({
     name: "Patrocinador",
     description: "",
+    activation_price: 200,
     price: 150,
     cash_amount: 0,
     crown_amount: 0,
@@ -140,6 +142,7 @@ const AdminSponsor = () => {
       setFormData({
         name: "Patrocinador",
         description: "",
+        activation_price: 200,
         price: 150,
         cash_amount: 0,
         crown_amount: 0,
@@ -164,6 +167,7 @@ const AdminSponsor = () => {
       setFormData({
         name: sponsorPlan.name,
         description: sponsorPlan.description || "",
+        activation_price: sponsorPlan.activation_price || 200,
         price: sponsorPlan.price,
         cash_amount: sponsorPlan.cash_amount,
         crown_amount: sponsorPlan.crown_amount,
@@ -334,7 +338,21 @@ const AdminSponsor = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="price">Valor Mensal (R$)</Label>
+                    <Label htmlFor="activation_price">Valor de Ativação (R$)</Label>
+                    <Input
+                      id="activation_price"
+                      type="number"
+                      step="0.01"
+                      value={formData.activation_price}
+                      onChange={(e) => setFormData({ ...formData, activation_price: parseFloat(e.target.value) || 0 })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Valor cobrado na primeira compra
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="price">Valor da Mensalidade (R$)</Label>
                     <Input
                       id="price"
                       type="number"
@@ -342,6 +360,9 @@ const AdminSponsor = () => {
                       value={formData.price}
                       onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      Valor cobrado nas renovações mensais
+                    </p>
                   </div>
 
                   <div className="space-y-2">
