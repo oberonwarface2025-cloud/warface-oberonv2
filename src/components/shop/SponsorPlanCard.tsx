@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { 
-  Crown, Star, AlertTriangle, Sword, 
+  Crown, AlertTriangle, Sword, 
   Shield, Users, Gift, Zap, Trophy
 } from "lucide-react";
 
@@ -41,10 +41,7 @@ export const SponsorPlanCard = ({
 }: SponsorPlanCardProps) => {
   const { theme } = useTheme();
   const isCombat = theme === "combat";
-  const isFuturista = theme === "futurista";
 
-  // Parse description for benefits
-  const benefits = plan.description?.split('\n').filter(line => line.trim()) || [];
 
   return (
     <div className="col-span-full max-w-2xl mx-auto">
@@ -149,22 +146,17 @@ export const SponsorPlanCard = ({
               )}
             </div>
 
-            {/* Benefits - Compact list */}
-            {benefits.length > 0 && (
+            {/* Benefits - Show description as formatted text */}
+            {plan.description && (
               <div className="bg-black/20 rounded-xl p-3 border border-amber-500/10">
                 <div className="flex items-center gap-2 mb-2">
                   <Gift className="w-4 h-4 text-amber-400" />
                   <span className="text-sm font-bold font-orbitron text-amber-300">Benefícios</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {benefits.slice(0, 6).map((benefit, idx) => (
-                    <div key={idx} className="flex items-start gap-2">
-                      <Star className="w-3 h-3 text-amber-400 mt-0.5 shrink-0" />
-                      <span className="text-amber-100/80 font-rajdhani text-xs leading-tight">
-                        {benefit.replace(/^[-•*]\s*/, '')}
-                      </span>
-                    </div>
-                  ))}
+                <div className="max-h-[200px] overflow-y-auto pr-2 custom-scrollbar">
+                  <pre className="whitespace-pre-wrap text-amber-100/80 font-rajdhani text-xs leading-relaxed font-sans">
+                    {plan.description}
+                  </pre>
                 </div>
               </div>
             )}
