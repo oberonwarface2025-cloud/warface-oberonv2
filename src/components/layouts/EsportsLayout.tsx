@@ -57,7 +57,7 @@ const FloatingStatCard = ({
 
 import { useTheme } from "@/contexts/ThemeContext";
 
-type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar";
+type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar" | "top-bar";
 
 const EsportsLayout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -338,6 +338,103 @@ const EsportsLayout = () => {
     </div>
   );
 
+  // Top Bar component
+  const TopBar = () => (
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-primary/20 bg-background/80 backdrop-blur-xl">
+      <div className="container mx-auto px-4">
+        <div className="h-16 flex items-center justify-between gap-4">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2 group shrink-0">
+            <img src={warfaceLogo} alt="Logo" className="w-8 h-8" />
+            <span className="text-xl font-black text-white group-hover:text-primary transition-colors hidden sm:block">
+              OBERON
+            </span>
+          </Link>
+
+          {/* Center Links */}
+          <nav className="hidden md:flex flex-1 items-center justify-center gap-1">
+            {navLinks.slice(0, 4).map((link) => (
+              <button
+                key={link.id}
+                onClick={() => handleNavClick(link.id)}
+                className="h-10 px-3 rounded-lg flex items-center gap-2 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
+              >
+                <link.icon className="w-4 h-4" />
+                <span className="text-sm">{link.label}</span>
+              </button>
+            ))}
+
+            <div className="h-6 w-px bg-primary/20 mx-1" />
+
+            {pageLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`h-10 px-3 rounded-lg flex items-center gap-2 transition-all duration-300 ${
+                  location.pathname === link.to
+                    ? "text-primary bg-primary/10"
+                    : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                }`}
+              >
+                <link.icon className="w-4 h-4" />
+                <span className="text-sm">{link.label}</span>
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right side */}
+          <div className="flex items-center gap-3 shrink-0">
+            <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+            <button
+              onClick={() => setShowOnlineModal(true)}
+              className="flex items-center gap-1.5 text-sm text-accent"
+            >
+              <Wifi className="w-4 h-4" />
+              {onlineCount}
+            </button>
+
+            <div className="hidden sm:block h-6 w-px bg-primary/20" />
+
+            {user ? (
+              <>
+                {isAdmin && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate("/admin")}
+                    className="gap-2 border-primary/30 hover:bg-primary/10 hover:border-primary"
+                  >
+                    <Shield className="w-4 h-4" />
+                    Admin
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={signOut}
+                  className="gap-2 text-muted-foreground hover:text-white"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sair
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => navigate("/auth")}
+                className="gap-2 text-muted-foreground hover:text-white"
+              >
+                <User className="w-4 h-4" />
+                Entrar
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+
   // Hamburger Header component
   const HamburgerHeader = () => (
     <header className="fixed top-0 left-0 right-0 z-50 border-b border-primary/20 bg-background/80 backdrop-blur-xl">
@@ -541,6 +638,7 @@ const EsportsLayout = () => {
       {navLayout === "hamburger" && <HamburgerHeader />}
       {navLayout === "dock-left" && <DockSidebar position="left" />}
       {navLayout === "dock-right" && <DockSidebar position="right" />}
+      {navLayout === "top-bar" && <TopBar />}
       {navLayout === "bottom-bar" && (
         <>
           {/* Minimal top bar for bottom-bar layout */}
