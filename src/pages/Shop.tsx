@@ -158,12 +158,12 @@ const Shop = () => {
 
   const fetchPlans = async () => {
     try {
-      // Fetch cash plans (exclude weapon-only plans and sponsor plans)
+      // Fetch cash plans and sponsor plans (exclude weapon-only plans)
       const { data, error } = await supabase
         .from("shop_plans")
         .select("*")
         .eq("is_active", true)
-        .or("plan_type.eq.cash,plan_type.is.null")
+        .or("plan_type.eq.cash,plan_type.eq.sponsor,plan_type.is.null")
         .order("order_index", { ascending: true });
       if (error) throw error;
       
