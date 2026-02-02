@@ -27,11 +27,13 @@ interface ShopPlan {
   crown_amount: number;
   gp_amount: number;
   price: number;
+  activation_price?: number | null;
   description: string | null;
   is_active: boolean;
   order_index: number;
   has_permanent_weapons: boolean;
   weapon_count: number;
+  plan_type?: string;
 }
 
 interface SelectedWeapon {
