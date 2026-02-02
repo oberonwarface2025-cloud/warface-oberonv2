@@ -338,101 +338,88 @@ const EsportsLayout = () => {
     </div>
   );
 
-  // Top Bar component
+  // Top Bar component (same layout as Bottom Bar but at top)
   const TopBar = () => (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-primary/20 bg-background/80 backdrop-blur-xl">
-      <div className="container mx-auto px-4">
-        <div className="h-16 flex items-center justify-between gap-4">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group shrink-0">
-            <img src={warfaceLogo} alt="Logo" className="w-8 h-8" />
-            <span className="text-xl font-black text-white group-hover:text-primary transition-colors hidden sm:block">
-              OBERON
-            </span>
+    <div className="fixed top-0 left-0 right-0 h-16 bg-card/90 backdrop-blur-xl border-b border-primary/20 z-50">
+      <div className="h-full flex items-center justify-center gap-1 px-2">
+        {/* Logo */}
+        <Link
+          to="/"
+          className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+        >
+          <img src={warfaceLogo} alt="Logo" className="w-6 h-6" />
+          <span className="text-[9px]">Início</span>
+        </Link>
+
+        {pageLinks.slice(0, 3).map((link) => (
+          <Link
+            key={link.to}
+            to={link.to}
+            className={`flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center transition-all duration-300 gap-0.5 ${
+              location.pathname === link.to 
+                ? "text-primary bg-primary/10" 
+                : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+            }`}
+          >
+            <link.icon className="w-5 h-5" />
+            <span className="text-[9px]">{link.label}</span>
           </Link>
+        ))}
 
-          {/* Center Links */}
-          <nav className="hidden md:flex flex-1 items-center justify-center gap-1">
-            {navLinks.slice(0, 4).map((link) => (
-              <button
-                key={link.id}
-                onClick={() => handleNavClick(link.id)}
-                className="h-10 px-3 rounded-lg flex items-center gap-2 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
-              >
-                <link.icon className="w-4 h-4" />
-                <span className="text-sm">{link.label}</span>
-              </button>
-            ))}
+        {/* More menu */}
+        <button
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+        >
+          <Menu className="w-5 h-5" />
+          <span className="text-[9px]">Mais</span>
+        </button>
 
-            <div className="h-6 w-px bg-primary/20 mx-1" />
-
-            {pageLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={`h-10 px-3 rounded-lg flex items-center gap-2 transition-all duration-300 ${
-                  location.pathname === link.to
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-primary hover:bg-primary/10"
-                }`}
-              >
-                <link.icon className="w-4 h-4" />
-                <span className="text-sm">{link.label}</span>
-              </Link>
-            ))}
-          </nav>
-
-          {/* Right side */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
-            <button
-              onClick={() => setShowOnlineModal(true)}
-              className="flex items-center gap-1.5 text-sm text-accent"
-            >
-              <Wifi className="w-4 h-4" />
-              {onlineCount}
-            </button>
-
-            <div className="hidden sm:block h-6 w-px bg-primary/20" />
-
-            {user ? (
-              <>
-                {isAdmin && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => navigate("/admin")}
-                    className="gap-2 border-primary/30 hover:bg-primary/10 hover:border-primary"
-                  >
-                    <Shield className="w-4 h-4" />
-                    Admin
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={signOut}
-                  className="gap-2 text-muted-foreground hover:text-white"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Sair
-                </Button>
-              </>
-            ) : (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => navigate("/auth")}
-                className="gap-2 text-muted-foreground hover:text-white"
-              >
-                <User className="w-4 h-4" />
-                Entrar
-              </Button>
-            )}
-          </div>
+        {/* Server Status */}
+        <div className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center gap-0.5">
+          <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+          <span className="text-[9px] text-muted-foreground">{serverStatus === "online" ? "Online" : "Offline"}</span>
         </div>
+
+        {/* Online Count */}
+        <button
+          onClick={() => setShowOnlineModal(true)}
+          className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-accent hover:bg-accent/10 transition-all duration-300 gap-0.5"
+        >
+          <Wifi className="w-5 h-5" />
+          <span className="text-[9px]">{onlineCount}</span>
+        </button>
+
+        {user ? (
+          <>
+            {isAdmin && (
+              <button
+                onClick={() => navigate("/admin")}
+                className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+              >
+                <Shield className="w-5 h-5" />
+                <span className="text-[9px]">Admin</span>
+              </button>
+            )}
+            <button
+              onClick={signOut}
+              className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 gap-0.5"
+            >
+              <LogOut className="w-5 h-5" />
+              <span className="text-[9px]">Sair</span>
+            </button>
+          </>
+        ) : (
+          <button
+            onClick={() => navigate("/auth")}
+            className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+          >
+            <User className="w-5 h-5" />
+            <span className="text-[9px]">Entrar</span>
+          </button>
+        )}
       </div>
-    </header>
+    </div>
   );
 
   // Hamburger Header component

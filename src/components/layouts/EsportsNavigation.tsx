@@ -339,146 +339,148 @@ const EsportsNavigation = () => {
     </>
   );
 
-  // Top Bar component
+  // Top Bar component (same layout as Bottom Bar but at top)
   const TopBar = () => (
     <TooltipProvider delayDuration={100}>
-      <header className="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-xl border-b border-primary/20">
-        <div className="container mx-auto px-4">
-          <div className="h-16 flex items-center justify-between gap-4">
-            {/* Logo */}
-            <Link to="/" className="flex items-center gap-2 group shrink-0">
-              <img src={warfaceLogo} alt="Logo" className="w-8 h-8" />
-              <span className="text-xl font-black text-white group-hover:text-primary transition-colors hidden sm:block">OBERON</span>
-            </Link>
+      <div className="fixed top-0 left-0 right-0 h-16 bg-card/90 backdrop-blur-xl border-b border-primary/20 z-50">
+        <div className="h-full flex items-center justify-center gap-1 px-2">
+          {/* Logo/Home */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/"
+                className={`flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center transition-all duration-300 gap-0.5 ${
+                  location.pathname === "/" 
+                    ? "text-primary bg-primary/10" 
+                    : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                }`}
+              >
+                <img src={warfaceLogo} alt="Logo" className="w-6 h-6" />
+                <span className="text-[9px]">Início</span>
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+              Página Inicial
+            </TooltipContent>
+          </Tooltip>
 
-            {/* Nav Links */}
-            <nav className="flex-1 flex items-center justify-center gap-1">
-              {navLinks.slice(0, 4).map((link) => (
-                <Tooltip key={link.id}>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => link.action ? link.action() : handleNavClick(link.id)}
-                      className="h-10 px-3 rounded-lg flex items-center gap-2 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
-                    >
-                      <link.icon className="w-4 h-4" />
-                      <span className="text-sm hidden md:block">{link.label}</span>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground md:hidden">
-                    {link.label}
-                  </TooltipContent>
-                </Tooltip>
-              ))}
+          {pageLinks.slice(0, 3).map((link) => (
+            <Tooltip key={link.to}>
+              <TooltipTrigger asChild>
+                <Link
+                  to={link.to}
+                  className={`flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center transition-all duration-300 gap-0.5 ${
+                    location.pathname === link.to 
+                      ? "text-primary bg-primary/10" 
+                      : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                  }`}
+                >
+                  <link.icon className="w-5 h-5" />
+                  <span className="text-[9px]">{link.label}</span>
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+                {link.label}
+              </TooltipContent>
+            </Tooltip>
+          ))}
 
-              <div className="h-6 w-px bg-primary/20 mx-1 hidden sm:block" />
+          {/* More menu */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+              >
+                <Menu className="w-5 h-5" />
+                <span className="text-[9px]">Mais</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+              Menu completo
+            </TooltipContent>
+          </Tooltip>
 
-              {pageLinks.map((link) => (
-                <Tooltip key={link.to}>
-                  <TooltipTrigger asChild>
-                    <Link
-                      to={link.to}
-                      className={`h-10 px-3 rounded-lg flex items-center gap-2 transition-all duration-300 ${
-                        location.pathname === link.to 
-                          ? "text-primary bg-primary/10" 
-                          : "text-muted-foreground hover:text-primary hover:bg-primary/10"
-                      }`}
-                    >
-                      <link.icon className="w-4 h-4" />
-                      <span className="text-sm hidden md:block">{link.label}</span>
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground md:hidden">
-                    {link.label}
-                  </TooltipContent>
-                </Tooltip>
-              ))}
-            </nav>
+          {/* Server Status */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center gap-0.5">
+                <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+                <span className="text-[9px] text-muted-foreground">{serverStatus === "online" ? "Online" : "Offline"}</span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+              Servidor {serverStatus === "online" ? "Online" : "Offline"}
+            </TooltipContent>
+          </Tooltip>
 
-            {/* Right section: Status + User */}
-            <div className="flex items-center gap-3 shrink-0">
-              {/* Server Status */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center gap-1.5">
-                    <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
-                    <Server className="w-4 h-4 text-muted-foreground hidden sm:block" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
-                  Servidor {serverStatus === "online" ? "Online" : "Offline"}
-                </TooltipContent>
-              </Tooltip>
+          {/* Online Count */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setShowOnlineModal(true)}
+                className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-accent hover:bg-accent/10 transition-all duration-300 gap-0.5"
+              >
+                <Wifi className="w-5 h-5" />
+                <span className="text-[9px]">{onlineCount}</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+              {onlineCount} online agora
+            </TooltipContent>
+          </Tooltip>
 
-              {/* Online Count */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={() => setShowOnlineModal(true)}
-                    className="flex items-center gap-1.5 text-sm text-accent hover:text-accent/80 transition-colors"
-                  >
-                    <Wifi className="w-4 h-4" />
-                    <span>{onlineCount}</span>
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
-                  {onlineCount} online agora
-                </TooltipContent>
-              </Tooltip>
-
-              <div className="h-6 w-px bg-primary/20 hidden sm:block" />
-
-              {/* User Actions */}
-              {user ? (
-                <>
-                  {isAdmin && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          onClick={() => navigate("/admin")}
-                          className="h-10 w-10 rounded-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300"
-                        >
-                          <Shield className="w-5 h-5" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
-                        Admin
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        onClick={signOut}
-                        className="h-10 w-10 rounded-lg flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300"
-                      >
-                        <LogOut className="w-5 h-5" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
-                      Sair
-                    </TooltipContent>
-                  </Tooltip>
-                </>
-              ) : (
+          {user ? (
+            <>
+              {isAdmin && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
-                      onClick={() => navigate("/auth")}
-                      className="h-10 px-4 rounded-lg flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-300"
+                      onClick={() => navigate("/admin")}
+                      className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
                     >
-                      <User className="w-4 h-4" />
-                      <span className="text-sm hidden sm:block">Entrar</span>
+                      <Shield className="w-5 h-5" />
+                      <span className="text-[9px]">Admin</span>
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground sm:hidden">
-                    Entrar
+                  <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+                    Painel Admin
                   </TooltipContent>
                 </Tooltip>
               )}
-            </div>
-          </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={signOut}
+                    className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 gap-0.5"
+                  >
+                    <LogOut className="w-5 h-5" />
+                    <span className="text-[9px]">Sair</span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+                  Sair da conta
+                </TooltipContent>
+              </Tooltip>
+            </>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => navigate("/auth")}
+                  className="flex-1 max-w-[70px] h-12 rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all duration-300 gap-0.5"
+                >
+                  <User className="w-5 h-5" />
+                  <span className="text-[9px]">Entrar</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="bg-card border-primary/30 text-foreground">
+                Entrar / Criar conta
+              </TooltipContent>
+            </Tooltip>
+          )}
         </div>
-      </header>
+      </div>
     </TooltipProvider>
   );
 
