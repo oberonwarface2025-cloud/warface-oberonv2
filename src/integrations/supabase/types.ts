@@ -773,6 +773,7 @@ export type Database = {
       }
       shop_plans: {
         Row: {
+          activation_price: number | null
           cash_amount: number
           created_at: string | null
           crown_amount: number
@@ -789,6 +790,7 @@ export type Database = {
           weapon_count: number
         }
         Insert: {
+          activation_price?: number | null
           cash_amount: number
           created_at?: string | null
           crown_amount?: number
@@ -805,6 +807,7 @@ export type Database = {
           weapon_count?: number
         }
         Update: {
+          activation_price?: number | null
           cash_amount?: number
           created_at?: string | null
           crown_amount?: number
