@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword, Crosshair, Minus, Plus } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Copy, Check, Package, Gem, Trophy, Shield, Flame, CreditCard, ExternalLink, Ticket, Loader2, AlertTriangle, Sword, Crosshair, Minus, Plus, Users } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
@@ -18,6 +18,7 @@ import NickVerificationModal from "@/components/NickVerificationModal";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 import WeaponShopSection from "@/components/shop/WeaponShopSection";
 import { PlanCard } from "@/components/shop/PlanCard";
+import { SponsorPlanCard } from "@/components/shop/SponsorPlanCard";
 
 interface ShopPlan {
   id: string;
@@ -42,6 +43,7 @@ interface SelectedWeapon {
 const Shop = () => {
   const [activeShop, setActiveShop] = useState<'cash' | 'weapons'>('cash');
   const [plans, setPlans] = useState<ShopPlan[]>([]);
+  const [sponsorPlan, setSponsorPlan] = useState<ShopPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [pixDialog, setPixDialog] = useState(false);
@@ -156,7 +158,7 @@ const Shop = () => {
 
   const fetchPlans = async () => {
     try {
-      // Fetch only cash plans (exclude weapon-only plans)
+      // Fetch cash plans (exclude weapon-only plans and sponsor plans)
       const { data, error } = await supabase
         .from("shop_plans")
         .select("*")
@@ -164,7 +166,13 @@ const Shop = () => {
         .or("plan_type.eq.cash,plan_type.is.null")
         .order("order_index", { ascending: true });
       if (error) throw error;
-      setPlans(data || []);
+      
+      // Separate sponsor plans from regular plans
+      const regularPlans = (data || []).filter(p => p.plan_type !== 'sponsor');
+      const sponsor = (data || []).find(p => p.plan_type === 'sponsor');
+      
+      setPlans(regularPlans);
+      setSponsorPlan(sponsor || null);
     } catch (error) {
       console.error("Error fetching plans:", error);
     } finally {
@@ -822,7 +830,7 @@ const Shop = () => {
                       <span className="text-muted-foreground">Carregando ofertas...</span>
                     </div>
                   </div>
-                </div> : plans.length === 0 ? <div className="text-center py-20">
+                </div> : plans.length === 0 && !sponsorPlan ? <div className="text-center py-20">
                   <div className="inline-flex p-6 bg-card rounded-2xl border border-border mb-6">
                     <Coins className="w-16 h-16 text-muted-foreground" />
                   </div>
@@ -830,7 +838,41 @@ const Shop = () => {
                   <p className="text-muted-foreground">
                     Volte em breve para conferir novas ofertas
                   </p>
-                </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                </div> : <>
+                  {/* Sponsor Plan - Highlighted at top */}
+                  {sponsorPlan && (
+                    <div className="mb-10">
+                      <div className="flex items-center justify-center gap-3 mb-6">
+                        <Crown className="w-6 h-6 text-amber-500" />
+                        <h2 className="text-2xl font-black font-orbitron text-amber-400">
+                          PLANO EXCLUSIVO
+                        </h2>
+                        <Crown className="w-6 h-6 text-amber-500" />
+                      </div>
+                      <div className="max-w-4xl mx-auto">
+                        <SponsorPlanCard
+                          plan={sponsorPlan}
+                          isOutOfStock={false}
+                          purchasing={purchasing === sponsorPlan.id}
+                          isAdmin={isAdmin}
+                          onPurchase={() => handlePurchase(sponsorPlan)}
+                          onTestPurchase={() => handleTestPurchase(sponsorPlan)}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Regular Plans Grid */}
+                  {plans.length > 0 && (
+                    <>
+                      {sponsorPlan && (
+                        <div className="flex items-center justify-center gap-3 mb-6">
+                          <Coins className="w-5 h-5 text-primary" />
+                          <h2 className="text-xl font-bold font-orbitron">PACOTES DE CASH</h2>
+                          <Coins className="w-5 h-5 text-primary" />
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                   {plans.map((plan, index) => {
                     const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
                     const available = availablePins[plan.id] || 0;
@@ -861,7 +903,10 @@ const Shop = () => {
                       </div>
                     );
                   })}
-                </div>}
+                      </div>
+                    </>
+                  )}
+                </>}
 
             {/* Features Section */}
             <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">

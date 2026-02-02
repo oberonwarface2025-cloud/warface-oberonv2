@@ -18,6 +18,7 @@ import Eula from "./pages/Eula";
 import Install from "./pages/Install";
 import Weapons from "./pages/Weapons";
 import Raffles from "./pages/Raffles";
+import Vip from "./pages/Vip";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
@@ -49,6 +50,7 @@ const App = () => (
               <Route path="/install" element={<Install />} />
               <Route path="/weapons" element={<Weapons />} />
               <Route path="/sorteios" element={<Raffles />} />
+              <Route path="/vip" element={<Vip />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="*" element={<NotFound />} />

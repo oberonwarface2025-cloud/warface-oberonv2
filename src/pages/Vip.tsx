@@ -1,0 +1,591 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { 
+  Crown, Shield, Calendar, Clock, Gift, Sword, 
+  Copy, Check, AlertTriangle, ArrowLeft, Sparkles,
+  Coins, CreditCard, RefreshCw, Star, Zap, Trophy
+} from "lucide-react";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import WeaponCatalogModal from "@/components/WeaponCatalogModal";
+import { toast } from "sonner";
+import { format, differenceInDays, differenceInHours, addMonths } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+interface SponsorSubscription {
+  id: string;
+  user_id: string;
+  shop_plan_id: string;
+  status: string;
+  started_at: string;
+  expires_at: string;
+  renewed_at: string | null;
+  weapons_selected: any;
+  weapons_claimed: boolean;
+  shop_plans?: {
+    name: string;
+    price: number;
+    cash_amount: number;
+    crown_amount: number;
+    gp_amount: number;
+    has_permanent_weapons: boolean;
+    weapon_count: number;
+    description: string | null;
+  };
+}
+
+interface SponsorPin {
+  id: string;
+  pin_code: string;
+  currency_type: string;
+  period_start: string;
+  period_end: string;
+  created_at: string;
+}
+
+interface SelectedWeapon {
+  id: string;
+  name: string;
+  category: string;
+}
+
+const Vip = () => {
+  const [subscription, setSubscription] = useState<SponsorSubscription | null>(null);
+  const [pins, setPins] = useState<SponsorPin[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [copiedPin, setCopiedPin] = useState<string | null>(null);
+  const [showWeaponSelection, setShowWeaponSelection] = useState(false);
+  const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
+  const [claimingWeapons, setClaimingWeapons] = useState(false);
+  const [renewLoading, setRenewLoading] = useState(false);
+
+  const { theme } = useTheme();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isEsports = theme === "esports";
+  const isFuturista = theme === "futurista";
+  const isCombat = theme === "combat";
+
+  useEffect(() => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    fetchSubscription();
+    fetchPins();
+  }, [user]);
+
+  const fetchSubscription = async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase
+        .from("sponsor_subscriptions")
+        .select(`
+          *,
+          shop_plans (
+            name, price, cash_amount, crown_amount, gp_amount,
+            has_permanent_weapons, weapon_count, description
+          )
+        `)
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (error) throw error;
+      setSubscription(data as SponsorSubscription | null);
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchPins = async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase
+        .from("sponsor_pins")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setPins(data || []);
+    } catch (error) {
+      console.error("Error fetching pins:", error);
+    }
+  };
+
+  const copyPin = async (pin: string) => {
+    try {
+      await navigator.clipboard.writeText(pin);
+      setCopiedPin(pin);
+      toast.success("PIN copiado!");
+      setTimeout(() => setCopiedPin(null), 2000);
+    } catch (error) {
+      toast.error("Erro ao copiar");
+    }
+  };
+
+  const getDaysRemaining = () => {
+    if (!subscription) return 0;
+    return Math.max(0, differenceInDays(new Date(subscription.expires_at), new Date()));
+  };
+
+  const getHoursRemaining = () => {
+    if (!subscription) return 0;
+    return Math.max(0, differenceInHours(new Date(subscription.expires_at), new Date()) % 24);
+  };
+
+  const getProgressPercent = () => {
+    if (!subscription) return 0;
+    const total = 30; // 30 days subscription
+    const remaining = getDaysRemaining();
+    return ((total - remaining) / total) * 100;
+  };
+
+  const canClaimWeapons = () => {
+    if (!subscription) return false;
+    return subscription.shop_plans?.has_permanent_weapons && !subscription.weapons_claimed;
+  };
+
+  const handleWeaponsSelected = async (weapons: SelectedWeapon[]) => {
+    if (!subscription) return;
+    setClaimingWeapons(true);
+    
+    try {
+      // Update subscription with selected weapons
+      const { error: updateError } = await supabase
+        .from("sponsor_subscriptions")
+        .update({
+          weapons_selected: weapons as any,
+          weapons_claimed: true
+        })
+        .eq("id", subscription.id);
+
+      if (updateError) throw updateError;
+
+      // Get user profile for nick
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("nick")
+        .eq("id", user?.id)
+        .maybeSingle();
+
+      // Send Telegram notification
+      await supabase.functions.invoke("telegram-weapon-request", {
+        body: {
+          playerNick: profile?.nick || user?.email,
+          planName: subscription.shop_plans?.name || "Patrocinador",
+          planPrice: subscription.shop_plans?.price || 0,
+          cashAmount: subscription.shop_plans?.cash_amount || 0,
+          crownAmount: subscription.shop_plans?.crown_amount || 0,
+          gpAmount: subscription.shop_plans?.gp_amount || 0,
+          weapons: weapons,
+          requestDate: new Date().toISOString(),
+          isSponsor: true
+        }
+      });
+
+      setSelectedWeapons(weapons);
+      setShowWeaponSelection(false);
+      toast.success("Armas selecionadas! Aguarde a liberação.");
+      fetchSubscription();
+    } catch (error: any) {
+      console.error("Error claiming weapons:", error);
+      toast.error(error.message || "Erro ao selecionar armas");
+    } finally {
+      setClaimingWeapons(false);
+    }
+  };
+
+  const handleRenew = async () => {
+    if (!subscription) return;
+    setRenewLoading(true);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke("create-pix-payment", {
+        body: {
+          shopPlanId: subscription.shop_plan_id,
+          isSponsorRenewal: true,
+          subscriptionId: subscription.id
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.qrCode) {
+        // Open PIX payment flow
+        navigate("/shop", { 
+          state: { 
+            pixData: data,
+            isRenewal: true 
+          }
+        });
+      }
+    } catch (error: any) {
+      console.error("Error renewing:", error);
+      toast.error(error.message || "Erro ao renovar");
+    } finally {
+      setRenewLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-muted-foreground font-rajdhani">Carregando área VIP...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!subscription) {
+    return (
+      <div className="min-h-screen bg-background">
+        {isEsports ? <EsportsNavigation /> : <Header />}
+        <main className="container mx-auto px-4 pt-24 pb-20">
+          <Card className="max-w-2xl mx-auto border-amber-500/30 bg-gradient-to-br from-amber-950/20 to-card">
+            <CardHeader className="text-center">
+              <div className="mx-auto p-4 bg-amber-500/10 rounded-full w-fit mb-4">
+                <Crown className="w-12 h-12 text-amber-500" />
+              </div>
+              <CardTitle className="text-2xl font-orbitron text-amber-400">
+                Área VIP Exclusiva
+              </CardTitle>
+              <CardDescription className="text-amber-200/70">
+                Você ainda não é um patrocinador
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-center space-y-6">
+              <p className="text-muted-foreground font-rajdhani">
+                Torne-se um patrocinador para ter acesso aos benefícios exclusivos, 
+                PINs mensais e muito mais!
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Button 
+                  onClick={() => navigate("/shop")}
+                  className="gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-orbitron"
+                >
+                  <Crown className="w-5 h-5" />
+                  Ver Plano Patrocinador
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => navigate("/")}
+                  className="gap-2"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Voltar
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </main>
+        {!isEsports && <Footer />}
+      </div>
+    );
+  }
+
+  const daysRemaining = getDaysRemaining();
+  const isExpiringSoon = daysRemaining <= 7;
+  const isExpiringToday = daysRemaining <= 1;
+
+  return (
+    <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
+      {isEsports ? <EsportsNavigation /> : <Header />}
+      
+      <main className={`container mx-auto px-4 pt-24 pb-20 ${isEsports ? "md:pr-24" : ""}`}>
+        {/* Header */}
+        <div className="text-center mb-8">
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate("/")} 
+            className="mb-4 gap-2 font-rajdhani"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Voltar
+          </Button>
+          
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <Crown className="w-8 h-8 text-amber-500" />
+            <h1 className="text-3xl md:text-4xl font-black font-orbitron text-amber-400">
+              ÁREA VIP
+            </h1>
+            <Crown className="w-8 h-8 text-amber-500" />
+          </div>
+          <p className="text-muted-foreground font-rajdhani">
+            Gerencie sua assinatura de patrocinador
+          </p>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          {/* Subscription Status Card */}
+          <Card className="lg:col-span-2 border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-card overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-500 to-orange-500" />
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 bg-amber-500/20 rounded-xl">
+                    <Shield className="w-6 h-6 text-amber-400" />
+                  </div>
+                  <div>
+                    <CardTitle className="font-orbitron text-amber-300">
+                      {subscription.shop_plans?.name || "Patrocinador"}
+                    </CardTitle>
+                    <CardDescription className="flex items-center gap-2">
+                      <Badge 
+                        variant={subscription.status === "active" ? "default" : "destructive"}
+                        className={subscription.status === "active" 
+                          ? "bg-green-500/20 text-green-400 border-green-500/30" 
+                          : ""}
+                      >
+                        {subscription.status === "active" ? "Ativo" : "Inativo"}
+                      </Badge>
+                    </CardDescription>
+                  </div>
+                </div>
+                <Button
+                  onClick={handleRenew}
+                  disabled={renewLoading}
+                  className={`gap-2 ${
+                    isExpiringSoon 
+                      ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black animate-pulse" 
+                      : "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+                  }`}
+                  variant={isExpiringSoon ? "default" : "outline"}
+                >
+                  {renewLoading ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CreditCard className="w-4 h-4" />
+                  )}
+                  Renovar Agora
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Expiration Warning */}
+              {isExpiringSoon && (
+                <div className={`p-4 rounded-xl border ${
+                  isExpiringToday 
+                    ? "bg-red-500/10 border-red-500/30" 
+                    : "bg-amber-500/10 border-amber-500/30"
+                }`}>
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className={`w-6 h-6 ${isExpiringToday ? "text-red-400" : "text-amber-400"}`} />
+                    <div>
+                      <p className={`font-bold font-rajdhani ${isExpiringToday ? "text-red-400" : "text-amber-400"}`}>
+                        {isExpiringToday ? "Expira hoje!" : `Expira em ${daysRemaining} dias`}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Renove agora para não perder seus benefícios
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Time Remaining */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground font-rajdhani flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    Tempo Restante
+                  </span>
+                  <span className="font-bold text-amber-400 font-orbitron">
+                    {daysRemaining}d {getHoursRemaining()}h
+                  </span>
+                </div>
+                <Progress 
+                  value={100 - getProgressPercent()} 
+                  className="h-3 bg-amber-950/50"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground font-rajdhani">
+                  <span>
+                    Início: {format(new Date(subscription.started_at), "dd/MM/yyyy", { locale: ptBR })}
+                  </span>
+                  <span>
+                    Expira: {format(new Date(subscription.expires_at), "dd/MM/yyyy", { locale: ptBR })}
+                  </span>
+                </div>
+              </div>
+
+              <Separator className="bg-amber-500/20" />
+
+              {/* Monthly Benefits */}
+              <div className="grid sm:grid-cols-3 gap-4">
+                {subscription.shop_plans?.cash_amount && subscription.shop_plans.cash_amount > 0 && (
+                  <div className="bg-amber-500/10 rounded-xl p-4 border border-amber-500/20 text-center">
+                    <Coins className="w-6 h-6 text-amber-400 mx-auto mb-2" />
+                    <div className="text-2xl font-black text-amber-400 font-orbitron">
+                      {subscription.shop_plans.cash_amount.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-amber-300/70 font-rajdhani">Cash/mês</div>
+                  </div>
+                )}
+                {subscription.shop_plans?.crown_amount && subscription.shop_plans.crown_amount > 0 && (
+                  <div className="bg-purple-500/10 rounded-xl p-4 border border-purple-500/20 text-center">
+                    <Crown className="w-6 h-6 text-purple-400 mx-auto mb-2" />
+                    <div className="text-2xl font-black text-purple-400 font-orbitron">
+                      {subscription.shop_plans.crown_amount.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-purple-300/70 font-rajdhani">Crown/mês</div>
+                  </div>
+                )}
+                {subscription.shop_plans?.gp_amount && subscription.shop_plans.gp_amount > 0 && (
+                  <div className="bg-cyan-500/10 rounded-xl p-4 border border-cyan-500/20 text-center">
+                    <Zap className="w-6 h-6 text-cyan-400 mx-auto mb-2" />
+                    <div className="text-2xl font-black text-cyan-400 font-orbitron">
+                      {subscription.shop_plans.gp_amount.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-cyan-300/70 font-rajdhani">GP/mês</div>
+                  </div>
+                )}
+              </div>
+
+              {/* Weapon Selection */}
+              {subscription.shop_plans?.has_permanent_weapons && (
+                <div className="space-y-4">
+                  <Separator className="bg-amber-500/20" />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Sword className="w-5 h-5 text-orange-400" />
+                      <div>
+                        <p className="font-bold text-orange-400 font-rajdhani">
+                          Armas Permanentes ({subscription.shop_plans.weapon_count})
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {subscription.weapons_claimed 
+                            ? "Armas já selecionadas este mês" 
+                            : "Selecione suas armas deste mês"}
+                        </p>
+                      </div>
+                    </div>
+                    {canClaimWeapons() && (
+                      <Button
+                        onClick={() => setShowWeaponSelection(true)}
+                        disabled={claimingWeapons}
+                        className="gap-2 bg-orange-500/20 text-orange-400 hover:bg-orange-500/30 border border-orange-500/30"
+                        variant="outline"
+                      >
+                        <Gift className="w-4 h-4" />
+                        Selecionar Armas
+                      </Button>
+                    )}
+                  </div>
+                  
+                  {subscription.weapons_claimed && subscription.weapons_selected && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {(subscription.weapons_selected as SelectedWeapon[]).map((weapon, idx) => (
+                        <div 
+                          key={idx}
+                          className="bg-orange-500/10 rounded-lg p-3 border border-orange-500/20 text-center"
+                        >
+                          <p className="text-sm font-bold text-orange-300 font-rajdhani truncate">
+                            {weapon.name}
+                          </p>
+                          <p className="text-[10px] text-orange-400/60">{weapon.category}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* PINs History Card */}
+          <Card className="border-amber-500/30 bg-gradient-to-br from-amber-950/20 to-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-orbitron text-amber-300">
+                <Gift className="w-5 h-5" />
+                PINs Liberados
+              </CardTitle>
+              <CardDescription>
+                Histórico de PINs do seu patrocínio
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {pins.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Gift className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                  <p className="font-rajdhani">Nenhum PIN liberado ainda</p>
+                  <p className="text-xs mt-1">Os PINs serão liberados após a renovação</p>
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
+                  {pins.map((pin) => (
+                    <div 
+                      key={pin.id}
+                      className="bg-card/50 rounded-lg p-3 border border-amber-500/10 hover:border-amber-500/30 transition-colors"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <Badge 
+                          variant="outline"
+                          className={`text-xs ${
+                            pin.currency_type === "CASH" 
+                              ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                              : pin.currency_type === "CROWN"
+                                ? "bg-purple-500/10 text-purple-400 border-purple-500/30"
+                                : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
+                          }`}
+                        >
+                          {pin.currency_type}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 w-7 p-0"
+                          onClick={() => copyPin(pin.pin_code)}
+                        >
+                          {copiedPin === pin.pin_code ? (
+                            <Check className="w-3.5 h-3.5 text-green-400" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </Button>
+                      </div>
+                      <code className="text-sm font-mono text-amber-300 block mb-1">
+                        {pin.pin_code}
+                      </code>
+                      <p className="text-[10px] text-muted-foreground">
+                        {format(new Date(pin.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+
+      {!isEsports && <Footer />}
+
+      {/* Weapon Selection Modal */}
+      <WeaponCatalogModal
+        open={showWeaponSelection}
+        onClose={() => setShowWeaponSelection(false)}
+        onWeaponsSelected={handleWeaponsSelected}
+        weaponCount={subscription?.shop_plans?.weapon_count || 1}
+        playerNick={user?.email || "Patrocinador"}
+        planName={subscription?.shop_plans?.name || "Patrocinador"}
+        mode="selection"
+      />
+    </div>
+  );
+};
+
+export default Vip;
