@@ -13,6 +13,7 @@ interface ShopPlan {
   crown_amount: number;
   gp_amount: number;
   price: number;
+  activation_price?: number | null;
   description: string | null;
   is_active: boolean;
   order_index: number;
@@ -76,30 +77,46 @@ export const SponsorPlanCard = ({
 
           {/* Card Content */}
           <div className="p-5 space-y-4">
-            {/* Header: Icon + Title + Price */}
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 rounded-xl shadow-lg">
-                  <Shield className="w-6 h-6 text-black" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-black font-orbitron text-amber-400">
-                    {plan.name}
-                  </h3>
-                  <p className="text-amber-200/60 text-xs font-rajdhani">
-                    Assinatura Mensal
-                  </p>
-                </div>
+            {/* Header: Icon + Title */}
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 rounded-xl shadow-lg">
+                <Shield className="w-6 h-6 text-black" />
               </div>
-              
-              {/* Price */}
-              <div className="text-right">
+              <div>
+                <h3 className="text-xl font-black font-orbitron text-amber-400">
+                  {plan.name}
+                </h3>
+                <p className="text-amber-200/60 text-xs font-rajdhani">
+                  Assinatura Mensal VIP
+                </p>
+              </div>
+            </div>
+
+            {/* Pricing - Two values */}
+            <div className="grid grid-cols-2 gap-3">
+              {plan.activation_price && plan.activation_price > 0 && (
+                <div className="bg-gradient-to-br from-amber-500/20 to-orange-500/10 rounded-xl p-3 border border-amber-500/30">
+                  <div className="text-[10px] text-amber-300/70 uppercase tracking-wider font-rajdhani mb-1">
+                    Ativação (1ª compra)
+                  </div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-xs text-amber-300 font-rajdhani">R$</span>
+                    <span className="text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+                      {Number(plan.activation_price).toFixed(0)}
+                    </span>
+                  </div>
+                </div>
+              )}
+              <div className="bg-gradient-to-br from-green-500/20 to-emerald-500/10 rounded-xl p-3 border border-green-500/30">
+                <div className="text-[10px] text-green-300/70 uppercase tracking-wider font-rajdhani mb-1">
+                  Mensalidade
+                </div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-sm text-amber-300 font-rajdhani">R$</span>
-                  <span className="text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+                  <span className="text-xs text-green-300 font-rajdhani">R$</span>
+                  <span className="text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-300">
                     {Number(plan.price).toFixed(0)}
                   </span>
-                  <span className="text-amber-300/60 text-xs font-rajdhani">/mês</span>
+                  <span className="text-green-300/60 text-xs font-rajdhani">/mês</span>
                 </div>
               </div>
             </div>

@@ -306,18 +306,74 @@ const AdminSponsor = () => {
                 Criar Plano Patrocinador
               </Button>
             </div>
+          ) : sponsorPlan && !isCreating ? (
+            /* Show existing plan details */
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Plan Details */}
+                <div className="space-y-4">
+                  <h4 className="font-medium flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    Detalhes do Plano
+                  </h4>
+                  <div className="space-y-3 p-4 rounded-lg bg-muted/50">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Nome:</span>
+                      <span className="font-medium">{sponsorPlan.name}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Ativação:</span>
+                      <span className="font-medium text-amber-500">R$ {sponsorPlan.activation_price?.toFixed(2) || '0.00'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Mensalidade:</span>
+                      <span className="font-medium text-green-500">R$ {sponsorPlan.price.toFixed(2)}</span>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Cash/mês:</span>
+                      <span className="font-medium">{sponsorPlan.cash_amount.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Crown/mês:</span>
+                      <span className="font-medium">{sponsorPlan.crown_amount.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">GP/mês:</span>
+                      <span className="font-medium">{sponsorPlan.gp_amount.toLocaleString()}</span>
+                    </div>
+                    {sponsorPlan.has_permanent_weapons && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Armas/mês:</span>
+                        <span className="font-medium">{sponsorPlan.weapon_count}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div className="space-y-4">
+                  <h4 className="font-medium flex items-center gap-2">
+                    <Sword className="w-4 h-4" />
+                    Descrição
+                  </h4>
+                  <div className="p-4 rounded-lg bg-muted/50 max-h-[300px] overflow-y-auto">
+                    <pre className="whitespace-pre-wrap text-sm font-sans">
+                      {sponsorPlan.description || "Sem descrição"}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+
+              <Button onClick={() => {
+                loadPlanToForm();
+                setIsCreating(true);
+              }}>
+                Editar Plano
+              </Button>
+            </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
-              {sponsorPlan && !isCreating && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={loadPlanToForm}
-                  className="mb-4"
-                >
-                  Carregar dados atuais para edição
-                </Button>
-              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Basic Info */}
