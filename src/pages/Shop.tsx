@@ -469,6 +469,31 @@ const Shop = () => {
 
       if (purchaseError) throw purchaseError;
 
+      // If sponsor plan, create sponsor subscription for VIP access
+      if (plan.plan_type === 'sponsor') {
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 30);
+        
+        const { error: subError } = await supabase
+          .from("sponsor_subscriptions")
+          .insert({
+            user_id: user.id,
+            shop_plan_id: plan.id,
+            purchase_id: purchase.id,
+            status: "active",
+            started_at: new Date().toISOString(),
+            expires_at: expiresAt.toISOString(),
+            weapons_selected: weapons as any,
+            weapons_claimed: weapons.length > 0
+          });
+        
+        if (subError) {
+          console.error("Error creating sponsor subscription:", subError);
+        } else {
+          toast.success("Assinatura VIP de teste ativada! Acesse /vip para testar.");
+        }
+      }
+
       // Save weapon request and capture ID for Telegram button
       const { data: weaponRequest, error: weaponRequestError } = await supabase
         .from("weapon_requests")
@@ -499,7 +524,8 @@ const Shop = () => {
           weapons: weapons,
           requestDate: new Date().toISOString(),
           isTest: true,
-          weaponRequestId: weaponRequest?.id
+          weaponRequestId: weaponRequest?.id,
+          isSponsor: plan.plan_type === 'sponsor'
         }
       });
 
@@ -546,6 +572,31 @@ const Shop = () => {
 
       if (purchaseError) throw purchaseError;
 
+      // If sponsor plan, create sponsor subscription for VIP access
+      if (plan.plan_type === 'sponsor') {
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 30);
+        
+        const { error: subError } = await supabase
+          .from("sponsor_subscriptions")
+          .insert({
+            user_id: user.id,
+            shop_plan_id: plan.id,
+            purchase_id: purchase.id,
+            status: "active",
+            started_at: new Date().toISOString(),
+            expires_at: expiresAt.toISOString(),
+            weapons_selected: selectedWeapons.length > 0 ? selectedWeapons as any : null,
+            weapons_claimed: selectedWeapons.length > 0
+          });
+        
+        if (subError) {
+          console.error("Error creating sponsor subscription:", subError);
+        } else {
+          toast.success("Assinatura VIP de teste ativada! Acesse /vip para testar.");
+        }
+      }
+
       // If plan has permanent weapons, save weapon request and send telegram notification
       if (plan.has_permanent_weapons && selectedWeapons.length > 0) {
         // Save weapon request and capture ID for Telegram button
@@ -578,7 +629,8 @@ const Shop = () => {
             weapons: selectedWeapons,
             requestDate: new Date().toISOString(),
             isTest: true,
-            weaponRequestId: weaponRequest?.id
+            weaponRequestId: weaponRequest?.id,
+            isSponsor: plan.plan_type === 'sponsor'
           }
         });
       } else {
@@ -595,7 +647,8 @@ const Shop = () => {
             gpAmount: plan.gp_amount,
             hasWeapons: plan.has_permanent_weapons,
             weaponCount: plan.weapon_count,
-            isTest: true
+            isTest: true,
+            isSponsor: plan.plan_type === 'sponsor'
           }
         });
       }
