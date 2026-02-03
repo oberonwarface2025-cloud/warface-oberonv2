@@ -19,6 +19,7 @@ const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
   const [showOnlineModal, setShowOnlineModal] = useState(false);
+  const [isSponsor, setIsSponsor] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
@@ -60,6 +61,28 @@ const Header = () => {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Check if user is an active sponsor
+  useEffect(() => {
+    const checkSponsorStatus = async () => {
+      if (!user) {
+        setIsSponsor(false);
+        return;
+      }
+      
+      const { data } = await supabase
+        .from("sponsor_subscriptions")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle();
+      
+      setIsSponsor(!!data);
+    };
+    
+    checkSponsorStatus();
+  }, [user]);
 
   const handleNavClick = (id: string) => {
     if (isHomePage) {
@@ -303,6 +326,17 @@ const Header = () => {
             
             {user ? (
               <>
+                {isSponsor && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate("/vip")}
+                    className="gap-1 transition-all duration-200 hover:scale-105 font-rajdhani border-amber-500/50 hover:bg-amber-500/20 hover:border-amber-500 text-amber-400"
+                  >
+                    <Crown className="w-4 h-4" />
+                    VIP
+                  </Button>
+                )}
                 {isAdmin && (
                   <Button
                     size="sm"
@@ -427,6 +461,20 @@ const Header = () => {
               
               {user ? (
                 <>
+                  {isSponsor && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        navigate("/vip");
+                        setIsMenuOpen(false);
+                      }}
+                      className="w-full gap-2 border-amber-500/50 hover:bg-amber-500/20 hover:border-amber-500 text-amber-400"
+                    >
+                      <Crown className="w-4 h-4" />
+                      Área VIP
+                    </Button>
+                  )}
                   {isAdmin && (
                     <Button
                       size="sm"
