@@ -30,6 +30,7 @@ import {
   ClipboardList,
   Wallet,
   UserCheck,
+  Bot,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -83,6 +84,9 @@ const menuItems: MenuItem[] = [
   { id: "weapons", label: "Armas", icon: Sword, category: "Arsenal" },
   { id: "featured", label: "Destaques", icon: Sparkles, category: "Arsenal" },
   { id: "weapon-voting", label: "Votação", icon: Vote, category: "Arsenal" },
+  
+  // Suporte
+  { id: "chatbot", label: "Chatbot IA", icon: Bot, category: "Suporte" },
 ];
 
 interface AdminSidebarProps {
