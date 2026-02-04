@@ -32,6 +32,7 @@ import AdminWeaponVoting from "@/components/admin/AdminWeaponVoting";
 import AdminExpenses from "@/components/admin/AdminExpenses";
 import AdminExpenseAccess from "@/components/admin/AdminExpenseAccess";
 import AdminSponsor from "@/components/admin/AdminSponsor";
+import AdminChatbot from "@/components/admin/AdminChatbot";
 
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
@@ -59,6 +60,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   weapons: { title: "Armas", description: "Catálogo completo de armas" },
   featured: { title: "Destaques", description: "Armas em destaque na home" },
   "weapon-voting": { title: "Votação de Armas", description: "Gerenciar votações de novas armas" },
+  chatbot: { title: "Chatbot IA", description: "Configure o assistente virtual de suporte" },
 };
 
 const Admin = () => {
@@ -144,6 +146,8 @@ const Admin = () => {
         return <AdminFeaturedWeapons />;
       case "weapon-voting":
         return <AdminWeaponVoting />;
+      case "chatbot":
+        return <AdminChatbot />;
       default:
         return <AdminSettings />;
     }
