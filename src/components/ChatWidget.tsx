@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import { MessageCircle, X, Send, Bot, User, Loader2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -31,7 +30,8 @@ export function ChatWidget() {
   const [settings, setSettings] = useState<BotSettings | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sessionId] = useState(() => crypto.randomUUID());
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
 
   // Fetch bot settings
@@ -73,9 +73,11 @@ export function ChatWidget() {
 
   // Scroll to bottom on new messages
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    setTimeout(() => {
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+      }
+    }, 100);
   }, [messages]);
 
   const createConversation = async () => {
@@ -213,30 +215,30 @@ export function ChatWidget() {
         </div>
 
         {/* Messages */}
-        <ScrollArea ref={scrollRef} className="flex-1 p-4">
-          <div className="space-y-4">
+        <div ref={scrollContainerRef} className="flex-1 p-4 overflow-y-auto">
+          <div className="space-y-6">
             {messages.map((msg) => (
               <div
                 key={msg.id}
                 className={cn(
-                  "flex gap-2",
+                  "flex gap-3",
                   msg.role === "user" ? "justify-end" : "justify-start"
                 )}
               >
                 {msg.role === "assistant" && (
-                  <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
                     <Bot className="w-4 h-4 text-primary" />
                   </div>
                 )}
                 <div
                   className={cn(
-                    "max-w-[80%] rounded-2xl px-4 py-2",
+                    "max-w-[85%] rounded-2xl px-4 py-3",
                     msg.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-sm"
                       : "bg-muted rounded-bl-sm"
                   )}
                 >
-                  <div className="prose prose-sm dark:prose-invert max-w-none">
+                  <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-3 [&>p:last-child]:mb-0 [&>ol]:my-3 [&>ul]:my-3 [&>ol>li]:mb-2 [&>ul>li]:mb-2 [&_br]:mb-2">
                     <ReactMarkdown>{msg.content}</ReactMarkdown>
                   </div>
                   
@@ -260,7 +262,7 @@ export function ChatWidget() {
                   )}
                 </div>
                 {msg.role === "user" && (
-                  <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0 mt-1">
                     <User className="w-4 h-4 text-primary-foreground" />
                   </div>
                 )}
@@ -268,11 +270,11 @@ export function ChatWidget() {
             ))}
             
             {isLoading && (
-              <div className="flex gap-2 items-center">
-                <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+              <div className="flex gap-3 items-start">
+                <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center mt-1">
                   <Bot className="w-4 h-4 text-primary" />
                 </div>
-                <div className="bg-muted rounded-2xl rounded-bl-sm px-4 py-3">
+                <div className="bg-muted rounded-2xl rounded-bl-sm px-4 py-4">
                   <div className="flex items-center gap-1">
                     <span className="w-2 h-2 bg-foreground/40 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
                     <span className="w-2 h-2 bg-foreground/40 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
@@ -281,8 +283,9 @@ export function ChatWidget() {
                 </div>
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
-        </ScrollArea>
+        </div>
 
         {/* Discord Link (if configured) */}
         {settings?.discord_link && (
