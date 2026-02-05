@@ -31,7 +31,7 @@ export function ChatWidget() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sessionId] = useState(() => crypto.randomUUID());
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
 
   // Fetch bot settings
@@ -73,11 +73,14 @@ export function ChatWidget() {
 
   // Scroll to bottom on new messages
   useEffect(() => {
-    setTimeout(() => {
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    if (messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.role === "assistant" && lastMessageRef.current) {
+        setTimeout(() => {
+          lastMessageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 100);
       }
-    }, 100);
+    }
   }, [messages]);
 
   const createConversation = async () => {
@@ -215,11 +218,12 @@ export function ChatWidget() {
         </div>
 
         {/* Messages */}
-        <div ref={scrollContainerRef} className="flex-1 p-4 overflow-y-auto">
+        <div className="flex-1 p-4 overflow-y-auto">
           <div className="space-y-6">
-            {messages.map((msg) => (
+            {messages.map((msg, index) => (
               <div
                 key={msg.id}
+                ref={index === messages.length - 1 && msg.role === "assistant" ? lastMessageRef : null}
                 className={cn(
                   "flex gap-3",
                   msg.role === "user" ? "justify-end" : "justify-start"
@@ -283,7 +287,6 @@ export function ChatWidget() {
                 </div>
               </div>
             )}
-            <div ref={messagesEndRef} />
           </div>
         </div>
 
