@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Bot, User, Loader2, ExternalLink } from "lucide-react";
+import { MessageCircle, X, Send, Bot, User, Loader2, ExternalLink, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +27,7 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [showHumanSupport, setShowHumanSupport] = useState(false);
   const [settings, setSettings] = useState<BotSettings | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sessionId] = useState(() => crypto.randomUUID());
@@ -79,6 +80,29 @@ export function ChatWidget() {
         setTimeout(() => {
           lastMessageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 100);
+      }
+    }
+  }, [messages]);
+
+  // Check if bot suggested human support
+  useEffect(() => {
+    if (messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.role === "assistant") {
+        const content = lastMessage.content.toLowerCase();
+        const escalationKeywords = [
+          "anydesk",
+          "atendimento humano",
+          "discord",
+          "não consegui resolver",
+          "encaminhar para um atendente",
+          "ajuda adicional",
+          "suporte humano"
+        ];
+        const needsHuman = escalationKeywords.some(keyword => content.includes(keyword));
+        if (needsHuman) {
+          setShowHumanSupport(true);
+        }
       }
     }
   }, [messages]);
@@ -290,17 +314,17 @@ export function ChatWidget() {
           </div>
         </div>
 
-        {/* Discord Link (if configured) */}
-        {settings?.discord_link && (
-          <div className="px-4 py-2 bg-muted/50 border-t border-border">
+        {/* Human Support Button (only shows after bot suggests escalation) */}
+        {showHumanSupport && settings?.discord_link && (
+          <div className="px-4 py-3 bg-primary/10 border-t border-border">
             <a
               href={settings.discord_link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors"
+              className="flex items-center justify-center gap-2 w-full py-2 px-4 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors"
             >
-              <ExternalLink className="w-3 h-3" />
-              Precisa de ajuda humana? Acesse nosso Discord
+              <Headphones className="w-4 h-4" />
+              Falar com Atendente Humano
             </a>
           </div>
         )}
