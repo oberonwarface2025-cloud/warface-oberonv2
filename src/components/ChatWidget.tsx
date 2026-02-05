@@ -76,11 +76,11 @@ export function ChatWidget() {
   useEffect(() => {
     if (messages.length > 0) {
       const lastMessage = messages[messages.length - 1];
-      if (lastMessage.role === "assistant" && lastMessageRef.current) {
-        setTimeout(() => {
-          lastMessageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 100);
-      }
+      setTimeout(() => {
+        if (lastMessageRef.current) {
+          lastMessageRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 100);
     }
   }, [messages]);
 
@@ -247,7 +247,7 @@ export function ChatWidget() {
             {messages.map((msg, index) => (
               <div
                 key={msg.id}
-                ref={index === messages.length - 1 && msg.role === "assistant" ? lastMessageRef : null}
+                ref={index === messages.length - 1 ? lastMessageRef : null}
                 className={cn(
                   "flex gap-3",
                   msg.role === "user" ? "justify-end" : "justify-start"
