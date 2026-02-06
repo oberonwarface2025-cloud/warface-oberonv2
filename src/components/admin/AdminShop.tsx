@@ -63,6 +63,7 @@ const AdminShop = () => {
     order_index: "0",
     has_permanent_weapons: false,
     weapon_count: "1",
+    has_cashback: false,
   });
 
   // Coupon states
@@ -238,6 +239,7 @@ const AdminShop = () => {
         order_index: parseInt(formData.order_index) || 0,
         has_permanent_weapons: formData.has_permanent_weapons,
         weapon_count: formData.has_permanent_weapons ? parseInt(formData.weapon_count) || 1 : 0,
+        has_cashback: formData.has_cashback,
       };
 
       if (editingPlan) {
@@ -290,6 +292,7 @@ const AdminShop = () => {
       order_index: plan.order_index.toString(),
       has_permanent_weapons: plan.has_permanent_weapons || false,
       weapon_count: (plan.weapon_count || 1).toString(),
+      has_cashback: (plan as any).has_cashback || false,
     });
     setIsDialogOpen(true);
   };
@@ -323,6 +326,7 @@ const AdminShop = () => {
       order_index: "0",
       has_permanent_weapons: false,
       weapon_count: "1",
+      has_cashback: false,
     });
   };
 
@@ -683,6 +687,24 @@ const AdminShop = () => {
                         </p>
                       </div>
                     )}
+                  </div>
+                  <div className="space-y-3 p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id="has_cashback"
+                        checked={formData.has_cashback}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, has_cashback: checked })
+                        }
+                      />
+                      <Label htmlFor="has_cashback" className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-green-500" />
+                        Cashback Ativo
+                      </Label>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      A cada 5 compras deste pacote, o cliente recebe os benefícios em dobro
+                    </p>
                   </div>
                 </div>
                 <DialogFooter>

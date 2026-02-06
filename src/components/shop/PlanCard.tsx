@@ -18,6 +18,7 @@ interface ShopPlan {
   order_index: number;
   has_permanent_weapons: boolean;
   weapon_count: number;
+  has_cashback?: boolean;
 }
 
 interface PlanCardProps {
@@ -208,13 +209,25 @@ export const PlanCard = ({
 
           {/* Weapons Badge */}
           {plan.has_permanent_weapons && (
-            <div className="flex justify-center mb-5">
+            <div className="flex justify-center mb-3">
               <Badge 
                 variant="outline" 
                 className="bg-orange-500/10 text-orange-400 border-orange-500/30 gap-1.5 py-1.5 px-3 font-rajdhani text-sm group-hover:bg-orange-500/20 group-hover:border-orange-500/50 transition-colors"
               >
                 <Sword className="w-3.5 h-3.5" />
                 +{plan.weapon_count} Arma{plan.weapon_count > 1 ? 's' : ''} Permanente{plan.weapon_count > 1 ? 's' : ''}
+              </Badge>
+            </div>
+          )}
+
+          {/* Cashback Badge */}
+          {plan.has_cashback && (
+            <div className="flex justify-center mb-5">
+              <Badge 
+                className="bg-green-500/20 text-green-400 border-green-500/30 gap-1.5 py-1.5 px-3 font-rajdhani text-sm group-hover:bg-green-500/30 group-hover:border-green-500/50 transition-colors animate-pulse"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Cashback 2x a cada 5 compras!
               </Badge>
             </div>
           )}

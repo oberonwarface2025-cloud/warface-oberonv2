@@ -429,6 +429,64 @@ Deno.serve(async (req) => {
 
         const assignedPins: string[] = [];
         const assignedPinsDetails: Array<{ pinCode: string; currencyType: string }> = [];
+        
+        // Check and update cashback progress
+        let isCashbackPurchase = false;
+        if (shopPlan.has_cashback) {
+          // Get current cashback progress for user
+          const { data: cashbackProgress } = await supabaseAdmin
+            .from('user_cashback_progress')
+            .select('*')
+            .eq('user_id', purchase.user_id)
+            .maybeSingle();
+          
+          const currentCount = (cashbackProgress?.purchase_count || 0) + 1;
+          
+          if (currentCount >= 5) {
+            // This is a cashback purchase! User gets double PINs
+            isCashbackPurchase = true;
+            console.log(`CASHBACK ACTIVATED for user ${purchase.user_id}! Count was ${cashbackProgress?.purchase_count || 0}`);
+            
+            // Reset counter
+            if (cashbackProgress) {
+              await supabaseAdmin
+                .from('user_cashback_progress')
+                .update({ 
+                  purchase_count: 0, 
+                  last_cashback_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString()
+                })
+                .eq('user_id', purchase.user_id);
+            } else {
+              await supabaseAdmin
+                .from('user_cashback_progress')
+                .insert({
+                  user_id: purchase.user_id,
+                  purchase_count: 0,
+                  last_cashback_at: new Date().toISOString()
+                });
+            }
+          } else {
+            // Increment counter
+            if (cashbackProgress) {
+              await supabaseAdmin
+                .from('user_cashback_progress')
+                .update({ 
+                  purchase_count: currentCount,
+                  updated_at: new Date().toISOString()
+                })
+                .eq('user_id', purchase.user_id);
+            } else {
+              await supabaseAdmin
+                .from('user_cashback_progress')
+                .insert({
+                  user_id: purchase.user_id,
+                  purchase_count: currentCount
+                });
+            }
+            console.log(`Cashback progress updated: ${currentCount}/5 for user ${purchase.user_id}`);
+          }
+        }
 
         // Only process PINs if this is NOT a weapon-only plan
         if (!isWeaponOnlyPlan) {
@@ -442,7 +500,9 @@ Deno.serve(async (req) => {
           if (shopPlan.crown_amount > 0) currenciesToAssign.push('CROWN');
           if (shopPlan.gp_amount > 0) currenciesToAssign.push('GP');
 
-          console.log('Currencies to assign:', currenciesToAssign, 'x', purchaseQuantity);
+          // If cashback, double the quantity of PINs to assign
+          const pinsToAssign = isCashbackPurchase ? purchaseQuantity * 2 : purchaseQuantity;
+          console.log('Currencies to assign:', currenciesToAssign, 'x', pinsToAssign, isCashbackPurchase ? '(CASHBACK!)' : '');
 
           // For each currency type, assign the required number of PINs
           for (const currencyType of currenciesToAssign) {
@@ -452,10 +512,10 @@ Deno.serve(async (req) => {
               .eq('shop_plan_id', purchase.shop_plan_id)
               .eq('currency_type', currencyType)
               .eq('is_used', false)
-              .limit(purchaseQuantity)
+              .limit(pinsToAssign)
 
-            if (pinError || !availablePins || availablePins.length < purchaseQuantity) {
-              console.error(`Not enough ${currencyType} PINs for plan ${purchase.shop_plan_id}. Need: ${purchaseQuantity}, Have: ${availablePins?.length || 0}`);
+            if (pinError || !availablePins || availablePins.length < pinsToAssign) {
+              console.error(`Not enough ${currencyType} PINs for plan ${purchase.shop_plan_id}. Need: ${pinsToAssign}, Have: ${availablePins?.length || 0}`);
               continue;
             }
 
@@ -558,15 +618,17 @@ Deno.serve(async (req) => {
         const playerEmail = userProfile?.email || 'Não informado'
         
         const quantityLabel = purchaseQuantity > 1 ? ` (${purchaseQuantity}x)` : ''
+        const cashbackLabel = isCashbackPurchase ? ' 🎁 CASHBACK!' : ''
+        const multiplier = isCashbackPurchase ? 2 : 1
         
         await sendTelegramNotification(supabaseAdmin, purchase.id, {
-          planName: shopPlan.name + quantityLabel,
+          planName: shopPlan.name + quantityLabel + cashbackLabel,
           price: planPrice,
           playerNick: playerNick,
           playerEmail: playerEmail,
-          cashAmount: (shopPlan.cash_amount || 0) * purchaseQuantity,
-          crownAmount: (shopPlan.crown_amount || 0) * purchaseQuantity,
-          gpAmount: (shopPlan.gp_amount || 0) * purchaseQuantity,
+          cashAmount: (shopPlan.cash_amount || 0) * purchaseQuantity * multiplier,
+          crownAmount: (shopPlan.crown_amount || 0) * purchaseQuantity * multiplier,
+          gpAmount: (shopPlan.gp_amount || 0) * purchaseQuantity * multiplier,
           paymentMethod: paymentMethod,
           purchaseDate: new Date().toISOString(),
           hasWeapons: shopPlan.has_permanent_weapons || isWeaponOnlyPlan,
@@ -575,7 +637,7 @@ Deno.serve(async (req) => {
           assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null,
           weaponRequestId: weaponRequestId
         })
-        console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
+        console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity, 'cashback:', isCashbackPurchase)
 
         // Check for low stock after successful purchase
         await checkLowStockAlert(supabaseAdmin)
