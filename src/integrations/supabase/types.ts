@@ -980,7 +980,6 @@ export type Database = {
           crown_amount: number
           description: string | null
           gp_amount: number
-          has_cashback: boolean
           has_permanent_weapons: boolean
           id: string
           is_active: boolean | null
@@ -998,7 +997,6 @@ export type Database = {
           crown_amount?: number
           description?: string | null
           gp_amount?: number
-          has_cashback?: boolean
           has_permanent_weapons?: boolean
           id?: string
           is_active?: boolean | null
@@ -1016,7 +1014,6 @@ export type Database = {
           crown_amount?: number
           description?: string | null
           gp_amount?: number
-          has_cashback?: boolean
           has_permanent_weapons?: boolean
           id?: string
           is_active?: boolean | null
@@ -1317,33 +1314,6 @@ export type Database = {
           type?: string
           updated_at?: string
           version?: string
-        }
-        Relationships: []
-      }
-      user_cashback_progress: {
-        Row: {
-          created_at: string
-          id: string
-          last_cashback_at: string | null
-          purchase_count: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          last_cashback_at?: string | null
-          purchase_count?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          last_cashback_at?: string | null
-          purchase_count?: number
-          updated_at?: string
-          user_id?: string
         }
         Relationships: []
       }

@@ -34,12 +34,6 @@ interface ShopPlan {
   has_permanent_weapons: boolean;
   weapon_count: number;
   plan_type?: string;
-  has_cashback?: boolean;
-}
-
-interface CashbackProgress {
-  purchase_count: number;
-  last_cashback_at: string | null;
 }
 
 interface SelectedWeapon {
@@ -94,10 +88,6 @@ const Shop = () => {
   // Weapon shop enabled state
   const [weaponShopEnabled, setWeaponShopEnabled] = useState(true);
   
-  // Cashback progress state
-  const [cashbackProgress, setCashbackProgress] = useState<CashbackProgress | null>(null);
-  const [cashbackPlansExist, setCashbackPlansExist] = useState(false);
-  
   const { theme } = useTheme();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -112,7 +102,6 @@ const Shop = () => {
     fetchWeaponShopSetting();
     if (user) {
       fetchUserProfile();
-      fetchCashbackProgress();
     }
   }, [user]);
 
@@ -183,10 +172,6 @@ const Shop = () => {
       // Separate sponsor plans from regular plans
       const regularPlans = (data || []).filter(p => p.plan_type !== 'sponsor');
       const sponsor = (data || []).find(p => p.plan_type === 'sponsor');
-      
-      // Check if any plan has cashback enabled
-      const hasCashbackPlans = (data || []).some(p => p.has_cashback);
-      setCashbackPlansExist(hasCashbackPlans);
       
       setPlans(regularPlans);
       setSponsorPlan(sponsor || null);
@@ -276,22 +261,6 @@ const Shop = () => {
     }
   };
 
-  const fetchCashbackProgress = async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from("user_cashback_progress")
-        .select("purchase_count, last_cashback_at")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      
-      if (!error && data) {
-        setCashbackProgress(data);
-      }
-    } catch (error) {
-      console.error("Error fetching cashback progress:", error);
-    }
-  };
 
   const handlePurchase = (plan: ShopPlan) => {
     if (!user) {
@@ -907,59 +876,6 @@ const Shop = () => {
           {/* Cash Shop Section */}
           {activeShop === 'cash' && (
             <>
-              {/* Cashback Banner */}
-              {cashbackPlansExist && (
-                <div className={`mb-8 p-4 rounded-xl border-2 ${
-                  isFuturista 
-                    ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50 shadow-[0_0_20px_hsl(142_71%_45%/0.3)]'
-                    : 'bg-gradient-to-r from-green-500/10 to-emerald-500/10 border-green-500/30'
-                }`}>
-                  <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-3 rounded-full ${isFuturista ? 'bg-green-500/30 animate-pulse' : 'bg-green-500/20'}`}>
-                        <Sparkles className="w-6 h-6 text-green-500" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-bold font-orbitron text-green-500">
-                          🎁 PROGRAMA DE CASHBACK
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          A cada <span className="font-bold text-green-500">5 compras</span>, receba o <span className="font-bold text-green-500">DOBRO dos benefícios</span> automaticamente!
-                        </p>
-                      </div>
-                    </div>
-                    
-                    {user && cashbackProgress !== null && (
-                      <div className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
-                        isFuturista ? 'bg-card/50 border border-green-500/30' : 'bg-card border border-border'
-                      }`}>
-                        <span className="text-sm text-muted-foreground">Progresso:</span>
-                        <div className="flex gap-1">
-                          {[1, 2, 3, 4, 5].map((i) => (
-                            <div 
-                              key={i}
-                              className={`w-3 h-3 rounded-full transition-all ${
-                                i <= (cashbackProgress?.purchase_count || 0)
-                                  ? 'bg-green-500 shadow-[0_0_8px_hsl(142_71%_45%/0.5)]'
-                                  : 'bg-muted'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <span className="text-sm font-bold text-green-500">
-                          {cashbackProgress?.purchase_count || 0}/5
-                        </span>
-                        {(cashbackProgress?.purchase_count || 0) >= 4 && (
-                          <Badge className="bg-green-500 text-white animate-pulse">
-                            PRÓXIMA É CASHBACK!
-                          </Badge>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-              
               {/* Plans Grid */}
               {loading ? <div className="flex items-center justify-center py-20">
                   <div className="relative">
