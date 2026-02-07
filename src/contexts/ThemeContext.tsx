@@ -105,7 +105,12 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    fetchSettings();
+    // Timeout to prevent infinite loading if DB is unreachable
+    const timeout = setTimeout(() => {
+      setLoading(false);
+    }, 3000);
+
+    fetchSettings().finally(() => clearTimeout(timeout));
 
     // Subscribe to realtime changes
     const channel = supabase
