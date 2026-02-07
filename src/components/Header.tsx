@@ -263,12 +263,12 @@ const Header = () => {
               </span>
               <span className={`absolute bottom-0 left-0 w-full h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left`} />
             </Link>
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className={`px-2 transition-all duration-300 hover:scale-110 ${
+                  className={`px-3 py-2 relative z-[60] transition-all duration-300 hover:scale-110 ${
                     isFuturista 
                       ? "text-muted-foreground hover:text-primary hover:bg-primary/10 hover:shadow-[0_0_15px_hsl(var(--primary)/0.3)]" 
                       : isCombat
@@ -281,7 +281,8 @@ const Header = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent 
                 align="end" 
-                className={`min-w-[180px] ${
+                sideOffset={8}
+                className={`min-w-[180px] z-[100] ${
                   isFuturista 
                     ? "bg-card/95 backdrop-blur-md border-primary/30" 
                     : "bg-card border-border"
