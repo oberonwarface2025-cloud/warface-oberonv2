@@ -750,34 +750,37 @@ const EsportsLayout = () => {
         </DialogContent>
       </Dialog>
 
-      {/* More menu overlay for bottom bar */}
-      {navLayout === "bottom-bar" && isMenuOpen && (
-        <div className="fixed inset-0 z-40 bg-background/95 backdrop-blur-xl pt-16 pb-20 overflow-y-auto">
-          <div className="container mx-auto px-4 py-6">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Menu</h2>
-              <button onClick={() => setIsMenuOpen(false)}>
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              {[...navLinks.slice(3), ...pageLinks.slice(2)].map((item) => (
-                <button
-                  key={'id' in item ? item.id : item.to}
-                  onClick={() => {
-                    if ('id' in item) handleNavClick(item.id);
-                    else navigate(item.to);
-                    setIsMenuOpen(false);
-                  }}
-                  className="flex items-center gap-3 p-4 rounded-xl bg-card border border-primary/20 hover:bg-primary/10 transition-colors"
-                >
-                  <item.icon className="w-5 h-5 text-primary" />
-                  <span className="font-medium">{item.label}</span>
+      {/* More menu overlay for bottom bar and top bar */}
+      {(navLayout === "bottom-bar" || navLayout === "top-bar") && isMenuOpen && (
+        <>
+          <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm" onClick={() => setIsMenuOpen(false)} />
+          <div className={`fixed ${navLayout === "top-bar" ? "top-16" : "bottom-16"} left-0 right-0 z-[70] bg-card/95 backdrop-blur-xl border-${navLayout === "top-bar" ? "b" : "t"} border-primary/20 overflow-y-auto max-h-[70vh]`}>
+            <div className="container mx-auto px-4 py-6">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-xl font-bold">Menu</h2>
+                <button onClick={() => setIsMenuOpen(false)}>
+                  <X className="w-6 h-6" />
                 </button>
-              ))}
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                {[...navLinks.slice(3), ...pageLinks.slice(2)].map((item) => (
+                  <button
+                    key={'id' in item ? item.id : item.to}
+                    onClick={() => {
+                      if ('id' in item) handleNavClick(item.id);
+                      else navigate(item.to);
+                      setIsMenuOpen(false);
+                    }}
+                    className="flex items-center gap-3 p-4 rounded-xl bg-card border border-primary/20 hover:bg-primary/10 transition-colors"
+                  >
+                    <item.icon className="w-5 h-5 text-primary" />
+                    <span className="font-medium">{item.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </>
   );
