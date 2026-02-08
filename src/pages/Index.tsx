@@ -8,6 +8,7 @@ import CommunitySection from "@/components/CommunitySection";
 import ClanRankingSection from "@/components/ClanRankingSection";
 import StaffSection from "@/components/StaffSection";
 import WeaponVotingSection from "@/components/WeaponVotingSection";
+import VipSection from "@/components/VipSection";
 import Footer from "@/components/Footer";
 import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
@@ -36,6 +37,7 @@ const Index = () => {
           <DownloadSection />
           <FeaturedWeaponsSection />
           <WeaponVotingSection />
+          <VipSection />
           <NewsSection />
           <UpdatesSection />
           <StaffSection />
@@ -55,6 +57,7 @@ const Index = () => {
         <DownloadSection />
         <FeaturedWeaponsSection />
         <WeaponVotingSection />
+        <VipSection />
         <NewsSection />
         <UpdatesSection />
         <StaffSection />

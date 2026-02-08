@@ -67,7 +67,10 @@ const EsportsLayout = () => {
   const [loading, setLoading] = useState(true);
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
-  const [navLayout, setNavLayout] = useState<NavLayout>("hamburger");
+  const [navLayout, setNavLayout] = useState<NavLayout>(() => {
+    const cached = localStorage.getItem("esports_nav_layout");
+    return (cached as NavLayout) || "hamburger";
+  });
   const [stats, setStats] = useState({
     players: "1.450+",
     weapons: "4.500+",
@@ -105,7 +108,9 @@ const EsportsLayout = () => {
           if (item.key === "stat_years") setStats(s => ({ ...s, maps: item.value }));
           // Load esports customization settings
           if (item.key === "esports_layout") {
-            setNavLayout(item.value as NavLayout);
+            const layout = item.value as NavLayout;
+            setNavLayout(layout);
+            localStorage.setItem("esports_nav_layout", item.value);
           }
         });
       }
@@ -124,6 +129,7 @@ const EsportsLayout = () => {
           }
           if (payload.new?.key === "esports_layout") {
             setNavLayout(payload.new.value as NavLayout);
+            localStorage.setItem("esports_nav_layout", payload.new.value);
           }
         }
       )
