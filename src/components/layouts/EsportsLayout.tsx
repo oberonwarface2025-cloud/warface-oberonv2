@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, Users, Trophy, Gift, Wifi, Target, Crosshair, Map, Server, Play, Home, Newspaper, Bell, UsersRound } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, Users, Trophy, Gift, Wifi, Target, Crosshair, Map, Server, Play, Home, Newspaper, Bell, UsersRound, Star } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -174,6 +174,7 @@ const EsportsLayout = () => {
 
   const pageLinks = [
     { to: "/shop", label: "Loja VIP", icon: Crown },
+    { to: "/vip", label: "Área VIP", icon: Star },
     { to: "/bans", label: "Banidos", icon: Ban },
     { to: "/weapons", label: "Armas", icon: Sword },
     { to: "/sorteios", label: "Sorteios", icon: Gift },
