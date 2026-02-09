@@ -972,6 +972,69 @@ export type Database = {
         }
         Relationships: []
       }
+      registration_bonus_pins: {
+        Row: {
+          assigned_at: string | null
+          assigned_to: string | null
+          cash_amount: number
+          created_at: string | null
+          created_by: string | null
+          crown_amount: number
+          gp_amount: number
+          id: string
+          is_assigned: boolean
+          pin_code: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_to?: string | null
+          cash_amount?: number
+          created_at?: string | null
+          created_by?: string | null
+          crown_amount?: number
+          gp_amount?: number
+          id?: string
+          is_assigned?: boolean
+          pin_code: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_to?: string | null
+          cash_amount?: number
+          created_at?: string | null
+          created_by?: string | null
+          crown_amount?: number
+          gp_amount?: number
+          id?: string
+          is_assigned?: boolean
+          pin_code?: string
+        }
+        Relationships: []
+      }
+      registration_bonus_settings: {
+        Row: {
+          id: string
+          is_enabled: boolean
+          updated_at: string | null
+          updated_by: string | null
+          welcome_message: string | null
+        }
+        Insert: {
+          id?: string
+          is_enabled?: boolean
+          updated_at?: string | null
+          updated_by?: string | null
+          welcome_message?: string | null
+        }
+        Update: {
+          id?: string
+          is_enabled?: boolean
+          updated_at?: string | null
+          updated_by?: string | null
+          welcome_message?: string | null
+        }
+        Relationships: []
+      }
       shop_plans: {
         Row: {
           activation_price: number | null
@@ -1346,6 +1409,41 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_registration_bonus: {
+        Row: {
+          claimed_at: string | null
+          id: string
+          phone_number: string | null
+          phone_verified: boolean
+          pin_id: string | null
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          id?: string
+          phone_number?: string | null
+          phone_verified?: boolean
+          pin_id?: string | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          id?: string
+          phone_number?: string | null
+          phone_verified?: boolean
+          pin_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_registration_bonus_pin_id_fkey"
+            columns: ["pin_id"]
+            isOneToOne: false
+            referencedRelation: "registration_bonus_pins"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
