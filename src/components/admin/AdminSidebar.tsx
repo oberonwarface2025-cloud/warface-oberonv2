@@ -31,6 +31,7 @@ import {
   Wallet,
   UserCheck,
   Bot,
+  PartyPopper,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -50,6 +51,7 @@ const menuItems: MenuItem[] = [
   { id: "settings", label: "Configurações", icon: Settings, category: "Sistema" },
   { id: "theme", label: "Tema", icon: Palette, category: "Sistema" },
   { id: "login-stats", label: "Login Stats", icon: LogIn, category: "Sistema" },
+  { id: "registration-bonus", label: "Bônus Registro", icon: PartyPopper, category: "Sistema" },
   
   // Financeiro
   { id: "financial", label: "Financeiro", icon: BarChart3, category: "Financeiro", requiresFinancial: true },

@@ -1,0 +1,581 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Gift, Plus, Loader2, Check, X, Copy, User, Phone, Trash2, RefreshCw } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+interface BonusSettings {
+  id: string;
+  is_enabled: boolean;
+  welcome_message: string;
+}
+
+interface BonusPin {
+  id: string;
+  pin_code: string;
+  cash_amount: number;
+  gp_amount: number;
+  crown_amount: number;
+  is_assigned: boolean;
+  assigned_to: string | null;
+  assigned_at: string | null;
+  created_at: string;
+}
+
+interface UserBonus {
+  id: string;
+  user_id: string;
+  pin_id: string | null;
+  phone_verified: boolean;
+  phone_number: string | null;
+  claimed_at: string;
+  profiles?: {
+    email: string;
+    nick: string | null;
+    phone_number: string | null;
+  };
+  registration_bonus_pins?: {
+    pin_code: string;
+    cash_amount: number;
+    gp_amount: number;
+    crown_amount: number;
+  };
+}
+
+const AdminRegistrationBonus = () => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState<BonusSettings | null>(null);
+  const [pins, setPins] = useState<BonusPin[]>([]);
+  const [userBonuses, setUserBonuses] = useState<UserBonus[]>([]);
+  const [saving, setSaving] = useState(false);
+  
+  // Form states for creating PINs
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    quantity: 1,
+    cash_amount: 0,
+    gp_amount: 0,
+    crown_amount: 0,
+  });
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      // Fetch settings
+      const { data: settingsData, error: settingsError } = await supabase
+        .from("registration_bonus_settings")
+        .select("*")
+        .single();
+
+      if (settingsError && settingsError.code !== "PGRST116") {
+        console.error("Error fetching settings:", settingsError);
+      }
+      setSettings(settingsData);
+
+      // Fetch all bonus PINs
+      const { data: pinsData, error: pinsError } = await supabase
+        .from("registration_bonus_pins")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (pinsError) {
+        console.error("Error fetching pins:", pinsError);
+      }
+      setPins(pinsData || []);
+
+      // Fetch user bonuses
+      const { data: bonusesData, error: bonusesError } = await supabase
+        .from("user_registration_bonus")
+        .select("*")
+        .order("claimed_at", { ascending: false });
+
+      if (bonusesError) {
+        console.error("Error fetching user bonuses:", bonusesError);
+      }
+
+      // Fetch related data separately
+      if (bonusesData && bonusesData.length > 0) {
+        const userIds = bonusesData.map(b => b.user_id);
+        const pinIds = bonusesData.filter(b => b.pin_id).map(b => b.pin_id);
+
+        const [profilesRes, pinsRes] = await Promise.all([
+          supabase.from("profiles").select("id, email, nick, phone_number").in("id", userIds),
+          pinIds.length > 0 
+            ? supabase.from("registration_bonus_pins").select("id, pin_code, cash_amount, gp_amount, crown_amount").in("id", pinIds)
+            : { data: [] }
+        ]);
+
+        const profilesMap = new Map((profilesRes.data || []).map(p => [p.id, p]));
+        const pinsMap = new Map((pinsRes.data || []).map(p => [p.id, p]));
+
+        const enrichedBonuses = bonusesData.map(bonus => ({
+          ...bonus,
+          profiles: profilesMap.get(bonus.user_id) || undefined,
+          registration_bonus_pins: bonus.pin_id ? pinsMap.get(bonus.pin_id) || undefined : undefined,
+        }));
+
+        setUserBonuses(enrichedBonuses as UserBonus[]);
+      } else {
+        setUserBonuses([]);
+      }
+    } catch (error) {
+      console.error("Error fetching data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleBonusSystem = async (enabled: boolean) => {
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from("registration_bonus_settings")
+        .update({ 
+          is_enabled: enabled,
+          updated_at: new Date().toISOString(),
+          updated_by: user?.id
+        })
+        .eq("id", settings?.id);
+
+      if (error) throw error;
+
+      setSettings(prev => prev ? { ...prev, is_enabled: enabled } : null);
+      toast({
+        title: enabled ? "Sistema ativado" : "Sistema desativado",
+        description: enabled 
+          ? "Novos cadastros receberão bônus de registro" 
+          : "Bônus de registro desativado",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao salvar",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const generatePinCode = () => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let code = "";
+    for (let i = 0; i < 9; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  };
+
+  const createPins = async () => {
+    if (createForm.cash_amount === 0 && createForm.gp_amount === 0 && createForm.crown_amount === 0) {
+      toast({
+        title: "Valores inválidos",
+        description: "Defina pelo menos um valor (Cash, GP ou Crown)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const newPins = [];
+      for (let i = 0; i < createForm.quantity; i++) {
+        newPins.push({
+          pin_code: generatePinCode(),
+          cash_amount: createForm.cash_amount,
+          gp_amount: createForm.gp_amount,
+          crown_amount: createForm.crown_amount,
+          created_by: user?.id,
+        });
+      }
+
+      const { error } = await supabase
+        .from("registration_bonus_pins")
+        .insert(newPins);
+
+      if (error) throw error;
+
+      toast({
+        title: "PINs criados",
+        description: `${createForm.quantity} PIN(s) de bônus criado(s) com sucesso`,
+      });
+
+      setShowCreateDialog(false);
+      setCreateForm({ quantity: 1, cash_amount: 0, gp_amount: 0, crown_amount: 0 });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao criar PINs",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const deletePin = async (pinId: string) => {
+    try {
+      const { error } = await supabase
+        .from("registration_bonus_pins")
+        .delete()
+        .eq("id", pinId)
+        .eq("is_assigned", false);
+
+      if (error) throw error;
+
+      toast({
+        title: "PIN removido",
+        description: "PIN de bônus removido com sucesso",
+      });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao remover",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copiado!",
+      description: "PIN copiado para a área de transferência",
+    });
+  };
+
+  const availablePins = pins.filter(p => !p.is_assigned);
+  const assignedPins = pins.filter(p => p.is_assigned);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Settings Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Gift className="w-6 h-6 text-primary" />
+              <div>
+                <CardTitle>Sistema de Bonificação de Registro</CardTitle>
+                <CardDescription>
+                  Gerencie bônus de Cash para novos cadastros verificados
+                </CardDescription>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-muted-foreground">
+                {settings?.is_enabled ? "Ativado" : "Desativado"}
+              </span>
+              <Switch
+                checked={settings?.is_enabled || false}
+                onCheckedChange={toggleBonusSystem}
+                disabled={saving}
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="bg-muted/50">
+              <CardContent className="pt-4">
+                <div className="text-2xl font-bold text-primary">{availablePins.length}</div>
+                <div className="text-sm text-muted-foreground">PINs Disponíveis</div>
+              </CardContent>
+            </Card>
+            <Card className="bg-muted/50">
+              <CardContent className="pt-4">
+                <div className="text-2xl font-bold text-accent-foreground">{assignedPins.length}</div>
+                <div className="text-sm text-muted-foreground">PINs Atribuídos</div>
+              </CardContent>
+            </Card>
+            <Card className="bg-muted/50">
+              <CardContent className="pt-4">
+                <div className="text-2xl font-bold text-secondary-foreground">
+                  {userBonuses.filter(b => b.phone_verified).length}
+                </div>
+                <div className="text-sm text-muted-foreground">Telefones Verificados</div>
+              </CardContent>
+            </Card>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Tabs */}
+      <Tabs defaultValue="pins" className="space-y-4">
+        <div className="flex items-center justify-between">
+          <TabsList>
+            <TabsTrigger value="pins">PINs de Bônus</TabsTrigger>
+            <TabsTrigger value="users">Usuários Bonificados</TabsTrigger>
+          </TabsList>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={fetchData}>
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Atualizar
+            </Button>
+            <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+              <DialogTrigger asChild>
+                <Button size="sm">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Criar PINs
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Criar PINs de Bônus de Registro</DialogTitle>
+                  <DialogDescription>
+                    Esses PINs serão atribuídos automaticamente a novos usuários que verificarem o telefone.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label>Quantidade de PINs</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={createForm.quantity}
+                      onChange={(e) => setCreateForm({ ...createForm, quantity: parseInt(e.target.value) || 1 })}
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label>Cash</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={createForm.cash_amount}
+                        onChange={(e) => setCreateForm({ ...createForm, cash_amount: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>GP</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={createForm.gp_amount}
+                        onChange={(e) => setCreateForm({ ...createForm, gp_amount: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Crown</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={createForm.crown_amount}
+                        onChange={(e) => setCreateForm({ ...createForm, crown_amount: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={createPins} disabled={creating}>
+                    {creating && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    Criar {createForm.quantity} PIN(s)
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+
+        <TabsContent value="pins">
+          <Card>
+            <CardHeader>
+              <CardTitle>PINs de Bônus Disponíveis</CardTitle>
+              <CardDescription>
+                PINs que serão atribuídos a novos usuários verificados
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {pins.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Gift className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Nenhum PIN de bônus criado ainda</p>
+                  <p className="text-sm">Clique em "Criar PINs" para começar</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>PIN</TableHead>
+                      <TableHead>Cash</TableHead>
+                      <TableHead>GP</TableHead>
+                      <TableHead>Crown</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Criado em</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pins.map((pin) => (
+                      <TableRow key={pin.id}>
+                        <TableCell className="font-mono font-bold">
+                          {pin.pin_code}
+                        </TableCell>
+                        <TableCell>{pin.cash_amount}</TableCell>
+                        <TableCell>{pin.gp_amount}</TableCell>
+                        <TableCell>{pin.crown_amount}</TableCell>
+                        <TableCell>
+                          {pin.is_assigned ? (
+                            <Badge variant="secondary" className="bg-accent/20 text-accent-foreground">
+                              <Check className="w-3 h-3 mr-1" />
+                              Atribuído
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline">
+                              Disponível
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {format(new Date(pin.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => copyToClipboard(pin.pin_code)}
+                            >
+                              <Copy className="w-4 h-4" />
+                            </Button>
+                            {!pin.is_assigned && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => deletePin(pin.id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="users">
+          <Card>
+            <CardHeader>
+              <CardTitle>Usuários que Receberam Bônus</CardTitle>
+              <CardDescription>
+                Histórico de bônus atribuídos e status de verificação
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {userBonuses.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <User className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Nenhum usuário recebeu bônus ainda</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Usuário</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Telefone</TableHead>
+                      <TableHead>Verificado</TableHead>
+                      <TableHead>PIN Atribuído</TableHead>
+                      <TableHead>Data</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {userBonuses.map((bonus) => (
+                      <TableRow key={bonus.id}>
+                        <TableCell className="font-medium">
+                          {bonus.profiles?.nick || "—"}
+                        </TableCell>
+                        <TableCell>{bonus.profiles?.email || "—"}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Phone className="w-4 h-4 text-muted-foreground" />
+                            {bonus.phone_number || "—"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {bonus.phone_verified ? (
+                            <Badge className="bg-accent/20 text-accent-foreground">
+                              <Check className="w-3 h-3 mr-1" />
+                              Verificado
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-muted-foreground border-muted-foreground">
+                              <X className="w-3 h-3 mr-1" />
+                              Pendente
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {bonus.registration_bonus_pins ? (
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-sm">
+                                {bonus.registration_bonus_pins.pin_code}
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => copyToClipboard(bonus.registration_bonus_pins!.pin_code)}
+                              >
+                                <Copy className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {format(new Date(bonus.claimed_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default AdminRegistrationBonus;

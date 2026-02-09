@@ -33,7 +33,7 @@ import AdminExpenses from "@/components/admin/AdminExpenses";
 import AdminExpenseAccess from "@/components/admin/AdminExpenseAccess";
 import AdminSponsor from "@/components/admin/AdminSponsor";
 import AdminChatbot from "@/components/admin/AdminChatbot";
-
+import AdminRegistrationBonus from "@/components/admin/AdminRegistrationBonus";
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
   theme: { title: "Tema", description: "Personalize a aparência do site" },
@@ -102,6 +102,8 @@ const Admin = () => {
         return <AdminTheme />;
       case "login-stats":
         return <AdminLoginStats />;
+      case "registration-bonus":
+        return <AdminRegistrationBonus />;
       case "financial":
         return hasFinancialAccess ? <AdminFinancial /> : null;
       case "shop":
