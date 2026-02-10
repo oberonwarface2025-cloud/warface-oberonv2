@@ -196,7 +196,7 @@ const WarfareLayout = () => {
               {wallpaperVideo.endsWith(".gif") ? (
                 <img src={wallpaperVideo} alt="" className="absolute inset-0 w-full h-full object-cover" />
               ) : (
-                <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline />
+                <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline preload="auto" style={{ imageRendering: "auto", WebkitBackfaceVisibility: "hidden" }} />
               )}
             </>
           ) : (
@@ -216,7 +216,7 @@ const WarfareLayout = () => {
               {wallpaperVideo.endsWith(".gif") ? (
                 <img src={wallpaperVideo} alt="" className="absolute inset-0 w-full h-full object-cover" />
               ) : (
-                <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline />
+                <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline preload="auto" style={{ imageRendering: "auto", WebkitBackfaceVisibility: "hidden" }} />
               )}
             </>
           ) : (

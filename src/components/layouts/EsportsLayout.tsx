@@ -668,7 +668,7 @@ const EsportsLayout = () => {
             {wallpaperVideo.endsWith(".gif") ? (
               <img src={wallpaperVideo} alt="" className="absolute inset-0 w-full h-full object-cover" />
             ) : (
-              <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline />
+              <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline preload="auto" style={{ imageRendering: "auto", WebkitBackfaceVisibility: "hidden" }} />
             )}
             <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/60" />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/70" />

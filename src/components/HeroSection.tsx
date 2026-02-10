@@ -86,6 +86,8 @@ const HeroSection = () => {
               src={wallpaperVideo}
               className="absolute inset-0 w-full h-full object-cover"
               autoPlay loop muted playsInline
+              style={{ imageRendering: "auto", WebkitBackfaceVisibility: "hidden" }}
+              preload="auto"
             />
           )}
           <div className={`absolute inset-0 ${
