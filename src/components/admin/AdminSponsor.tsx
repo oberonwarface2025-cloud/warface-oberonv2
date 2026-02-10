@@ -34,6 +34,8 @@ interface SponsorPlan {
   gp_amount: number;
   has_permanent_weapons: boolean;
   weapon_count: number;
+  temp_weapon_count: number;
+  renewal_weapon_count: number;
   is_active: boolean;
   plan_type: string;
 }
@@ -53,7 +55,9 @@ const AdminSponsor = () => {
     crown_amount: 0,
     gp_amount: 0,
     has_permanent_weapons: true,
-    weapon_count: 3,
+    weapon_count: 6,
+    temp_weapon_count: 3,
+    renewal_weapon_count: 2,
     is_active: true,
   });
 
@@ -148,7 +152,9 @@ const AdminSponsor = () => {
         crown_amount: 0,
         gp_amount: 0,
         has_permanent_weapons: true,
-        weapon_count: 3,
+        weapon_count: 6,
+        temp_weapon_count: 3,
+        renewal_weapon_count: 2,
         is_active: true,
       });
     },
@@ -174,6 +180,8 @@ const AdminSponsor = () => {
         gp_amount: sponsorPlan.gp_amount,
         has_permanent_weapons: sponsorPlan.has_permanent_weapons,
         weapon_count: sponsorPlan.weapon_count,
+        temp_weapon_count: sponsorPlan.temp_weapon_count || 0,
+        renewal_weapon_count: sponsorPlan.renewal_weapon_count || 0,
         is_active: sponsorPlan.is_active,
       });
     }
@@ -343,10 +351,20 @@ const AdminSponsor = () => {
                       <span className="font-medium">{sponsorPlan.gp_amount.toLocaleString()}</span>
                     </div>
                     {sponsorPlan.has_permanent_weapons && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Armas/mês:</span>
-                        <span className="font-medium">{sponsorPlan.weapon_count}</span>
-                      </div>
+                      <>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Armas Perm. (ativação):</span>
+                          <span className="font-medium">{sponsorPlan.weapon_count}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Armas Temp. (ativação):</span>
+                          <span className="font-medium">{sponsorPlan.temp_weapon_count || 0}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Armas Perm. (renovação):</span>
+                          <span className="font-medium">{sponsorPlan.renewal_weapon_count || 0}</span>
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
@@ -501,15 +519,48 @@ const AdminSponsor = () => {
                   </div>
 
                   {formData.has_permanent_weapons && (
-                    <div className="space-y-2">
-                      <Label htmlFor="weapon_count">Quantidade de Armas</Label>
-                      <Input
-                        id="weapon_count"
-                        type="number"
-                        min="1"
-                        value={formData.weapon_count}
-                        onChange={(e) => setFormData({ ...formData, weapon_count: parseInt(e.target.value) || 1 })}
-                      />
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="weapon_count">Armas Permanentes na Ativação</Label>
+                        <Input
+                          id="weapon_count"
+                          type="number"
+                          min="0"
+                          value={formData.weapon_count}
+                          onChange={(e) => setFormData({ ...formData, weapon_count: parseInt(e.target.value) || 0 })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Quantidade de armas permanentes na primeira compra
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="temp_weapon_count">Armas Temporárias na Ativação</Label>
+                        <Input
+                          id="temp_weapon_count"
+                          type="number"
+                          min="0"
+                          value={formData.temp_weapon_count}
+                          onChange={(e) => setFormData({ ...formData, temp_weapon_count: parseInt(e.target.value) || 0 })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Quantidade de armas temporárias na primeira compra
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="renewal_weapon_count">Armas Permanentes na Renovação</Label>
+                        <Input
+                          id="renewal_weapon_count"
+                          type="number"
+                          min="0"
+                          value={formData.renewal_weapon_count}
+                          onChange={(e) => setFormData({ ...formData, renewal_weapon_count: parseInt(e.target.value) || 0 })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Quantidade de armas permanentes a cada renovação mensal
+                        </p>
+                      </div>
                     </div>
                   )}
                 </div>

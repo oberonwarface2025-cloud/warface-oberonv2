@@ -39,6 +39,8 @@ interface SponsorSubscription {
     gp_amount: number;
     has_permanent_weapons: boolean;
     weapon_count: number;
+    temp_weapon_count: number;
+    renewal_weapon_count: number;
     description: string | null;
   };
 }
@@ -56,6 +58,7 @@ interface SelectedWeapon {
   id: string;
   name: string;
   category: string;
+  isTemporary?: boolean;
 }
 
 const Vip = () => {
@@ -93,7 +96,7 @@ const Vip = () => {
           *,
           shop_plans (
             name, price, cash_amount, crown_amount, gp_amount,
-            has_permanent_weapons, weapon_count, description
+            has_permanent_weapons, weapon_count, temp_weapon_count, renewal_weapon_count, description
           )
         `)
         .eq("user_id", user.id)
@@ -158,16 +161,32 @@ const Vip = () => {
     return subscription.shop_plans?.has_permanent_weapons && !subscription.weapons_claimed;
   };
 
+  // Determine weapon counts based on whether this is first activation or renewal
+  const isRenewal = !!subscription?.renewed_at;
+  const permanentWeaponCount = isRenewal 
+    ? (subscription?.shop_plans?.renewal_weapon_count || 0) 
+    : (subscription?.shop_plans?.weapon_count || 0);
+  const tempWeaponCount = isRenewal 
+    ? 0 
+    : (subscription?.shop_plans?.temp_weapon_count || 0);
+  const totalWeaponCount = permanentWeaponCount + tempWeaponCount;
+
   const handleWeaponsSelected = async (weapons: SelectedWeapon[]) => {
     if (!subscription) return;
     setClaimingWeapons(true);
     
     try {
+      // Tag weapons as permanent or temporary based on selection order
+      const taggedWeapons = weapons.map((w, idx) => ({
+        ...w,
+        isTemporary: idx >= permanentWeaponCount
+      }));
+
       // Update subscription with selected weapons
       const { error: updateError } = await supabase
         .from("sponsor_subscriptions")
         .update({
-          weapons_selected: weapons as any,
+          weapons_selected: taggedWeapons as any,
           weapons_claimed: true
         })
         .eq("id", subscription.id);
@@ -181,7 +200,7 @@ const Vip = () => {
         .eq("id", user?.id)
         .maybeSingle();
 
-      // Send Telegram notification
+      // Send Telegram notification with temp/permanent tags
       await supabase.functions.invoke("telegram-weapon-request", {
         body: {
           playerNick: profile?.nick || user?.email,
@@ -190,7 +209,11 @@ const Vip = () => {
           cashAmount: subscription.shop_plans?.cash_amount || 0,
           crownAmount: subscription.shop_plans?.crown_amount || 0,
           gpAmount: subscription.shop_plans?.gp_amount || 0,
-          weapons: weapons,
+          weapons: taggedWeapons.map(w => ({
+            name: w.name,
+            category: w.category,
+            isTemporary: w.isTemporary
+          })),
           requestDate: new Date().toISOString(),
           isSponsor: true
         }
@@ -461,15 +484,17 @@ const Vip = () => {
                   <Separator className="bg-amber-500/20" />
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <Sword className="w-5 h-5 text-orange-400" />
+                     <Sword className="w-5 h-5 text-orange-400" />
                       <div>
                         <p className="font-bold text-orange-400 font-rajdhani">
-                          Armas Permanentes ({subscription.shop_plans.weapon_count})
+                          Armas ({isRenewal ? "Renovação" : "Ativação"})
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {subscription.weapons_claimed 
                             ? "Armas já selecionadas este mês" 
-                            : "Selecione suas armas deste mês"}
+                            : isRenewal 
+                              ? `Selecione ${permanentWeaponCount} arma(s) permanente(s)`
+                              : `Selecione ${permanentWeaponCount} permanente(s) + ${tempWeaponCount} temporária(s)`}
                         </p>
                       </div>
                     </div>
@@ -491,12 +516,28 @@ const Vip = () => {
                       {(subscription.weapons_selected as SelectedWeapon[]).map((weapon, idx) => (
                         <div 
                           key={idx}
-                          className="bg-orange-500/10 rounded-lg p-3 border border-orange-500/20 text-center"
+                          className={`rounded-lg p-3 border text-center ${
+                            weapon.isTemporary 
+                              ? "bg-yellow-500/10 border-yellow-500/20" 
+                              : "bg-orange-500/10 border-orange-500/20"
+                          }`}
                         >
-                          <p className="text-sm font-bold text-orange-300 font-rajdhani truncate">
+                          <p className={`text-sm font-bold font-rajdhani truncate ${
+                            weapon.isTemporary ? "text-yellow-300" : "text-orange-300"
+                          }`}>
                             {weapon.name}
                           </p>
-                          <p className="text-[10px] text-orange-400/60">{weapon.category}</p>
+                          <p className="text-[10px] text-muted-foreground">{weapon.category}</p>
+                          <Badge 
+                            variant="outline" 
+                            className={`text-[9px] mt-1 ${
+                              weapon.isTemporary 
+                                ? "text-yellow-400 border-yellow-500/30" 
+                                : "text-orange-400 border-orange-500/30"
+                            }`}
+                          >
+                            {weapon.isTemporary ? "TEMPORÁRIA" : "PERMANENTE"}
+                          </Badge>
                         </div>
                       ))}
                     </div>
@@ -579,7 +620,7 @@ const Vip = () => {
         open={showWeaponSelection}
         onClose={() => setShowWeaponSelection(false)}
         onWeaponsSelected={handleWeaponsSelected}
-        weaponCount={subscription?.shop_plans?.weapon_count || 1}
+        weaponCount={totalWeaponCount}
         playerNick={user?.email || "Patrocinador"}
         planName={subscription?.shop_plans?.name || "Patrocinador"}
         mode="selection"
