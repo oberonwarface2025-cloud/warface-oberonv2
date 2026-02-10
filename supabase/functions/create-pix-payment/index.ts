@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { shopPlanId, couponCode, selectedWeapons, quantity = 1 } = await req.json()
+    const { shopPlanId, couponCode, selectedWeapons, quantity = 1, loyaltyMode = false } = await req.json()
 
     if (!shopPlanId) {
       return new Response(
