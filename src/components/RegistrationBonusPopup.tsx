@@ -26,11 +26,18 @@ const RegistrationBonusPopup = () => {
     // Check if system is enabled and get settings
     const { data: settings } = await supabase
       .from("registration_bonus_settings")
-      .select("is_enabled, welcome_message, discord_link")
+      .select("is_enabled, welcome_message, discord_link, enabled_at")
       .eq("id", "00000000-0000-0000-0000-000000000001")
       .maybeSingle();
 
     if (!settings?.is_enabled || !settings?.discord_link) return;
+
+    // Only show for accounts created AFTER the system was enabled
+    if (settings.enabled_at && user.created_at) {
+      const userCreatedAt = new Date(user.created_at);
+      const enabledAt = new Date(settings.enabled_at);
+      if (userCreatedAt < enabledAt) return;
+    }
 
     setDiscordLink(settings.discord_link);
     setWelcomeMessage(settings.welcome_message || "Parabéns! Resgate sua recompensa no Discord!");
