@@ -87,6 +87,9 @@ const Shop = () => {
     discount_percent: number;
   } | null>(null);
 
+  // Loyalty package state
+  const [loyaltyMode, setLoyaltyMode] = useState(false);
+
   // Weapon shop enabled state
   const [weaponShopEnabled, setWeaponShopEnabled] = useState(true);
   
