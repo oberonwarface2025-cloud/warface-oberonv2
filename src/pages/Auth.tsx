@@ -182,34 +182,52 @@ const Auth = () => {
           return;
         }
         
-        const { error } = await supabase.auth.signUp({
+        // PRE-CHECK: verify IP/fingerprint BEFORE creating account
+        const fingerprint = generateFingerprint();
+        const { data: securityCheck, error: secError } = await supabase.functions.invoke("check-registration-security", {
+          body: { 
+            device_fingerprint: fingerprint,
+            mode: "pre-check"
+          },
+        });
+
+        if (secError) {
+          console.error("Security pre-check error:", secError);
+        }
+
+        if (securityCheck && securityCheck.allowed === false) {
+          toast.error("Não foi possível criar a conta. Seu IP ou dispositivo já está associado a outra conta. Entre em contato com o suporte.");
+          setLoading(false);
+          return;
+        }
+
+        const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             data: {
               nick: nick.trim()
-            }
+            },
+            emailRedirectTo: `${window.location.origin}/`
           }
         });
         if (error) throw error;
         
-        // Check registration security (IP + fingerprint)
-        try {
-          const fingerprint = generateFingerprint();
-          const { data: { session } } = await supabase.auth.getSession();
-          if (session?.user?.id) {
+        // Save security record after account creation
+        if (signUpData?.user?.id) {
+          try {
             await supabase.functions.invoke("check-registration-security", {
               body: { 
-                user_id: session.user.id, 
+                user_id: signUpData.user.id, 
                 device_fingerprint: fingerprint 
               },
             });
+          } catch (regSecError) {
+            console.error("Security registration error:", regSecError);
           }
-        } catch (secError) {
-          console.error("Security check error:", secError);
         }
         
-        toast.success("Conta criada com sucesso! Você já pode fazer login.");
+        toast.success("Conta criada! Verifique seu email para confirmar o cadastro.");
       }
     } catch (error: any) {
       toast.error(error.message);

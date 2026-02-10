@@ -18,7 +18,6 @@ serve(async (req) => {
 
     const { user_id, device_fingerprint, mode } = await req.json();
 
-    // Get IP from request headers
     const ip_address = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() 
       || req.headers.get("cf-connecting-ip") 
       || req.headers.get("x-real-ip") 
@@ -26,16 +25,83 @@ serve(async (req) => {
 
     const user_agent = req.headers.get("user-agent") || "unknown";
 
-    if (!user_id) {
+    // PRE-CHECK mode: check IP/fingerprint BEFORE account creation
+    if (mode === "pre-check") {
+      // Check if IP is explicitly allowed
+      const { data: allowedIp } = await supabase
+        .from("ip_allowlist")
+        .select("status")
+        .eq("ip_address", ip_address)
+        .eq("status", "allowed")
+        .maybeSingle();
+
+      if (allowedIp) {
+        return new Response(
+          JSON.stringify({ allowed: true, reason: "ip_allowed", ip_address }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Check for existing registrations with same IP
+      const { data: existingByIp } = await supabase
+        .from("registration_security")
+        .select("id, user_id")
+        .eq("ip_address", ip_address);
+
+      // Check for existing registrations with same fingerprint
+      let existingByFingerprint: any[] = [];
+      if (device_fingerprint) {
+        const { data: fpData } = await supabase
+          .from("registration_security")
+          .select("id, user_id")
+          .eq("device_fingerprint", device_fingerprint);
+        existingByFingerprint = fpData || [];
+      }
+
+      const isDuplicate = (existingByIp && existingByIp.length > 0) || existingByFingerprint.length > 0;
+
+      if (isDuplicate) {
+        // Add to blocked IPs if not already there
+        const { data: existingBlock } = await supabase
+          .from("ip_allowlist")
+          .select("id")
+          .eq("ip_address", ip_address)
+          .maybeSingle();
+
+        if (!existingBlock) {
+          await supabase.from("ip_allowlist").insert({
+            ip_address,
+            status: "blocked",
+            reason: `Tentativa de multiconta bloqueada no registro. IPs existentes: ${(existingByIp?.map(e => e.user_id) || []).join(", ")}`,
+          });
+        }
+
+        return new Response(
+          JSON.stringify({ 
+            allowed: false, 
+            reason: "duplicate_detected",
+            duplicate_type: existingByIp && existingByIp.length > 0 ? "ip" : "fingerprint",
+            ip_address,
+          }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       return new Response(
-        JSON.stringify({ error: "user_id is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ allowed: true, reason: "unique", ip_address }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // For login mode: just record the IP/fingerprint and check if IP is already known
+    // LOGIN mode: record IP/fingerprint for existing users
     if (mode === "login") {
-      // Check if we already have a record for this user
+      if (!user_id) {
+        return new Response(
+          JSON.stringify({ error: "user_id is required for login mode" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       const { data: existingRecord } = await supabase
         .from("registration_security")
         .select("id")
@@ -43,7 +109,6 @@ serve(async (req) => {
         .maybeSingle();
 
       if (!existingRecord) {
-        // First login tracking - save the record
         await supabase.from("registration_security").insert({
           user_id,
           ip_address,
@@ -51,18 +116,13 @@ serve(async (req) => {
           user_agent,
         });
       } else {
-        // Update existing record with latest IP/fingerprint
         await supabase
           .from("registration_security")
-          .update({
-            ip_address,
-            device_fingerprint,
-            user_agent,
-          })
+          .update({ ip_address, device_fingerprint, user_agent })
           .eq("user_id", user_id);
       }
 
-      // Check for other accounts with same IP (for admin visibility)
+      // Check for other accounts with same IP
       const { data: otherAccounts } = await supabase
         .from("registration_security")
         .select("id, user_id")
@@ -70,7 +130,6 @@ serve(async (req) => {
         .neq("user_id", user_id);
 
       if (otherAccounts && otherAccounts.length > 0) {
-        // Add to blocked IPs if not already there
         const { data: existingBlock } = await supabase
           .from("ip_allowlist")
           .select("id, status")
@@ -87,61 +146,18 @@ serve(async (req) => {
       }
 
       return new Response(
-        JSON.stringify({ recorded: true }),
+        JSON.stringify({ recorded: true, ip_address }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Check if IP is in allowlist (explicitly allowed)
-    const { data: allowedIp } = await supabase
-      .from("ip_allowlist")
-      .select("status")
-      .eq("ip_address", ip_address)
-      .eq("status", "allowed")
-      .maybeSingle();
-
-    if (allowedIp) {
-      // IP explicitly allowed by admin - save record and allow
-      await supabase.from("registration_security").insert({
-        user_id,
-        ip_address,
-        device_fingerprint,
-        user_agent,
-      });
-
+    // REGISTER mode (default): save record after account creation
+    if (!user_id) {
       return new Response(
-        JSON.stringify({ allowed: true, reason: "ip_allowed" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: "user_id is required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-
-    // Check for existing registrations with same IP
-    const { data: existingByIp, error: ipError } = await supabase
-      .from("registration_security")
-      .select("id, user_id")
-      .eq("ip_address", ip_address)
-      .neq("user_id", user_id);
-
-    if (ipError) {
-      console.error("Error checking IP:", ipError);
-    }
-
-    // Check for existing registrations with same fingerprint
-    let existingByFingerprint: any[] = [];
-    if (device_fingerprint) {
-      const { data: fpData, error: fpError } = await supabase
-        .from("registration_security")
-        .select("id, user_id")
-        .eq("device_fingerprint", device_fingerprint)
-        .neq("user_id", user_id);
-
-      if (fpError) {
-        console.error("Error checking fingerprint:", fpError);
-      }
-      existingByFingerprint = fpData || [];
-    }
-
-    const isDuplicate = (existingByIp && existingByIp.length > 0) || existingByFingerprint.length > 0;
 
     // Save the registration security record
     await supabase.from("registration_security").insert({
@@ -151,45 +167,6 @@ serve(async (req) => {
       user_agent,
     });
 
-    if (isDuplicate) {
-      // Block the bonus for this user
-      await supabase
-        .from("user_registration_bonus")
-        .update({ 
-          is_blocked: true, 
-          block_reason: existingByIp && existingByIp.length > 0 
-            ? "IP duplicado detectado" 
-            : "Dispositivo duplicado detectado",
-          ip_address,
-          device_fingerprint,
-        })
-        .eq("user_id", user_id);
-
-      // Add to blocked IPs if not already there
-      const { data: existingBlock } = await supabase
-        .from("ip_allowlist")
-        .select("id")
-        .eq("ip_address", ip_address)
-        .maybeSingle();
-
-      if (!existingBlock) {
-        await supabase.from("ip_allowlist").insert({
-          ip_address,
-          status: "blocked",
-          reason: `Multiconta detectada. Usuários: ${[user_id, ...(existingByIp?.map(e => e.user_id) || [])].join(", ")}`,
-        });
-      }
-
-      return new Response(
-        JSON.stringify({ 
-          allowed: false, 
-          reason: "duplicate_detected",
-          duplicate_type: existingByIp && existingByIp.length > 0 ? "ip" : "fingerprint",
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
     // Update bonus with IP/fingerprint info
     await supabase
       .from("user_registration_bonus")
@@ -197,7 +174,7 @@ serve(async (req) => {
       .eq("user_id", user_id);
 
     return new Response(
-      JSON.stringify({ allowed: true, reason: "unique" }),
+      JSON.stringify({ allowed: true, reason: "registered", ip_address }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
 
