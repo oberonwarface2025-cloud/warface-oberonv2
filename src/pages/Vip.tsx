@@ -620,7 +620,7 @@ const Vip = () => {
         open={showWeaponSelection}
         onClose={() => setShowWeaponSelection(false)}
         onWeaponsSelected={handleWeaponsSelected}
-        weaponCount={subscription?.shop_plans?.weapon_count || 1}
+        weaponCount={totalWeaponCount}
         playerNick={user?.email || "Patrocinador"}
         planName={subscription?.shop_plans?.name || "Patrocinador"}
         mode="selection"

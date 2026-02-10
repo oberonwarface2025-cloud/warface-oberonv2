@@ -70,11 +70,27 @@ Deno.serve(async (req) => {
 
     // Check if multiple weapons were sent
     if (weapons && weapons.length > 0) {
-      // Build weapon list (all categories included) with position number
-      const weaponLines = weapons.map((w) => {
-        const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-        return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
-      }).join('\n')
+      // Separate permanent and temporary weapons
+      const permanentWeapons = weapons.filter(w => !w.isTemporary)
+      const temporaryWeapons = weapons.filter(w => w.isTemporary)
+
+      let weaponLines = ''
+
+      if (permanentWeapons.length > 0) {
+        const permLines = permanentWeapons.map((w) => {
+          const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+          return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
+        }).join('\n')
+        weaponLines += `\n🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${permLines}`
+      }
+
+      if (temporaryWeapons.length > 0) {
+        const tempLines = temporaryWeapons.map((w) => {
+          const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+          return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
+        }).join('\n')
+        weaponLines += `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${tempLines}`
+      }
 
       // Build currency info
       let currencyInfo = ''
@@ -93,8 +109,6 @@ Deno.serve(async (req) => {
 
 *Jogador:* ${playerNick}
 *Pacote:* ${planName}${planPrice ? `\n*Valor:* R$ ${planPrice.toFixed(2)}` : ''}${currencyInfo}
-
-*Armas (${weapons.length}):*
 ${weaponLines}
 
 📅 ${formattedDate} às ${formattedTime}
