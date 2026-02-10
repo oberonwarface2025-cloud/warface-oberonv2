@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Crown, Users, Calendar, Sword, Coins, Save, Plus, Trash2, AlertCircle } from "lucide-react";
+import { Crown, Users, Calendar, Sword, Coins, Save, Plus, Trash2, AlertCircle, Trophy } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
