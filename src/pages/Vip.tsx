@@ -161,6 +161,16 @@ const Vip = () => {
     return subscription.shop_plans?.has_permanent_weapons && !subscription.weapons_claimed;
   };
 
+  // Determine weapon counts based on whether this is first activation or renewal
+  const isRenewal = !!subscription?.renewed_at;
+  const permanentWeaponCount = isRenewal 
+    ? (subscription?.shop_plans?.renewal_weapon_count || 0) 
+    : (subscription?.shop_plans?.weapon_count || 0);
+  const tempWeaponCount = isRenewal 
+    ? 0 
+    : (subscription?.shop_plans?.temp_weapon_count || 0);
+  const totalWeaponCount = permanentWeaponCount + tempWeaponCount;
+
   const handleWeaponsSelected = async (weapons: SelectedWeapon[]) => {
     if (!subscription) return;
     setClaimingWeapons(true);
