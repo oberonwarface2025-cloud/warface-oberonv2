@@ -86,13 +86,29 @@ Deno.serve(async (req) => {
       console.log(`Applying coupon ${couponCode}: ${discountPercent}% discount`)
     }
 
-    // Calculate final price with discount and quantity
-    const originalPrice = Number(shopPlan.price)
+    // Calculate final price based on plan type and loyalty mode
+    let originalPrice: number
+    
+    if (shopPlan.plan_type === 'sponsor') {
+      if (loyaltyMode) {
+        const activationPrice = Number(shopPlan.activation_price || shopPlan.price)
+        const renewalPrice = Number(shopPlan.price)
+        const months = Number(shopPlan.loyalty_months || 12)
+        const totalBeforeDiscount = activationPrice + (renewalPrice * (months - 1))
+        const loyaltyDiscount = Number(shopPlan.loyalty_discount_percent || 0)
+        originalPrice = totalBeforeDiscount - (totalBeforeDiscount * loyaltyDiscount / 100)
+      } else {
+        originalPrice = Number(shopPlan.activation_price || shopPlan.price)
+      }
+    } else {
+      originalPrice = Number(shopPlan.price)
+    }
+    
     const discountAmount = (originalPrice * discountPercent) / 100
     const pricePerUnit = Math.max(originalPrice - discountAmount, 0.01)
     const finalPrice = pricePerUnit * purchaseQuantity
 
-    console.log(`Price calculation: Original=${originalPrice}, Discount=${discountPercent}%, PricePerUnit=${pricePerUnit}, Quantity=${purchaseQuantity}, Final=${finalPrice}`)
+    console.log(`Price calculation: Original=${originalPrice}, Discount=${discountPercent}%, PricePerUnit=${pricePerUnit}, Quantity=${purchaseQuantity}, Final=${finalPrice}, LoyaltyMode=${loyaltyMode}`)
 
     // Determine which currency types the plan needs
     const requiredCurrencies: string[] = [];
