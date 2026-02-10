@@ -135,13 +135,20 @@ const WeaponCatalogModal = ({
     }
   };
 
+  const MAX_PER_CATEGORY = 2;
+
   const toggleWeaponSelection = (weapon: Weapon) => {
     if (selectedWeapons.find(w => w.id === weapon.id)) {
       setSelectedWeapons(selectedWeapons.filter(w => w.id !== weapon.id));
-    } else if (selectedWeapons.length < currentMaxCount) {
-      setSelectedWeapons([...selectedWeapons, weapon]);
-    } else {
+    } else if (selectedWeapons.length >= currentMaxCount) {
       toast.error(`Você pode selecionar no máximo ${currentMaxCount} arma(s)`);
+    } else {
+      const categoryCount = selectedWeapons.filter(w => w.category === weapon.category).length;
+      if (categoryCount >= MAX_PER_CATEGORY) {
+        toast.error(`Máximo de ${MAX_PER_CATEGORY} armas por classe! Escolha de outra classe.`);
+      } else {
+        setSelectedWeapons([...selectedWeapons, weapon]);
+      }
     }
   };
 
