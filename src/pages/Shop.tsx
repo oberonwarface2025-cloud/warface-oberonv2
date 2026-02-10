@@ -282,6 +282,7 @@ const Shop = () => {
     setAppliedCoupon(null);
     setSelectedWeapons([]);
     setQuantity(1);
+    setLoyaltyMode(false);
     setPaymentMethodDialog(true);
   };
 
