@@ -232,12 +232,12 @@ export const PlanCard = ({
 
           {/* Purchase Button */}
           <Button
-            className={`w-full gap-2 h-12 text-sm font-bold transition-all duration-300 font-rajdhani uppercase tracking-wider ${
+            className={`w-full gap-2 h-10 text-xs font-bold transition-all duration-300 font-rajdhani uppercase tracking-wider ${
               isBestValue && !isOutOfStock
                 ? isFuturista
-                  ? "bg-primary hover:bg-primary/90 shadow-[0_0_20px_hsl(var(--primary)/0.4)] hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)]"
+                  ? "bg-primary hover:bg-primary/90 shadow-[0_0_20px_hsl(var(--primary)/0.4)]"
                   : isCombat
-                    ? "bg-primary hover:bg-primary/90 shadow-[0_0_25px_hsl(var(--primary)/0.5)] hover:shadow-[0_0_35px_hsl(var(--primary)/0.7)]"
+                    ? "bg-primary hover:bg-primary/90 shadow-[0_0_25px_hsl(var(--primary)/0.5)]"
                     : "bg-primary hover:bg-primary/90 shadow-lg"
                 : "hover:bg-primary hover:text-primary-foreground"
             }`}
@@ -247,15 +247,15 @@ export const PlanCard = ({
           >
             {purchasing ? (
               <>
-                <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                 Processando...
               </>
             ) : isOutOfStock ? (
               "Indisponível"
             ) : (
               <>
-                <QrCode className="w-5 h-5" />
-                Comprar com PIX
+                <QrCode className="w-4 h-4" />
+                Comprar
               </>
             )}
           </Button>
@@ -263,12 +263,12 @@ export const PlanCard = ({
           {/* Admin Test Button */}
           {isAdmin && !isOutOfStock && (
             <Button
-              className="w-full gap-2 h-9 mt-2 bg-orange-500/20 hover:bg-orange-500/30 text-orange-400 border border-orange-500/30 text-xs"
+              className="w-full gap-1.5 h-8 mt-1.5 bg-orange-500/20 hover:bg-orange-500/30 text-orange-400 border border-orange-500/30 text-[10px]"
               variant="outline"
               onClick={onTestPurchase}
               disabled={purchasing}
             >
-              <AlertTriangle className="w-3.5 h-3.5" />
+              <AlertTriangle className="w-3 h-3" />
               Teste Admin
             </Button>
           )}
