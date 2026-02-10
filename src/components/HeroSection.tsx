@@ -12,6 +12,8 @@ import {
 
 const HeroSection = () => {
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [wallpaperType, setWallpaperType] = useState<string>("image");
+  const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
