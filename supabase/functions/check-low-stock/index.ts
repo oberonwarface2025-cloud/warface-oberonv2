@@ -2,12 +2,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response(null, { headers: corsHeaders })
   }
 
   try {
@@ -18,7 +18,6 @@ Deno.serve(async (req) => {
 
     const LOW_STOCK_THRESHOLD = 3
 
-    // Get all active shop plans
     const { data: shopPlans, error: plansError } = await supabaseAdmin
       .from('shop_plans')
       .select('id, name, cash_amount, crown_amount, gp_amount, plan_type, has_permanent_weapons')
@@ -64,7 +63,19 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Send Telegram alert
+    // Create stock alert record
+    const { data: alertRecord, error: insertError } = await supabaseAdmin
+      .from('stock_alerts')
+      .insert({ alerts: lowStockAlerts, status: 'pending' })
+      .select('id')
+      .single()
+
+    if (insertError) {
+      console.error('Error creating stock alert record:', insertError)
+      throw new Error('Failed to create stock alert record')
+    }
+
+    // Send Telegram alert with inline button
     const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
     const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
 
@@ -82,9 +93,7 @@ Os seguintes pacotes estão com estoque baixo (≤${LOW_STOCK_THRESHOLD} PINs):
 
 ${lowStockAlerts.join('\n')}
 
-📦 Por favor, reabasteça o estoque!
-
-🔔 _Verificação manual pelo painel admin_
+📦 Por favor, reabasteça o estoque e confirme abaixo!
     `.trim()
 
     const response = await fetch(
@@ -96,11 +105,32 @@ ${lowStockAlerts.join('\n')}
           chat_id: telegramChatId,
           text: message,
           parse_mode: 'Markdown',
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: '✅ Confirmar Reabastecimento',
+                  callback_data: `confirm_restock:${alertRecord.id}`
+                }
+              ]
+            ]
+          }
         }),
       }
     )
 
     const telegramResult = await response.json()
+
+    // Save telegram message info for later editing
+    if (response.ok && telegramResult.result) {
+      await supabaseAdmin
+        .from('stock_alerts')
+        .update({ 
+          telegram_message_id: telegramResult.result.message_id,
+          telegram_chat_id: parseInt(telegramChatId)
+        })
+        .eq('id', alertRecord.id)
+    }
 
     return new Response(
       JSON.stringify({ 
@@ -109,7 +139,6 @@ ${lowStockAlerts.join('\n')}
           ? `Alerta enviado! ${lowStockAlerts.length} pacote(s) com estoque baixo.`
           : 'Erro ao enviar notificação',
         alerts: lowStockAlerts,
-        telegramResult 
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
