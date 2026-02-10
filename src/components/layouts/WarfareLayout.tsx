@@ -73,6 +73,8 @@ const WarfareLayout = () => {
       if (settings) {
         settings.forEach(item => {
           if (item.key === "hero_wallpaper" && item.value) setWallpaper(item.value);
+          if (item.key === "hero_wallpaper_type" && item.value) setWallpaperType(item.value);
+          if (item.key === "hero_wallpaper_video" && item.value) setWallpaperVideo(item.value);
           if (item.key === "trailer_url" && item.value) setTrailerUrl(item.value);
           if (item.key === "stat_players") setStats(s => ({ ...s, players: item.value }));
           if (item.key === "stat_battles") setStats(s => ({ ...s, weapons: item.value }));
