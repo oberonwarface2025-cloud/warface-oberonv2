@@ -103,6 +103,30 @@ Deno.serve(async (req) => {
         .in('purchase_id', purchaseIds)
     }
 
+    // Delete registration bonus records
+    console.log('Deleting registration bonus...');
+    await supabaseAdmin.from('user_registration_bonus').delete().eq('user_id', userId)
+
+    // Delete registration security records
+    console.log('Deleting registration security...');
+    await supabaseAdmin.from('registration_security').delete().eq('user_id', userId)
+
+    // Delete sponsor pins
+    console.log('Deleting sponsor pins...');
+    await supabaseAdmin.from('sponsor_pins').delete().eq('user_id', userId)
+
+    // Delete sponsor notification logs & subscriptions
+    console.log('Deleting sponsor data...');
+    const { data: subs } = await supabaseAdmin.from('sponsor_subscriptions').select('id').eq('user_id', userId)
+    if (subs && subs.length > 0) {
+      await supabaseAdmin.from('sponsor_notification_logs').delete().in('subscription_id', subs.map(s => s.id))
+      await supabaseAdmin.from('sponsor_subscriptions').delete().eq('user_id', userId)
+    }
+
+    // Delete cashback progress
+    console.log('Deleting cashback progress...');
+    await supabaseAdmin.from('user_cashback_progress').delete().eq('user_id', userId)
+
     // Delete weapon requests
     console.log('Deleting weapon requests...');
     await supabaseAdmin.from('weapon_requests').delete().eq('user_id', userId)
