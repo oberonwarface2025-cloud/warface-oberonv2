@@ -53,6 +53,7 @@ const menuItems: MenuItem[] = [
   { id: "theme", label: "Tema", icon: Palette, category: "Sistema" },
   { id: "login-stats", label: "Login Stats", icon: LogIn, category: "Sistema" },
   { id: "registration-bonus", label: "Bônus Registro", icon: PartyPopper, category: "Sistema" },
+  { id: "security-bonus", label: "Anti-Multiconta", icon: ShieldAlert, category: "Sistema" },
   
   // Financeiro
   { id: "financial", label: "Financeiro", icon: BarChart3, category: "Financeiro", requiresFinancial: true },
