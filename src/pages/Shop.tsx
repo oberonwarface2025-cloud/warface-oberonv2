@@ -28,6 +28,8 @@ interface ShopPlan {
   gp_amount: number;
   price: number;
   activation_price?: number | null;
+  loyalty_months?: number | null;
+  loyalty_discount_percent?: number | null;
   description: string | null;
   is_active: boolean;
   order_index: number;
@@ -84,6 +86,9 @@ const Shop = () => {
     code: string;
     discount_percent: number;
   } | null>(null);
+
+  // Loyalty package state
+  const [loyaltyMode, setLoyaltyMode] = useState(false);
 
   // Weapon shop enabled state
   const [weaponShopEnabled, setWeaponShopEnabled] = useState(true);
@@ -277,6 +282,7 @@ const Shop = () => {
     setAppliedCoupon(null);
     setSelectedWeapons([]);
     setQuantity(1);
+    setLoyaltyMode(false);
     setPaymentMethodDialog(true);
   };
 
@@ -342,7 +348,28 @@ const Shop = () => {
     return price - (price * appliedCoupon.discount_percent / 100);
   };
 
+  // Get the effective price for the selected plan (activation vs renewal vs loyalty)
+  const getEffectivePrice = () => {
+    if (!selectedPlan) return 0;
+    if (selectedPlan.plan_type === 'sponsor' && loyaltyMode) {
+      const activationPrice = Number(selectedPlan.activation_price || selectedPlan.price);
+      const renewalPrice = Number(selectedPlan.price);
+      const months = (selectedPlan.loyalty_months || 12) - 1; // subtract 1 for activation month
+      const totalBeforeDiscount = activationPrice + (renewalPrice * months);
+      const loyaltyDiscount = Number(selectedPlan.loyalty_discount_percent || 0);
+      return totalBeforeDiscount - (totalBeforeDiscount * loyaltyDiscount / 100);
+    }
+    if (selectedPlan.plan_type === 'sponsor') {
+      return Number(selectedPlan.activation_price || selectedPlan.price);
+    }
+    return Number(selectedPlan.price);
+  };
+
   const getTotalPrice = (price: number) => {
+    if (selectedPlan?.plan_type === 'sponsor') {
+      const effective = getEffectivePrice();
+      return getDiscountedPrice(effective);
+    }
     const discounted = getDiscountedPrice(price);
     return discounted * quantity;
   };
@@ -396,7 +423,8 @@ const Shop = () => {
           shopPlanId: plan.id,
           couponCode: appliedCoupon?.code || null,
           selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null,
-          quantity: quantity
+          quantity: quantity,
+          loyaltyMode: loyaltyMode
         }
       });
       if (error) throw error;
@@ -429,7 +457,8 @@ const Shop = () => {
           shopPlanId: plan.id,
           couponCode: appliedCoupon?.code || null,
           selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null,
-          quantity: quantity
+          quantity: quantity,
+          loyaltyMode: loyaltyMode
         }
       });
       if (error) throw error;
@@ -1118,8 +1147,49 @@ const Shop = () => {
               </Alert>
             )}
 
-            {/* Quantity Selector - Only for non-weapon packages */}
-            {selectedPlan && !selectedPlan.has_permanent_weapons && (
+            {/* Sponsor Plan - Loyalty Toggle */}
+            {selectedPlan?.plan_type === 'sponsor' && Number(selectedPlan.loyalty_discount_percent || 0) > 0 && (
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2">
+                  <Crown className="w-4 h-4 text-amber-500" />
+                  Tipo de Compra
+                </Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setLoyaltyMode(false)}
+                    className={`p-3 rounded-lg border text-left transition-all ${
+                      !loyaltyMode
+                        ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500'
+                        : 'border-border hover:border-amber-500/50'
+                    }`}
+                  >
+                    <div className="text-sm font-bold">Ativação Mensal</div>
+                    <div className="text-xs text-muted-foreground">
+                      R$ {Number(selectedPlan.activation_price || selectedPlan.price).toFixed(2)}
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => setLoyaltyMode(true)}
+                    className={`p-3 rounded-lg border text-left transition-all relative ${
+                      loyaltyMode
+                        ? 'border-green-500 bg-green-500/10 ring-1 ring-green-500'
+                        : 'border-border hover:border-green-500/50'
+                    }`}
+                  >
+                    <div className="absolute -top-2 -right-2 px-2 py-0.5 bg-green-500 text-white text-[10px] font-bold rounded-full">
+                      -{selectedPlan.loyalty_discount_percent}%
+                    </div>
+                    <div className="text-sm font-bold">Fidelidade {selectedPlan.loyalty_months || 12} meses</div>
+                    <div className="text-xs text-muted-foreground">
+                      Valor total com desconto
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Quantity Selector - Only for non-weapon, non-sponsor packages */}
+            {selectedPlan && !selectedPlan.has_permanent_weapons && selectedPlan.plan_type !== 'sponsor' && (
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Package className="w-4 h-4" />
@@ -1161,44 +1231,112 @@ const Shop = () => {
 
             {/* Price Display */}
             <div className="p-4 rounded-xl bg-muted/50 border">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">
-                  Valor unitário:
-                </span>
-                <span className={`font-medium ${appliedCoupon ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                  R$ {selectedPlan?.price.toFixed(2)}
-                </span>
-              </div>
-              
-              {appliedCoupon && (
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-green-500 flex items-center gap-1">
-                    <Ticket className="w-4 h-4" />
-                    Desconto ({appliedCoupon.discount_percent}%):
-                  </span>
-                  <span className="font-medium text-green-500">
-                    - R$ {selectedPlan ? ((selectedPlan.price * appliedCoupon.discount_percent) / 100).toFixed(2) : "0.00"}
-                  </span>
-                </div>
-              )}
+              {selectedPlan?.plan_type === 'sponsor' ? (
+                <>
+                  {loyaltyMode ? (
+                    <>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm text-muted-foreground">Ativação:</span>
+                        <span className="font-medium">R$ {Number(selectedPlan.activation_price || selectedPlan.price).toFixed(2)}</span>
+                      </div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm text-muted-foreground">
+                          + {(selectedPlan.loyalty_months || 12) - 1} meses × R$ {Number(selectedPlan.price).toFixed(2)}:
+                        </span>
+                        <span className="font-medium">
+                          R$ {(Number(selectedPlan.price) * ((selectedPlan.loyalty_months || 12) - 1)).toFixed(2)}
+                        </span>
+                      </div>
+                      {Number(selectedPlan.loyalty_discount_percent || 0) > 0 && (
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-green-500 flex items-center gap-1">
+                            <Ticket className="w-4 h-4" />
+                            Desconto fidelidade ({selectedPlan.loyalty_discount_percent}%):
+                          </span>
+                          <span className="font-medium text-green-500">
+                            - R$ {(
+                              (Number(selectedPlan.activation_price || selectedPlan.price) + Number(selectedPlan.price) * ((selectedPlan.loyalty_months || 12) - 1)) *
+                              Number(selectedPlan.loyalty_discount_percent || 0) / 100
+                            ).toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-muted-foreground">Valor de ativação:</span>
+                      <span className={`font-medium ${appliedCoupon ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                        R$ {Number(selectedPlan.activation_price || selectedPlan.price).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {appliedCoupon && (
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-green-500 flex items-center gap-1">
+                        <Ticket className="w-4 h-4" />
+                        Cupom ({appliedCoupon.discount_percent}%):
+                      </span>
+                      <span className="font-medium text-green-500">
+                        - R$ {(getEffectivePrice() * appliedCoupon.discount_percent / 100).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
 
-              {quantity > 1 && (
-                <div className="flex items-center justify-between mb-2 text-sm">
-                  <span className="text-muted-foreground">Subtotal ({quantity}x):</span>
-                  <span className="font-medium">
-                    R$ {selectedPlan ? (getDiscountedPrice(selectedPlan.price) * quantity).toFixed(2) : "0.00"}
-                  </span>
-                </div>
+                  <div className="border-t pt-2 mt-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-lg">Total:</span>
+                      <span className={`font-black text-2xl ${appliedCoupon || loyaltyMode ? "text-green-500" : "text-primary"}`}>
+                        R$ {getTotalPrice(selectedPlan.price).toFixed(2)}
+                      </span>
+                    </div>
+                    {!loyaltyMode && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Renovação mensal: R$ {Number(selectedPlan.price).toFixed(2)}/mês
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm text-muted-foreground">Valor unitário:</span>
+                    <span className={`font-medium ${appliedCoupon ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                      R$ {selectedPlan?.price.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {appliedCoupon && (
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-green-500 flex items-center gap-1">
+                        <Ticket className="w-4 h-4" />
+                        Desconto ({appliedCoupon.discount_percent}%):
+                      </span>
+                      <span className="font-medium text-green-500">
+                        - R$ {selectedPlan ? ((selectedPlan.price * appliedCoupon.discount_percent) / 100).toFixed(2) : "0.00"}
+                      </span>
+                    </div>
+                  )}
+
+                  {quantity > 1 && (
+                    <div className="flex items-center justify-between mb-2 text-sm">
+                      <span className="text-muted-foreground">Subtotal ({quantity}x):</span>
+                      <span className="font-medium">
+                        R$ {selectedPlan ? (getDiscountedPrice(selectedPlan.price) * quantity).toFixed(2) : "0.00"}
+                      </span>
+                    </div>
+                  )}
+                  
+                  <div className="border-t pt-2 mt-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-lg">Total:</span>
+                      <span className={`font-black text-2xl ${appliedCoupon ? "text-green-500" : "text-primary"}`}>
+                        R$ {selectedPlan ? getTotalPrice(selectedPlan.price).toFixed(2) : "0.00"}
+                      </span>
+                    </div>
+                  </div>
+                </>
               )}
-              
-              <div className="border-t pt-2 mt-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-lg">Total:</span>
-                  <span className={`font-black text-2xl ${appliedCoupon ? "text-green-500" : "text-primary"}`}>
-                    R$ {selectedPlan ? getTotalPrice(selectedPlan.price).toFixed(2) : "0.00"}
-                  </span>
-                </div>
-              </div>
             </div>
 
             {/* Coupon Input */}
