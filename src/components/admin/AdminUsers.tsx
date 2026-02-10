@@ -565,13 +565,16 @@ const AdminUsers = () => {
                                 </>
                               )}
 
-                              {/* Confirm Email */}
+                              {/* Approve/Disapprove User */}
                               <DropdownMenuItem
-                                onClick={() => confirmUserEmail(user.id, user.email)}
-                                className="text-blue-500 cursor-pointer"
+                                onClick={() => toggleApproval(user.id, user.is_approved || false, user.email)}
+                                className={user.is_approved ? "text-orange-500 cursor-pointer" : "text-green-500 cursor-pointer"}
                               >
-                                <MailCheck className="w-4 h-4 mr-2" />
-                                Confirmar Email
+                                {user.is_approved ? (
+                                  <><XCircle className="w-4 h-4 mr-2" /> Desaprovar Conta</>
+                                ) : (
+                                  <><CheckCircle className="w-4 h-4 mr-2" /> Aprovar Conta</>
+                                )}
                               </DropdownMenuItem>
 
                               {/* Change Password */}
