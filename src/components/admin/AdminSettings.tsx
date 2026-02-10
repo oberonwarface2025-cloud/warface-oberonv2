@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 interface SiteSettings {
   hero_wallpaper: string;
+  hero_wallpaper_type: string;
+  hero_wallpaper_video: string;
   login_wallpaper: string;
   trailer_url: string;
   stat_players: string;
