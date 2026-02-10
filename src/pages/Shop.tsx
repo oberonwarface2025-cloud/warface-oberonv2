@@ -1444,6 +1444,7 @@ const Shop = () => {
         playerNick={userNick || ""}
         planName={selectedPlan?.name || ""}
         weaponCount={selectedPlan?.weapon_count || 1}
+        tempWeaponCount={(selectedPlan as any)?.temp_weapon_count || 0}
         shopPlanId={selectedPlan?.id}
         userId={user?.id}
         onWeaponsSelected={handleWeaponsSelected}

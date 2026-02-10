@@ -21,6 +21,7 @@ import {
   X,
   Swords,
   CircleDot,
+  Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,6 +39,7 @@ interface SelectedWeapon {
   name: string;
   category: string;
   order_index?: number | null;
+  isTemporary?: boolean;
 }
 
 interface WeaponCatalogModalProps {
@@ -46,12 +48,12 @@ interface WeaponCatalogModalProps {
   playerNick: string;
   planName: string;
   weaponCount: number;
+  tempWeaponCount?: number;
   purchaseId?: string;
   userId?: string;
   shopPlanId?: string;
-  // New props for pre-payment selection
   onWeaponsSelected?: (weapons: SelectedWeapon[]) => void;
-  mode?: 'selection' | 'request'; // 'selection' = before payment, 'request' = after payment (legacy)
+  mode?: 'selection' | 'request';
 }
 
 const CATEGORY_CONFIG: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bgColor: string; borderColor: string }> = {
@@ -69,6 +71,7 @@ const WeaponCatalogModal = ({
   playerNick, 
   planName, 
   weaponCount, 
+  tempWeaponCount = 0,
   purchaseId, 
   userId, 
   shopPlanId,
@@ -81,6 +84,13 @@ const WeaponCatalogModal = ({
   const [submitting, setSubmitting] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  
+  // Two-phase selection: 'permanent' first, then 'temporary'
+  const [selectionPhase, setSelectionPhase] = useState<'permanent' | 'temporary'>('permanent');
+  const [permanentWeapons, setPermanentWeapons] = useState<SelectedWeapon[]>([]);
+
+  const hasTempPhase = tempWeaponCount > 0;
+  const currentMaxCount = selectionPhase === 'permanent' ? weaponCount : tempWeaponCount;
 
   useEffect(() => {
     if (open) {
@@ -88,13 +98,14 @@ const WeaponCatalogModal = ({
       setSelectedWeapons([]);
       setSelectedCategory(null);
       setSearchQuery("");
+      setSelectionPhase('permanent');
+      setPermanentWeapons([]);
     }
   }, [open]);
 
   const fetchWeapons = async () => {
     setLoading(true);
     try {
-      // PostgREST has a default limit of 1000 rows. Fetch in pages to ensure all weapons load.
       const pageSize = 1000;
       let from = 0;
       const all: Weapon[] = [];
@@ -127,56 +138,82 @@ const WeaponCatalogModal = ({
   const toggleWeaponSelection = (weapon: Weapon) => {
     if (selectedWeapons.find(w => w.id === weapon.id)) {
       setSelectedWeapons(selectedWeapons.filter(w => w.id !== weapon.id));
-    } else if (selectedWeapons.length < weaponCount) {
+    } else if (selectedWeapons.length < currentMaxCount) {
       setSelectedWeapons([...selectedWeapons, weapon]);
     } else {
-      toast.error(`Você pode selecionar no máximo ${weaponCount} arma(s)`);
+      toast.error(`Você pode selecionar no máximo ${currentMaxCount} arma(s)`);
     }
   };
 
-  const handleSubmit = async () => {
+  const handleConfirmPhase = () => {
     if (selectedWeapons.length === 0) {
       toast.error("Selecione pelo menos uma arma");
       return;
     }
 
-    // If mode is 'selection', just return the selected weapons without saving to DB
-    if (mode === 'selection' && onWeaponsSelected) {
-      const weaponsData: SelectedWeapon[] = selectedWeapons.map(w => ({
+    if (selectionPhase === 'permanent' && hasTempPhase) {
+      // Save permanent weapons and move to temporary phase
+      const permWeapons: SelectedWeapon[] = selectedWeapons.map(w => ({
         id: w.id,
         name: w.name,
         category: w.category,
-        order_index: w.order_index
+        order_index: w.order_index,
+        isTemporary: false,
       }));
-      onWeaponsSelected(weaponsData);
+      setPermanentWeapons(permWeapons);
       setSelectedWeapons([]);
       setSelectedCategory(null);
+      setSearchQuery("");
+      setSelectionPhase('temporary');
+      return;
+    }
+
+    // Final submission
+    handleSubmit();
+  };
+
+  const handleSubmit = async () => {
+    if (selectedWeapons.length === 0 && permanentWeapons.length === 0) {
+      toast.error("Selecione pelo menos uma arma");
+      return;
+    }
+
+    // Combine permanent + temporary weapons
+    const currentPhaseWeapons: SelectedWeapon[] = selectedWeapons.map(w => ({
+      id: w.id,
+      name: w.name,
+      category: w.category,
+      order_index: w.order_index,
+      isTemporary: selectionPhase === 'temporary',
+    }));
+
+    const allWeapons = [...permanentWeapons, ...currentPhaseWeapons];
+
+    // If mode is 'selection', just return the selected weapons
+    if (mode === 'selection' && onWeaponsSelected) {
+      onWeaponsSelected(allWeapons);
+      setSelectedWeapons([]);
+      setSelectedCategory(null);
+      setPermanentWeapons([]);
+      setSelectionPhase('permanent');
       return;
     }
 
     // Legacy mode: save to DB and send Telegram notification
     setSubmitting(true);
     try {
-      // Save weapon request to database if purchaseId is provided
       let weaponRequestId: string | null = null;
       if (purchaseId && userId) {
-        const weaponsData = selectedWeapons.map(w => ({
-          id: w.id,
-          name: w.name,
-          category: w.category,
-          order_index: w.order_index
-        }));
-
         const { data: insertData, error: insertError } = await supabase
           .from("weapon_requests")
-          .insert({
+          .insert([{
             user_id: userId,
             purchase_id: purchaseId,
             shop_plan_id: shopPlanId || purchaseId,
-            weapon_count: weaponCount,
-            weapons_selected: weaponsData,
+            weapon_count: weaponCount + tempWeaponCount,
+            weapons_selected: allWeapons as any,
             status: 'pending'
-          })
+          }])
           .select('id')
           .single();
 
@@ -184,12 +221,11 @@ const WeaponCatalogModal = ({
         weaponRequestId = insertData?.id || null;
       }
 
-      // Send all weapons in a single Telegram message
-      const weaponsPayload = selectedWeapons.map(w => ({
+      const weaponsPayload = allWeapons.map(w => ({
         name: w.name,
-        description: w.description,
         category: w.category,
-        order_index: w.order_index
+        order_index: w.order_index,
+        isTemporary: w.isTemporary || false,
       }));
 
       const { error } = await supabase.functions.invoke("telegram-weapon-request", {
@@ -198,15 +234,17 @@ const WeaponCatalogModal = ({
           playerNick,
           planName,
           requestDate: new Date().toISOString(),
-          weaponRequestId // Include the ID for the confirmation button
+          weaponRequestId
         }
       });
 
       if (error) throw error;
 
-      toast.success(`${selectedWeapons.length} arma(s) solicitada(s) com sucesso!`);
+      toast.success(`${allWeapons.length} arma(s) solicitada(s) com sucesso!`);
       setSelectedWeapons([]);
       setSelectedCategory(null);
+      setPermanentWeapons([]);
+      setSelectionPhase('permanent');
       onClose();
     } catch (error) {
       console.error("Error sending weapon request:", error);
@@ -221,6 +259,8 @@ const WeaponCatalogModal = ({
     setSelectedWeapons([]);
     setSelectedCategory(null);
     setSearchQuery("");
+    setPermanentWeapons([]);
+    setSelectionPhase('permanent');
     onClose();
   };
 
@@ -229,10 +269,20 @@ const WeaponCatalogModal = ({
     setSearchQuery("");
   };
 
-  // Get unique categories from weapons
+  const handleBackToPermanent = () => {
+    // Go back to permanent phase, restore permanent weapons as selected
+    const restoredWeapons = permanentWeapons.map(pw => 
+      weapons.find(w => w.id === pw.id)
+    ).filter(Boolean) as Weapon[];
+    setSelectedWeapons(restoredWeapons);
+    setPermanentWeapons([]);
+    setSelectionPhase('permanent');
+    setSelectedCategory(null);
+    setSearchQuery("");
+  };
+
   const availableCategories = [...new Set(weapons.map(w => w.category))];
 
-  // Filter weapons by selected category and search query
   const filteredWeapons = useMemo(() => {
     let result = selectedCategory 
       ? weapons.filter(w => w.category === selectedCategory)
@@ -249,9 +299,14 @@ const WeaponCatalogModal = ({
     return result;
   }, [selectedCategory, weapons, searchQuery]);
 
-  const buttonText = mode === 'selection' 
-    ? `Confirmar e Continuar (${selectedWeapons.length})`
-    : `Confirmar Seleção (${selectedWeapons.length})`;
+  const phaseLabel = selectionPhase === 'permanent' ? 'PERMANENTES' : 'TEMPORÁRIAS';
+  const phaseIcon = selectionPhase === 'permanent' ? '🔫' : '⏳';
+  
+  const buttonText = selectionPhase === 'permanent' && hasTempPhase
+    ? `Próximo: Armas Temporárias (${selectedWeapons.length}/${currentMaxCount})`
+    : mode === 'selection' 
+      ? `Confirmar e Continuar (${selectedWeapons.length}/${currentMaxCount})`
+      : `Confirmar Seleção (${selectedWeapons.length}/${currentMaxCount})`;
 
   return (
       <Dialog open={open} onOpenChange={handleClose}>
@@ -277,20 +332,52 @@ const WeaponCatalogModal = ({
             </DialogTitle>
             <DialogDescription>
               {selectedCategory
-                ? `Selecione ${weaponCount} arma(s) da classe ${selectedCategory}. ${mode === 'selection' ? 'Após confirmar, você será direcionado para o pagamento.' : 'A(s) arma(s) será(ão) creditada(s) na sua conta.'}`
-                : "Primeiro, selecione a classe para ver as armas disponíveis."}
+                ? `Selecione ${currentMaxCount} arma(s) ${phaseLabel} da classe ${selectedCategory}. ${mode === 'selection' ? 'Após confirmar, você será direcionado para o pagamento.' : 'A(s) arma(s) será(ão) creditada(s) na sua conta.'}`
+                : `Primeiro, selecione a classe para ver as armas disponíveis.`}
             </DialogDescription>
           </DialogHeader>
 
-          <Alert className="border-primary/50 bg-primary/10">
-            <Info className="h-4 w-4 text-primary" />
-            <AlertDescription>
-              <strong>Pacote:</strong> {planName} | <strong>Nick:</strong> {playerNick} |{" "}
-              <strong>Selecionadas:</strong> {selectedWeapons.length}/{weaponCount}
-            </AlertDescription>
-          </Alert>
+          {/* Phase indicator */}
+          <div className="flex items-center gap-2">
+            <Alert className={`border-primary/50 ${selectionPhase === 'temporary' ? 'bg-yellow-500/10 border-yellow-500/50' : 'bg-primary/10'}`}>
+              <Info className="h-4 w-4 text-primary" />
+              <AlertDescription>
+                <strong>{phaseIcon} {phaseLabel}:</strong> Selecione {currentMaxCount} arma(s) | 
+                <strong> Nick:</strong> {playerNick} | 
+                <strong> Selecionadas:</strong> {selectedWeapons.length}/{currentMaxCount}
+                {selectionPhase === 'temporary' && permanentWeapons.length > 0 && (
+                  <span className="ml-2 text-muted-foreground">
+                    (+ {permanentWeapons.length} permanente{permanentWeapons.length > 1 ? 's' : ''} já selecionada{permanentWeapons.length > 1 ? 's' : ''})
+                  </span>
+                )}
+              </AlertDescription>
+            </Alert>
+          </div>
 
-          {/* Scroll container (sempre com barra) */}
+          {/* Step indicator for two-phase */}
+          {hasTempPhase && (
+            <div className="flex items-center gap-2 px-1">
+              <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                selectionPhase === 'permanent' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'bg-muted text-muted-foreground'
+              }`}>
+                <Sword className="w-3 h-3" />
+                1. Permanentes ({weaponCount})
+              </div>
+              <div className="w-4 h-px bg-border" />
+              <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                selectionPhase === 'temporary' 
+                  ? 'bg-yellow-500 text-black' 
+                  : 'bg-muted text-muted-foreground'
+              }`}>
+                <Clock className="w-3 h-3" />
+                2. Temporárias ({tempWeaponCount})
+              </div>
+            </div>
+          )}
+
+          {/* Scroll container */}
           <div className="flex-1 min-h-0 overflow-y-scroll overscroll-contain touch-pan-y pr-2 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
             {loading ? (
               <div className="flex items-center justify-center py-12">
@@ -421,28 +508,53 @@ const WeaponCatalogModal = ({
             )}
           </div>
 
-          {selectedWeapons.length > 0 && (
+          {/* Selected weapons summary */}
+          {(selectedWeapons.length > 0 || permanentWeapons.length > 0) && (
             <div className="pt-4 border-t">
-              <p className="text-sm text-muted-foreground mb-2">Armas selecionadas:</p>
-              <div className="flex flex-wrap gap-2">
-                {selectedWeapons.map((weapon) => (
-                  <Badge key={weapon.id} variant="secondary" className="gap-1 py-1 px-3">
-                    {weapon.name}
-                  </Badge>
-                ))}
-              </div>
+              {permanentWeapons.length > 0 && selectionPhase === 'temporary' && (
+                <div className="mb-2">
+                  <p className="text-xs text-muted-foreground mb-1">🔫 Permanentes selecionadas:</p>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {permanentWeapons.map((weapon) => (
+                      <Badge key={weapon.id} variant="outline" className="gap-1 py-0.5 px-2 text-xs">
+                        {weapon.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {selectedWeapons.length > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    {selectionPhase === 'temporary' ? '⏳ Temporárias:' : '🔫 Permanentes:'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedWeapons.map((weapon) => (
+                      <Badge key={weapon.id} variant="secondary" className="gap-1 py-1 px-3">
+                        {weapon.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
           <DialogFooter className="flex gap-2 sm:gap-0">
+            {selectionPhase === 'temporary' && (
+              <Button variant="ghost" onClick={handleBackToPermanent} disabled={submitting} className="mr-auto">
+                <ArrowLeft className="w-4 h-4 mr-1" />
+                Voltar às Permanentes
+              </Button>
+            )}
             <Button variant="outline" onClick={handleClose} disabled={submitting}>
               Cancelar
             </Button>
             {selectedCategory && (
               <Button
-                onClick={handleSubmit}
+                onClick={handleConfirmPhase}
                 disabled={submitting || selectedWeapons.length === 0}
-                className="gap-2"
+                className={`gap-2 ${selectionPhase === 'temporary' ? 'bg-yellow-500 hover:bg-yellow-600 text-black' : ''}`}
               >
                 {submitting ? (
                   <>
