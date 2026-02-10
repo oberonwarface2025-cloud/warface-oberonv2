@@ -180,6 +180,8 @@ const AdminSponsor = () => {
         gp_amount: sponsorPlan.gp_amount,
         has_permanent_weapons: sponsorPlan.has_permanent_weapons,
         weapon_count: sponsorPlan.weapon_count,
+        temp_weapon_count: sponsorPlan.temp_weapon_count || 0,
+        renewal_weapon_count: sponsorPlan.renewal_weapon_count || 0,
         is_active: sponsorPlan.is_active,
       });
     }
