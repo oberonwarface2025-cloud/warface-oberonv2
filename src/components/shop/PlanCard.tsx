@@ -125,35 +125,34 @@ export const PlanCard = ({
         )}
 
         {/* Card Content */}
-        <div className={`relative p-6 ${isBestValue || isOutOfStock ? "pt-14" : ""}`}>
+        <div className={`relative p-4 md:p-5 ${isBestValue || isOutOfStock ? "pt-12" : ""}`}>
           {/* Icon Header */}
-          <div className="flex justify-center mb-5">
+          <div className="flex justify-center mb-3">
             <div className="relative">
               {/* Icon glow */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${gradient.from} ${gradient.to} rounded-2xl blur-lg opacity-50 group-hover:opacity-100 transition-opacity duration-300 scale-110`} />
+              <div className={`absolute inset-0 bg-gradient-to-br ${gradient.from} ${gradient.to} rounded-xl blur-lg opacity-50 group-hover:opacity-100 transition-opacity duration-300 scale-110`} />
               
               {/* Icon container */}
-              <div className={`relative p-4 bg-gradient-to-br ${gradient.from} ${gradient.via} ${gradient.to} rounded-2xl shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
-                <Icon className="w-8 h-8 text-white drop-shadow-lg" />
+              <div className={`relative p-3 bg-gradient-to-br ${gradient.from} ${gradient.via} ${gradient.to} rounded-xl shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}>
+                <Icon className="w-6 h-6 text-white drop-shadow-lg" />
               </div>
 
               {/* Floating sparkles */}
               {!isOutOfStock && (
                 <>
-                  <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-yellow-400 opacity-0 group-hover:opacity-100 animate-pulse transition-opacity" />
-                  <Zap className="absolute -bottom-1 -left-1 w-3 h-3 text-primary opacity-0 group-hover:opacity-100 transition-opacity delay-100" />
+                  <Sparkles className="absolute -top-1 -right-1 w-3 h-3 text-yellow-400 opacity-0 group-hover:opacity-100 animate-pulse transition-opacity" />
                 </>
               )}
             </div>
           </div>
 
           {/* Plan Name */}
-          <div className="text-center mb-4">
-            <h3 className="text-xl font-black font-orbitron tracking-wide mb-1.5 group-hover:text-primary transition-colors duration-300">
+          <div className="text-center mb-3">
+            <h3 className="text-base md:text-lg font-black font-orbitron tracking-wide mb-1 group-hover:text-primary transition-colors duration-300">
               {plan.name}
             </h3>
             {plan.description && (
-              <p className="text-sm text-muted-foreground line-clamp-2 font-rajdhani leading-relaxed">
+              <p className="text-xs text-muted-foreground line-clamp-2 font-rajdhani leading-relaxed">
                 {plan.description}
               </p>
             )}
