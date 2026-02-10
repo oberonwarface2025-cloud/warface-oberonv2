@@ -16,7 +16,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { user_id, device_fingerprint } = await req.json();
+    const { user_id, device_fingerprint, mode } = await req.json();
 
     // Get IP from request headers
     const ip_address = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() 
