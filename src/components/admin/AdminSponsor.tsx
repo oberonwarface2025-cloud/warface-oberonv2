@@ -59,6 +59,8 @@ const AdminSponsor = () => {
     temp_weapon_count: 3,
     renewal_weapon_count: 2,
     is_active: true,
+    loyalty_months: 12,
+    loyalty_discount_percent: 0,
   });
 
   const { data: sponsorPlan, isLoading } = useQuery({
