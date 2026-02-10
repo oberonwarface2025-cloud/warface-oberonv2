@@ -420,7 +420,7 @@ const AdminUsers = () => {
                   <TableHead>Nick</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Papel</TableHead>
-                  <TableHead>Termos</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead>Data de Cadastro</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
