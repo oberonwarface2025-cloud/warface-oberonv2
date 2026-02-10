@@ -28,6 +28,8 @@ interface ShopPlan {
   gp_amount: number;
   price: number;
   activation_price?: number | null;
+  loyalty_months?: number | null;
+  loyalty_discount_percent?: number | null;
   description: string | null;
   is_active: boolean;
   order_index: number;
