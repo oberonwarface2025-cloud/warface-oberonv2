@@ -340,27 +340,50 @@ const AdminRegistrationBonus = () => {
     doc.text(`Total disponíveis: ${availableForExport.length}`, pageWidth / 2, yPosition, { align: "center" });
     yPosition += 15;
 
-    // Header
-    doc.setFillColor(220, 38, 38);
-    doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
-    doc.setFontSize(11);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(255, 255, 255);
-    doc.text("PINs Disponíveis", marginLeft, yPosition + 2);
-    doc.setTextColor(0, 0, 0);
-    yPosition += 12;
-
-    doc.setFontSize(8);
-    doc.setFont("courier", "normal");
-
-    availableForExport.forEach((pin) => {
-      if (yPosition > 280) {
-        doc.addPage();
-        yPosition = 20;
+    const getCurrencyCode = (type: string): string => {
+      switch (type) {
+        case 'CASH': return 'cry';
+        case 'GP': return 'game';
+        case 'CROWN': return 'crown';
+        default: return 'cry';
       }
-      const line = `${pin.pin_code}  |  Cash: ${pin.cash_amount}  |  GP: ${pin.gp_amount}  |  Crown: ${pin.crown_amount}`;
-      doc.text(line, marginLeft, yPosition);
-      yPosition += lineHeight;
+    };
+
+    // Group by currency type and generate commands
+    const currencyTypes = [
+      { key: 'cash_amount', label: 'CASH', code: 'cry' },
+      { key: 'gp_amount', label: 'GP', code: 'game' },
+      { key: 'crown_amount', label: 'CROWN', code: 'crown' },
+    ] as const;
+
+    currencyTypes.forEach(({ key, label, code }) => {
+      const pinsWithCurrency = availableForExport.filter(p => (p as any)[key] > 0);
+      if (pinsWithCurrency.length === 0) return;
+
+      if (yPosition > 250) { doc.addPage(); yPosition = 20; }
+
+      // Section header
+      doc.setFillColor(220, 38, 38);
+      doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(255, 255, 255);
+      doc.text(`PINs ${label} (${pinsWithCurrency.length})`, marginLeft, yPosition + 2);
+      doc.setTextColor(0, 0, 0);
+      yPosition += 12;
+
+      doc.setFontSize(7);
+      doc.setFont("courier", "normal");
+
+      pinsWithCurrency.forEach((pin) => {
+        if (yPosition > 280) { doc.addPage(); yPosition = 20; }
+        const amount = (pin as any)[key];
+        const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${amount}`;
+        doc.text(command, marginLeft, yPosition);
+        yPosition += lineHeight;
+      });
+
+      yPosition += 8;
     });
 
     const dateStr = format(new Date(), "dd-MM-yyyy_HH-mm", { locale: ptBR });
