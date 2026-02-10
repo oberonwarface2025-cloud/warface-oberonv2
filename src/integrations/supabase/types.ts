@@ -1116,6 +1116,8 @@ export type Database = {
           has_permanent_weapons: boolean
           id: string
           is_active: boolean | null
+          loyalty_discount_percent: number | null
+          loyalty_months: number | null
           name: string
           order_index: number | null
           plan_type: string
@@ -1136,6 +1138,8 @@ export type Database = {
           has_permanent_weapons?: boolean
           id?: string
           is_active?: boolean | null
+          loyalty_discount_percent?: number | null
+          loyalty_months?: number | null
           name: string
           order_index?: number | null
           plan_type?: string
@@ -1156,6 +1160,8 @@ export type Database = {
           has_permanent_weapons?: boolean
           id?: string
           is_active?: boolean | null
+          loyalty_discount_percent?: number | null
+          loyalty_months?: number | null
           name?: string
           order_index?: number | null
           plan_type?: string
