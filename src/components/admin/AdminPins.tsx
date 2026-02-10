@@ -653,6 +653,45 @@ const AdminPins = () => {
     });
   };
 
+  const handleCheckLowStock = async () => {
+    setCheckingStock(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("check-low-stock");
+      
+      if (error) throw error;
+      
+      if (data.success) {
+        if (data.alerts && data.alerts.length > 0) {
+          toast({
+            title: "⚠️ Estoque Baixo Detectado!",
+            description: `${data.alerts.length} alerta(s) enviado(s) via Telegram.`,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "✅ Estoque OK!",
+            description: data.message,
+          });
+        }
+      } else {
+        toast({
+          title: "Erro",
+          description: data.message || "Erro ao verificar estoque.",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      console.error("Error checking low stock:", error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível verificar o estoque.",
+        variant: "destructive",
+      });
+    } finally {
+      setCheckingStock(false);
+    }
+  };
+
   if (loading) {
     return <div className="animate-pulse text-center py-8">Carregando...</div>;
   }
@@ -661,6 +700,38 @@ const AdminPins = () => {
 
   return (
     <div className="space-y-6">
+      {/* Low Stock Check Card */}
+      <Card className="border-yellow-500/50 bg-yellow-500/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-yellow-600">
+            <AlertTriangle className="w-5 h-5" />
+            Verificação de Estoque
+          </CardTitle>
+          <CardDescription>
+            Verifique pacotes com estoque baixo (≤3 PINs) e envie alerta via Telegram
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button 
+            onClick={handleCheckLowStock} 
+            disabled={checkingStock}
+            variant="outline"
+            className="gap-2 border-yellow-500/50 hover:bg-yellow-500/10"
+          >
+            {checkingStock ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Verificando...
+              </>
+            ) : (
+              <>
+                <Bell className="w-4 h-4" />
+                Verificar Estoque Baixo e Notificar
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
       {/* PIN Generator Card */}
       <Card className="border-primary/50 bg-primary/5">
         <CardHeader>
