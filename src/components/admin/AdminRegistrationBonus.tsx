@@ -275,6 +275,99 @@ const AdminRegistrationBonus = () => {
     });
   };
 
+  const togglePinSelection = (pinId: string) => {
+    const newSelected = new Set(selectedPins);
+    if (newSelected.has(pinId)) {
+      newSelected.delete(pinId);
+    } else {
+      newSelected.add(pinId);
+    }
+    setSelectedPins(newSelected);
+  };
+
+  const toggleSelectAllAvailable = () => {
+    if (selectedPins.size === availablePins.length && availablePins.length > 0) {
+      setSelectedPins(new Set());
+    } else {
+      setSelectedPins(new Set(availablePins.map(p => p.id)));
+    }
+  };
+
+  const deleteSelectedPins = async () => {
+    if (selectedPins.size === 0) return;
+    setDeletingSelected(true);
+    try {
+      const { error } = await supabase
+        .from("registration_bonus_pins")
+        .delete()
+        .in("id", Array.from(selectedPins));
+      if (error) throw error;
+      toast({
+        title: "PINs removidos",
+        description: `${selectedPins.size} PIN(s) removido(s) com sucesso`,
+      });
+      setSelectedPins(new Set());
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Erro ao remover", description: error.message, variant: "destructive" });
+    } finally {
+      setDeletingSelected(false);
+    }
+  };
+
+  const exportBonusPinsToPDF = () => {
+    const availableForExport = pins.filter(p => !p.is_assigned);
+    if (availableForExport.length === 0) {
+      toast({ title: "Aviso", description: "Nenhum PIN disponível para exportar.", variant: "destructive" });
+      return;
+    }
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    let yPosition = 20;
+    const lineHeight = 6;
+    const marginLeft = 20;
+
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.text("PINs de Bônus de Registro", pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 10;
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Exportado em: ${new Date().toLocaleString("pt-BR")}`, pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 10;
+    doc.text(`Total disponíveis: ${availableForExport.length}`, pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 15;
+
+    // Header
+    doc.setFillColor(220, 38, 38);
+    doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(255, 255, 255);
+    doc.text("PINs Disponíveis", marginLeft, yPosition + 2);
+    doc.setTextColor(0, 0, 0);
+    yPosition += 12;
+
+    doc.setFontSize(8);
+    doc.setFont("courier", "normal");
+
+    availableForExport.forEach((pin) => {
+      if (yPosition > 280) {
+        doc.addPage();
+        yPosition = 20;
+      }
+      const line = `${pin.pin_code}  |  Cash: ${pin.cash_amount}  |  GP: ${pin.gp_amount}  |  Crown: ${pin.crown_amount}`;
+      doc.text(line, marginLeft, yPosition);
+      yPosition += lineHeight;
+    });
+
+    const dateStr = format(new Date(), "dd-MM-yyyy_HH-mm", { locale: ptBR });
+    doc.save(`bonus-registro-pins-${dateStr}.pdf`);
+    toast({ title: "PDF exportado!", description: `${availableForExport.length} PINs exportados.` });
+  };
+
   const availablePins = pins.filter(p => !p.is_assigned);
   const assignedPins = pins.filter(p => p.is_assigned);
 
