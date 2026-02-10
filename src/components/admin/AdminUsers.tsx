@@ -565,15 +565,13 @@ const AdminUsers = () => {
                               )}
 
                               {/* Confirm Email */}
-                              {!user.email_confirmed && (
-                                <DropdownMenuItem
-                                  onClick={() => confirmUserEmail(user.id, user.email)}
-                                  className="text-blue-500 cursor-pointer"
-                                >
-                                  <MailCheck className="w-4 h-4 mr-2" />
-                                  Confirmar Email
-                                </DropdownMenuItem>
-                              )}
+                              <DropdownMenuItem
+                                onClick={() => confirmUserEmail(user.id, user.email)}
+                                className="text-blue-500 cursor-pointer"
+                              >
+                                <MailCheck className="w-4 h-4 mr-2" />
+                                Confirmar Email
+                              </DropdownMenuItem>
 
                               {/* Change Password */}
                               <DropdownMenuItem
