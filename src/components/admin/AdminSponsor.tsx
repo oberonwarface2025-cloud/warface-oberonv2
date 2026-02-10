@@ -1059,9 +1059,9 @@ const AdminSponsor = () => {
             <Button variant="outline" onClick={() => setAddSubOpen(false)}>Cancelar</Button>
             <Button
               onClick={() => {
-                const userId = (window as any).__selectedUserId;
-                if (!userId) {
+                if (!selectedUserId) {
                   toast({ title: "Erro", description: "Selecione um usuário da lista.", variant: "destructive" });
+                  return;
                   return;
                 }
                 if (!newSubExpiresAt) {
