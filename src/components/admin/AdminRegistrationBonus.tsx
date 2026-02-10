@@ -602,6 +602,12 @@ const AdminRegistrationBonus = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-10">
+                        <Checkbox
+                          checked={availablePins.length > 0 && selectedPins.size === availablePins.length}
+                          onCheckedChange={toggleSelectAllAvailable}
+                        />
+                      </TableHead>
                       <TableHead>PIN</TableHead>
                       <TableHead>Cash</TableHead>
                       <TableHead>GP</TableHead>
@@ -614,6 +620,14 @@ const AdminRegistrationBonus = () => {
                   <TableBody>
                     {pins.map((pin) => (
                       <TableRow key={pin.id}>
+                        <TableCell>
+                          {!pin.is_assigned && (
+                            <Checkbox
+                              checked={selectedPins.has(pin.id)}
+                              onCheckedChange={() => togglePinSelection(pin.id)}
+                            />
+                          )}
+                        </TableCell>
                         <TableCell className="font-mono font-bold">
                           {pin.pin_code}
                         </TableCell>
