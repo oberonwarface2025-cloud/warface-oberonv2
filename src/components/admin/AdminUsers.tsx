@@ -252,6 +252,32 @@ const AdminUsers = () => {
     }
   };
 
+  const confirmUserEmail = async (userId: string, userEmail: string) => {
+    setActionLoading(userId);
+    try {
+      const response = await supabase.functions.invoke('confirm-user-email', {
+        body: { userId },
+      });
+
+      if (response.error) throw response.error;
+
+      setUsers(users.map(u => u.id === userId ? { ...u, email_confirmed: true } : u));
+
+      toast({
+        title: "Email confirmado!",
+        description: `O email de ${userEmail} foi confirmado manualmente.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível confirmar o email.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  
+
   const openEditNickDialog = (user: UserProfile) => {
     setEditNickDialog({ open: true, user });
     setNewNick(user.nick || "");
