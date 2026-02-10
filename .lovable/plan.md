@@ -1,38 +1,21 @@
 
 
-## Resumo
-O nome "Lovable" e o ícone errado que você vê no Google são resultado do **cache do Google** - ou seja, o Google ainda está mostrando informações antigas que ele salvou antes das nossas mudanças. O código já está correto, mas precisamos "avisar" o Google para atualizar.
+## Reativar Auto-Confirm de Email
 
-## O que vamos fazer
+Como o sistema anti-fraude ja bloqueia cadastros duplicados por IP/fingerprint, a verificacao por email se torna desnecessaria. O controle de acesso fica assim:
 
-### 1. Atualizar o sitemap.xml com a data atual
-Isso sinaliza ao Google que houve mudanças recentes no site e ele deve re-rastrear as páginas.
+1. **Anti-multiconta (IP/fingerprint)** - impede cadastros duplicados
+2. **Auto-confirm** - confirma email automaticamente sem enviar email
+3. **Aprovacao do admin (is_approved)** - controle final de acesso
 
-### 2. Forçar cache-busting no favicon
-Adicionar um parâmetro de versão no favicon para forçar o navegador a baixar o novo ícone.
+### O que sera feito
 
-## Próximos passos após a implementação
+1. Reativar `auto_confirm_email: true` nas configuracoes de autenticacao
+2. Atualizar a mensagem de cadastro em `src/pages/Auth.tsx` para refletir que o usuario so precisa aguardar aprovacao do admin (sem mencionar verificacao de email)
 
-Para acelerar a atualização no Google, você precisará:
-1. Acessar o **Google Search Console** (se você já verificou o site)
-2. Ir em "Inspeção de URL" e colocar `https://warface-oberonv2.lovable.app/`
-3. Clicar em "**Solicitar indexação**"
+### Detalhes tecnicos
 
-Isso força o Google a re-visitar o site e atualizar as informações que ele exibe nos resultados de busca.
-
----
-
-## Detalhes Técnicos
-
-### Arquivo: `public/sitemap.xml`
-- Atualizar a tag `<lastmod>` de todas as páginas para a data atual (2026-01-28)
-- Isso indica aos motores de busca que o conteúdo foi modificado recentemente
-
-### Arquivo: `index.html`
-- Adicionar parâmetro de versão nos links do favicon: `?v=2`
-- Exemplo: `/warface-logo.png?v=2`
-- Isso força navegadores a baixar o ícone novo ao invés de usar o cache
-
-### Importante sobre o Google
-O Google pode levar de **alguns dias até 2 semanas** para atualizar os resultados de busca, mesmo após solicitar reindexação. Isso é normal e está fora do nosso controle.
+- Configuracao de auth: `auto_confirm_email` sera setado para `true`
+- No arquivo `src/pages/Auth.tsx`, a mensagem pos-cadastro sera ajustada para informar apenas sobre a aprovacao do admin
+- Nenhuma mudanca no banco de dados necessaria
 
