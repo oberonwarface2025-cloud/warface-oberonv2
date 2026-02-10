@@ -8,6 +8,7 @@ interface WeaponInfo {
   description?: string | null
   category?: string
   order_index?: number | null
+  isTemporary?: boolean
 }
 
 interface WeaponRequestData {
