@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 const RegistrationBonusPopup = () => {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [claimed, setClaimed] = useState(false);
   const [bonusData, setBonusData] = useState<{
     pin_code: string;
     cash_amount: number;
@@ -27,11 +28,9 @@ const RegistrationBonusPopup = () => {
   const checkForBonus = async () => {
     if (!user) return;
 
-    // Check if already shown
     const shownKey = `bonus_shown_${user.id}`;
     if (localStorage.getItem(shownKey)) return;
 
-    // Check if user has a bonus
     const { data: bonus } = await supabase
       .from("user_registration_bonus")
       .select("id, pin_id, claimed_at, is_blocked")
@@ -40,7 +39,6 @@ const RegistrationBonusPopup = () => {
 
     if (!bonus || !bonus.pin_id || bonus.is_blocked) return;
 
-    // Get PIN details
     const { data: pin } = await supabase
       .from("registration_bonus_pins")
       .select("pin_code, cash_amount, gp_amount, crown_amount")
@@ -49,7 +47,6 @@ const RegistrationBonusPopup = () => {
 
     if (!pin) return;
 
-    // Get welcome message
     const { data: settings } = await supabase
       .from("registration_bonus_settings")
       .select("welcome_message")
@@ -61,6 +58,10 @@ const RegistrationBonusPopup = () => {
       welcome_message: settings?.welcome_message || "Parabéns! Você recebeu um bônus de boas-vindas!",
     });
     setIsOpen(true);
+  };
+
+  const handleClaim = () => {
+    setClaimed(true);
   };
 
   const handleClose = () => {
@@ -104,55 +105,91 @@ const RegistrationBonusPopup = () => {
         </DialogHeader>
 
         <div className="py-6 space-y-4">
-          <div className="flex justify-center">
-            <Sparkles className="w-16 h-16 text-yellow-500 animate-pulse" />
-          </div>
+          {!claimed ? (
+            <>
+              <div className="flex justify-center">
+                <Sparkles className="w-16 h-16 text-yellow-500 animate-pulse" />
+              </div>
 
-          <div className="p-4 bg-gradient-to-r from-primary/10 to-yellow-500/10 border border-primary/30 rounded-lg">
-            <div className="flex items-center gap-2 mb-3">
-              <Gift className="w-5 h-5 text-primary" />
-              <span className="font-bold text-lg">Seu Presente de Registro</span>
-            </div>
+              <div className="p-4 bg-gradient-to-r from-primary/10 to-yellow-500/10 border border-primary/30 rounded-lg text-center">
+                <Gift className="w-10 h-10 text-primary mx-auto mb-3 animate-bounce" />
+                <p className="font-bold text-lg mb-2">Você ganhou um presente!</p>
+                <div className="flex flex-wrap justify-center gap-2 mb-4">
+                  {currencies.map(c => (
+                    <Badge key={c.label} className={`${c.color} text-white`}>
+                      {c.amount.toLocaleString()} {c.label}
+                    </Badge>
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Clique no botão abaixo para revelar seu PIN!
+                </p>
+              </div>
 
-            <div className="flex flex-wrap gap-2 mb-3">
-              {currencies.map(c => (
-                <Badge key={c.label} className={`${c.color} text-white`}>
-                  {c.amount.toLocaleString()} {c.label}
-                </Badge>
-              ))}
-            </div>
+              <Button
+                onClick={handleClaim}
+                className="w-full gap-2 text-lg py-6 animate-pulse bg-gradient-to-r from-primary to-yellow-500 hover:from-primary/90 hover:to-yellow-500/90 font-bold shadow-lg shadow-primary/30"
+                size="lg"
+              >
+                <Gift className="w-6 h-6" />
+                🎁 Resgatar Prêmio 🎁
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="flex justify-center">
+                <PartyPopper className="w-16 h-16 text-yellow-500 animate-bounce" />
+              </div>
 
-            <div className="flex items-center justify-between p-3 bg-primary/10 border border-primary/30 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Key className="w-5 h-5 text-primary" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Seu PIN</p>
-                  <p className="text-xl font-bold text-primary font-mono">{bonusData.pin_code}</p>
+              <div className="p-4 bg-gradient-to-r from-primary/10 to-yellow-500/10 border border-primary/30 rounded-lg animate-fade-in">
+                <div className="flex items-center gap-2 mb-3">
+                  <Gift className="w-5 h-5 text-primary" />
+                  <span className="font-bold text-lg">Seu Presente de Registro</span>
+                </div>
+
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {currencies.map(c => (
+                    <Badge key={c.label} className={`${c.color} text-white`}>
+                      {c.amount.toLocaleString()} {c.label}
+                    </Badge>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between p-3 bg-primary/10 border border-primary/30 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Key className="w-5 h-5 text-primary" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Seu PIN</p>
+                      <p className="text-xl font-bold text-primary font-mono">{bonusData.pin_code}</p>
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => copyPin(bonusData.pin_code)}
+                    className="gap-1"
+                  >
+                    <Copy className="w-4 h-4" />
+                    Copiar
+                  </Button>
                 </div>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => copyPin(bonusData.pin_code)}
-                className="gap-1"
-              >
-                <Copy className="w-4 h-4" />
-                Copiar
-              </Button>
-            </div>
-          </div>
 
-          <p className="text-center text-sm text-muted-foreground">
-            Use este PIN no jogo para resgatar seu bônus!
-          </p>
+              <p className="text-center text-sm text-muted-foreground">
+                Use este PIN no jogo para resgatar seu bônus!
+              </p>
+            </>
+          )}
         </div>
 
-        <DialogFooter>
-          <Button onClick={handleClose} className="w-full gap-2">
-            <Gift className="w-4 h-4" />
-            Entendido!
-          </Button>
-        </DialogFooter>
+        {claimed && (
+          <DialogFooter>
+            <Button onClick={handleClose} className="w-full gap-2">
+              <Gift className="w-4 h-4" />
+              Entendido!
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
