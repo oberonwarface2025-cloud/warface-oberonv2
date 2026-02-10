@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil, Key } from "lucide-react";
+import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil, Key, MailCheck } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -53,6 +53,7 @@ interface UserProfile {
   financial_access?: boolean;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
+  email_confirmed?: boolean;
 }
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
@@ -244,6 +245,32 @@ const AdminUsers = () => {
       toast({
         title: "Erro",
         description: error.message || "Não foi possível banir o usuário.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const confirmUserEmail = async (userId: string, userEmail: string) => {
+    setActionLoading(userId);
+    try {
+      const response = await supabase.functions.invoke('confirm-user-email', {
+        body: { userId },
+      });
+
+      if (response.error) throw response.error;
+
+      setUsers(users.map(u => u.id === userId ? { ...u, email_confirmed: true } : u));
+
+      toast({
+        title: "Email confirmado!",
+        description: `O email de ${userEmail} foi confirmado manualmente.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível confirmar o email.",
         variant: "destructive",
       });
     } finally {
@@ -536,6 +563,15 @@ const AdminUsers = () => {
                                   <DropdownMenuSeparator />
                                 </>
                               )}
+
+                              {/* Confirm Email */}
+                              <DropdownMenuItem
+                                onClick={() => confirmUserEmail(user.id, user.email)}
+                                className="text-blue-500 cursor-pointer"
+                              >
+                                <MailCheck className="w-4 h-4 mr-2" />
+                                Confirmar Email
+                              </DropdownMenuItem>
 
                               {/* Change Password */}
                               <DropdownMenuItem
