@@ -84,8 +84,9 @@ const Auth = () => {
     };
     checkUser();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // Only navigate on actual sign-in, not on sign-up (which needs email confirmation)
+      if (session && event === 'SIGNED_IN') {
         navigate("/");
       }
     });
