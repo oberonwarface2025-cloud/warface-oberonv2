@@ -99,9 +99,9 @@ const EsportsLayout = () => {
           if (item.key === "server_status") {
             setServerStatus(item.value as "online" | "offline");
           }
-          if (item.key === "hero_wallpaper" && item.value) {
-            setWallpaper(item.value);
-          }
+          if (item.key === "hero_wallpaper" && item.value) setWallpaper(item.value);
+          if (item.key === "hero_wallpaper_type" && item.value) setWallpaperType(item.value);
+          if (item.key === "hero_wallpaper_video" && item.value) setWallpaperVideo(item.value);
           if (item.key === "trailer_url" && item.value) {
             setTrailerUrl(item.value);
           }
