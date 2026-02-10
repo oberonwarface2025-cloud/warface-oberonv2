@@ -140,13 +140,25 @@ const AdminSponsor = () => {
         .from("sponsor_subscriptions")
         .select(`
           *,
-          profiles:user_id (nick, email, phone_number),
-          shop_plans:shop_plan_id (name, price)
+          shop_plans (name, price)
         `)
         .order("expires_at", { ascending: true });
 
       if (error) throw error;
-      return (data || []) as SponsorSubscription[];
+
+      // Fetch profiles separately since there's no FK to profiles
+      const userIds = (data || []).map((s: any) => s.user_id);
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, nick, email, phone_number")
+        .in("id", userIds);
+
+      const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]));
+
+      return (data || []).map((sub: any) => ({
+        ...sub,
+        profiles: profileMap.get(sub.user_id) || null,
+      })) as SponsorSubscription[];
     },
   });
 
