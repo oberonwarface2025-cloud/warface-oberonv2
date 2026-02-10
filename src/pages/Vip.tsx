@@ -39,6 +39,8 @@ interface SponsorSubscription {
     gp_amount: number;
     has_permanent_weapons: boolean;
     weapon_count: number;
+    temp_weapon_count: number;
+    renewal_weapon_count: number;
     description: string | null;
   };
 }
