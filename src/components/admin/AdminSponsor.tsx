@@ -519,15 +519,48 @@ const AdminSponsor = () => {
                   </div>
 
                   {formData.has_permanent_weapons && (
-                    <div className="space-y-2">
-                      <Label htmlFor="weapon_count">Quantidade de Armas</Label>
-                      <Input
-                        id="weapon_count"
-                        type="number"
-                        min="1"
-                        value={formData.weapon_count}
-                        onChange={(e) => setFormData({ ...formData, weapon_count: parseInt(e.target.value) || 1 })}
-                      />
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="weapon_count">Armas Permanentes na Ativação</Label>
+                        <Input
+                          id="weapon_count"
+                          type="number"
+                          min="0"
+                          value={formData.weapon_count}
+                          onChange={(e) => setFormData({ ...formData, weapon_count: parseInt(e.target.value) || 0 })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Quantidade de armas permanentes na primeira compra
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="temp_weapon_count">Armas Temporárias na Ativação</Label>
+                        <Input
+                          id="temp_weapon_count"
+                          type="number"
+                          min="0"
+                          value={formData.temp_weapon_count}
+                          onChange={(e) => setFormData({ ...formData, temp_weapon_count: parseInt(e.target.value) || 0 })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Quantidade de armas temporárias na primeira compra
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="renewal_weapon_count">Armas Permanentes na Renovação</Label>
+                        <Input
+                          id="renewal_weapon_count"
+                          type="number"
+                          min="0"
+                          value={formData.renewal_weapon_count}
+                          onChange={(e) => setFormData({ ...formData, renewal_weapon_count: parseInt(e.target.value) || 0 })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Quantidade de armas permanentes a cada renovação mensal
+                        </p>
+                      </div>
                     </div>
                   )}
                 </div>

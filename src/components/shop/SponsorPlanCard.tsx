@@ -140,10 +140,22 @@ export const SponsorPlanCard = ({
                   {plan.gp_amount.toLocaleString()} GP
                 </Badge>
               )}
-              {plan.has_permanent_weapons && (
+              {plan.has_permanent_weapons && plan.weapon_count > 0 && (
                 <Badge className="bg-orange-500/20 text-orange-300 border-orange-500/30 gap-1.5 px-3 py-1">
                   <Sword className="w-3.5 h-3.5" />
-                  +{plan.weapon_count} Arma{plan.weapon_count > 1 ? 's' : ''} Permanente{plan.weapon_count > 1 ? 's' : ''}
+                  +{plan.weapon_count} Permanente{plan.weapon_count > 1 ? 's' : ''}
+                </Badge>
+              )}
+              {plan.has_permanent_weapons && (plan.temp_weapon_count || 0) > 0 && (
+                <Badge className="bg-yellow-500/20 text-yellow-300 border-yellow-500/30 gap-1.5 px-3 py-1">
+                  <Sword className="w-3.5 h-3.5" />
+                  +{plan.temp_weapon_count} Temporária{(plan.temp_weapon_count || 0) > 1 ? 's' : ''}
+                </Badge>
+              )}
+              {plan.has_permanent_weapons && (plan.renewal_weapon_count || 0) > 0 && (
+                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 gap-1.5 px-3 py-1">
+                  <Sword className="w-3.5 h-3.5" />
+                  +{plan.renewal_weapon_count}/mês Renovação
                 </Badge>
               )}
             </div>

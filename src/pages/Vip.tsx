@@ -95,7 +95,7 @@ const Vip = () => {
           *,
           shop_plans (
             name, price, cash_amount, crown_amount, gp_amount,
-            has_permanent_weapons, weapon_count, description
+            has_permanent_weapons, weapon_count, temp_weapon_count, renewal_weapon_count, description
           )
         `)
         .eq("user_id", user.id)
