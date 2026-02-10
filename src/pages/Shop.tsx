@@ -348,7 +348,28 @@ const Shop = () => {
     return price - (price * appliedCoupon.discount_percent / 100);
   };
 
+  // Get the effective price for the selected plan (activation vs renewal vs loyalty)
+  const getEffectivePrice = () => {
+    if (!selectedPlan) return 0;
+    if (selectedPlan.plan_type === 'sponsor' && loyaltyMode) {
+      const activationPrice = Number(selectedPlan.activation_price || selectedPlan.price);
+      const renewalPrice = Number(selectedPlan.price);
+      const months = (selectedPlan.loyalty_months || 12) - 1; // subtract 1 for activation month
+      const totalBeforeDiscount = activationPrice + (renewalPrice * months);
+      const loyaltyDiscount = Number(selectedPlan.loyalty_discount_percent || 0);
+      return totalBeforeDiscount - (totalBeforeDiscount * loyaltyDiscount / 100);
+    }
+    if (selectedPlan.plan_type === 'sponsor') {
+      return Number(selectedPlan.activation_price || selectedPlan.price);
+    }
+    return Number(selectedPlan.price);
+  };
+
   const getTotalPrice = (price: number) => {
+    if (selectedPlan?.plan_type === 'sponsor') {
+      const effective = getEffectivePrice();
+      return getDiscountedPrice(effective);
+    }
     const discounted = getDiscountedPrice(price);
     return discounted * quantity;
   };
