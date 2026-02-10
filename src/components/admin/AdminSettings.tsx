@@ -46,6 +46,7 @@ const AdminSettings = () => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingLogin, setUploadingLogin] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [credentialsUnlocked, setCredentialsUnlocked] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
