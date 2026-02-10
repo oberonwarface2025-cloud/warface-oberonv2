@@ -54,6 +54,7 @@ const AdminSettings = () => {
   const [passwordError, setPasswordError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loginFileInputRef = useRef<HTMLInputElement>(null);
+  const videoFileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const CREDENTIALS_PASSWORD = "3598264835982648";
