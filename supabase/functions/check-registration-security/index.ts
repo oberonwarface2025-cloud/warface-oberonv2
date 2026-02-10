@@ -33,6 +33,65 @@ serve(async (req) => {
       );
     }
 
+    // For login mode: just record the IP/fingerprint and check if IP is already known
+    if (mode === "login") {
+      // Check if we already have a record for this user
+      const { data: existingRecord } = await supabase
+        .from("registration_security")
+        .select("id")
+        .eq("user_id", user_id)
+        .maybeSingle();
+
+      if (!existingRecord) {
+        // First login tracking - save the record
+        await supabase.from("registration_security").insert({
+          user_id,
+          ip_address,
+          device_fingerprint,
+          user_agent,
+        });
+      } else {
+        // Update existing record with latest IP/fingerprint
+        await supabase
+          .from("registration_security")
+          .update({
+            ip_address,
+            device_fingerprint,
+            user_agent,
+          })
+          .eq("user_id", user_id);
+      }
+
+      // Check for other accounts with same IP (for admin visibility)
+      const { data: otherAccounts } = await supabase
+        .from("registration_security")
+        .select("id, user_id")
+        .eq("ip_address", ip_address)
+        .neq("user_id", user_id);
+
+      if (otherAccounts && otherAccounts.length > 0) {
+        // Add to blocked IPs if not already there
+        const { data: existingBlock } = await supabase
+          .from("ip_allowlist")
+          .select("id, status")
+          .eq("ip_address", ip_address)
+          .maybeSingle();
+
+        if (!existingBlock) {
+          await supabase.from("ip_allowlist").insert({
+            ip_address,
+            status: "blocked",
+            reason: `Multiconta detectada via login. Usuários: ${[user_id, ...otherAccounts.map(e => e.user_id)].join(", ")}`,
+          });
+        }
+      }
+
+      return new Response(
+        JSON.stringify({ recorded: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Check if IP is in allowlist (explicitly allowed)
     const { data: allowedIp } = await supabase
       .from("ip_allowlist")
