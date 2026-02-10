@@ -56,13 +56,43 @@ const AdminSecurityBonus = () => {
 
   useEffect(() => {
     fetchData();
+
+    // Realtime subscription for new security records
+    const channel = supabase
+      .channel('security-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'registration_security' },
+        () => {
+          fetchData();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ip_allowlist' },
+        () => {
+          fetchData();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_registration_bonus' },
+        () => {
+          fetchData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const fetchData = async () => {
     setLoading(true);
     try {
       const [secRes, ipRes, blockedRes] = await Promise.all([
-        supabase.from("registration_security").select("*").order("created_at", { ascending: false }).limit(100),
+        supabase.from("registration_security").select("*").order("created_at", { ascending: false }),
         supabase.from("ip_allowlist").select("*").order("created_at", { ascending: false }),
         supabase.from("user_registration_bonus").select("*").eq("is_blocked", true).order("claimed_at", { ascending: false }),
       ]);
@@ -378,7 +408,7 @@ const AdminSecurityBonus = () => {
                 <Monitor className="w-5 h-5 text-primary" />
                 Logs de Registro
               </CardTitle>
-              <CardDescription>Últimos 100 registros com IP e dispositivo</CardDescription>
+              <CardDescription>Todos os registros com IP e dispositivo (atualização em tempo real)</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
