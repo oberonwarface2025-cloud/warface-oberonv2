@@ -516,12 +516,28 @@ const Vip = () => {
                       {(subscription.weapons_selected as SelectedWeapon[]).map((weapon, idx) => (
                         <div 
                           key={idx}
-                          className="bg-orange-500/10 rounded-lg p-3 border border-orange-500/20 text-center"
+                          className={`rounded-lg p-3 border text-center ${
+                            weapon.isTemporary 
+                              ? "bg-yellow-500/10 border-yellow-500/20" 
+                              : "bg-orange-500/10 border-orange-500/20"
+                          }`}
                         >
-                          <p className="text-sm font-bold text-orange-300 font-rajdhani truncate">
+                          <p className={`text-sm font-bold font-rajdhani truncate ${
+                            weapon.isTemporary ? "text-yellow-300" : "text-orange-300"
+                          }`}>
                             {weapon.name}
                           </p>
-                          <p className="text-[10px] text-orange-400/60">{weapon.category}</p>
+                          <p className="text-[10px] text-muted-foreground">{weapon.category}</p>
+                          <Badge 
+                            variant="outline" 
+                            className={`text-[9px] mt-1 ${
+                              weapon.isTemporary 
+                                ? "text-yellow-400 border-yellow-500/30" 
+                                : "text-orange-400 border-orange-500/30"
+                            }`}
+                          >
+                            {weapon.isTemporary ? "TEMPORÁRIA" : "PERMANENTE"}
+                          </Badge>
                         </div>
                       ))}
                     </div>
