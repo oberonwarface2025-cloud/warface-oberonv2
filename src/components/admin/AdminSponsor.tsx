@@ -1036,7 +1036,7 @@ const AdminSponsor = () => {
                       className="w-full text-left px-3 py-2 hover:bg-muted/50 text-sm border-b last:border-b-0"
                       onClick={() => {
                         setNewSubNick(p.nick || p.email);
-                        (window as any).__selectedUserId = p.id;
+                        setSelectedUserId(p.id);
                       }}
                     >
                       <span className="font-medium">{p.nick || "Sem nick"}</span>
@@ -1062,13 +1062,12 @@ const AdminSponsor = () => {
                 if (!selectedUserId) {
                   toast({ title: "Erro", description: "Selecione um usuário da lista.", variant: "destructive" });
                   return;
-                  return;
                 }
                 if (!newSubExpiresAt) {
                   toast({ title: "Erro", description: "Defina a data de vencimento.", variant: "destructive" });
                   return;
                 }
-                addSubMutation.mutate({ userId, expiresAt: new Date(newSubExpiresAt).toISOString() });
+                addSubMutation.mutate({ userId: selectedUserId, expiresAt: new Date(newSubExpiresAt).toISOString() });
               }}
               disabled={addSubMutation.isPending}
             >
