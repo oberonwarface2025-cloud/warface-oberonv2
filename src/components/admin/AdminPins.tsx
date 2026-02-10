@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Key, Plus, Trash2, Package, Wand2, Download, CalendarIcon, CheckSquare, Search } from "lucide-react";
+import { Key, Plus, Trash2, Package, Wand2, Download, CalendarIcon, CheckSquare, Search, Bell, Loader2, AlertTriangle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import jsPDF from "jspdf";
