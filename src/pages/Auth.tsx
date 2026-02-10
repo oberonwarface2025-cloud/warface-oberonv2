@@ -1,10 +1,41 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
+
+// Simple device fingerprint generator
+const generateFingerprint = (): string => {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.textBaseline = "top";
+    ctx.font = "14px Arial";
+    ctx.fillText("fingerprint", 2, 2);
+  }
+  const canvasHash = canvas.toDataURL().slice(-50);
+  
+  const components = [
+    navigator.userAgent,
+    navigator.language,
+    screen.width + "x" + screen.height,
+    screen.colorDepth,
+    new Date().getTimezoneOffset(),
+    navigator.hardwareConcurrency || 0,
+    canvasHash,
+  ].join("|");
+  
+  // Simple hash
+  let hash = 0;
+  for (let i = 0; i < components.length; i++) {
+    const char = components.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return Math.abs(hash).toString(36);
+};
 import { 
   Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, 
   Gamepad2, Users, Trophy, Swords, Star, ArrowLeft, Sparkles,
@@ -144,6 +175,23 @@ const Auth = () => {
           }
         });
         if (error) throw error;
+        
+        // Check registration security (IP + fingerprint)
+        try {
+          const fingerprint = generateFingerprint();
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.user?.id) {
+            await supabase.functions.invoke("check-registration-security", {
+              body: { 
+                user_id: session.user.id, 
+                device_fingerprint: fingerprint 
+              },
+            });
+          }
+        } catch (secError) {
+          console.error("Security check error:", secError);
+        }
+        
         toast.success("Conta criada com sucesso! Você já pode fazer login.");
       }
     } catch (error: any) {

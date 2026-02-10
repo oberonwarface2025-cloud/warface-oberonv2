@@ -34,6 +34,7 @@ import AdminExpenseAccess from "@/components/admin/AdminExpenseAccess";
 import AdminSponsor from "@/components/admin/AdminSponsor";
 import AdminChatbot from "@/components/admin/AdminChatbot";
 import AdminRegistrationBonus from "@/components/admin/AdminRegistrationBonus";
+import AdminSecurityBonus from "@/components/admin/AdminSecurityBonus";
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
   theme: { title: "Tema", description: "Personalize a aparência do site" },
@@ -61,6 +62,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   featured: { title: "Destaques", description: "Armas em destaque na home" },
   "weapon-voting": { title: "Votação de Armas", description: "Gerenciar votações de novas armas" },
   chatbot: { title: "Chatbot IA", description: "Configure o assistente virtual de suporte" },
+  "security-bonus": { title: "Segurança Anti-Multiconta", description: "Controle de IP e dispositivo para bonificação" },
 };
 
 const Admin = () => {
@@ -104,6 +106,8 @@ const Admin = () => {
         return <AdminLoginStats />;
       case "registration-bonus":
         return <AdminRegistrationBonus />;
+      case "security-bonus":
+        return <AdminSecurityBonus />;
       case "financial":
         return hasFinancialAccess ? <AdminFinancial /> : null;
       case "shop":
