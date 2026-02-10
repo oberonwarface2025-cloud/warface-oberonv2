@@ -106,6 +106,8 @@ const Admin = () => {
         return <AdminLoginStats />;
       case "registration-bonus":
         return <AdminRegistrationBonus />;
+      case "security-bonus":
+        return <AdminSecurityBonus />;
       case "financial":
         return hasFinancialAccess ? <AdminFinancial /> : null;
       case "shop":
