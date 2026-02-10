@@ -276,7 +276,7 @@ const AdminUsers = () => {
     } finally {
       setActionLoading(null);
     }
-  
+  };
 
   const openEditNickDialog = (user: UserProfile) => {
     setEditNickDialog({ open: true, user });
