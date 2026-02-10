@@ -176,11 +176,17 @@ const Vip = () => {
     setClaimingWeapons(true);
     
     try {
+      // Tag weapons as permanent or temporary based on selection order
+      const taggedWeapons = weapons.map((w, idx) => ({
+        ...w,
+        isTemporary: idx >= permanentWeaponCount
+      }));
+
       // Update subscription with selected weapons
       const { error: updateError } = await supabase
         .from("sponsor_subscriptions")
         .update({
-          weapons_selected: weapons as any,
+          weapons_selected: taggedWeapons as any,
           weapons_claimed: true
         })
         .eq("id", subscription.id);
@@ -194,7 +200,7 @@ const Vip = () => {
         .eq("id", user?.id)
         .maybeSingle();
 
-      // Send Telegram notification
+      // Send Telegram notification with temp/permanent tags
       await supabase.functions.invoke("telegram-weapon-request", {
         body: {
           playerNick: profile?.nick || user?.email,
@@ -203,7 +209,11 @@ const Vip = () => {
           cashAmount: subscription.shop_plans?.cash_amount || 0,
           crownAmount: subscription.shop_plans?.crown_amount || 0,
           gpAmount: subscription.shop_plans?.gp_amount || 0,
-          weapons: weapons,
+          weapons: taggedWeapons.map(w => ({
+            name: w.name,
+            category: w.category,
+            isTemporary: w.isTemporary
+          })),
           requestDate: new Date().toISOString(),
           isSponsor: true
         }
