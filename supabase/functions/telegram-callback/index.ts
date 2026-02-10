@@ -158,7 +158,86 @@ Deno.serve(async (req) => {
           })
         }
       }
-    }
+
+      // Handle restock confirmation callback
+      if (callbackData?.startsWith('confirm_restock:')) {
+        const alertId = callbackData.replace('confirm_restock:', '')
+        console.log('Processing restock confirmation for alert:', alertId)
+
+        const { data: alertData, error: alertError } = await supabase
+          .from('stock_alerts')
+          .update({ 
+            status: 'confirmed',
+            confirmed_at: new Date().toISOString(),
+            confirmed_by: `${callbackQuery.from.first_name}${callbackQuery.from.username ? ` (@${callbackQuery.from.username})` : ''}`
+          })
+          .eq('id', alertId)
+          .eq('status', 'pending')
+          .select()
+          .single()
+
+        if (alertError) {
+          console.error('Error confirming restock:', alertError)
+          
+          await fetch(`https://api.telegram.org/bot${telegramBotToken}/answerCallbackQuery`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              callback_query_id: callbackQuery.id,
+              text: '⚠️ Este alerta já foi confirmado anteriormente.',
+              show_alert: true
+            })
+          })
+
+          return new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          })
+        }
+
+        const confirmedAt = new Date()
+        const formattedDate = confirmedAt.toLocaleDateString('pt-BR', { 
+          timeZone: 'America/Sao_Paulo',
+          day: '2-digit', month: '2-digit', year: 'numeric'
+        })
+        const formattedTime = confirmedAt.toLocaleTimeString('pt-BR', { 
+          timeZone: 'America/Sao_Paulo',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        })
+
+        if (callbackQuery.message) {
+          const originalText = callbackQuery.message.text || ''
+          
+          let updatedText = originalText.replace(
+            '🚨 *ALERTA DE ESTOQUE BAIXO!* 🚨',
+            '🚨 *ALERTA DE ESTOQUE BAIXO!* ✅ REABASTECIDO'
+          )
+
+          updatedText += `\n\n✅ *Reabastecido em ${formattedDate} às ${formattedTime}*`
+          updatedText += `\n👤 Por: ${callbackQuery.from.first_name}${callbackQuery.from.username ? ` (@${callbackQuery.from.username})` : ''}`
+
+          await fetch(`https://api.telegram.org/bot${telegramBotToken}/editMessageText`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: callbackQuery.message.chat.id,
+              message_id: callbackQuery.message.message_id,
+              text: updatedText,
+              parse_mode: 'Markdown'
+            })
+          })
+
+          await fetch(`https://api.telegram.org/bot${telegramBotToken}/answerCallbackQuery`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              callback_query_id: callbackQuery.id,
+              text: '✅ Reabastecimento confirmado com sucesso!',
+              show_alert: false
+            })
+          })
+        }
+      }
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,

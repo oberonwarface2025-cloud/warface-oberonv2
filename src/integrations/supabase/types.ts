@@ -1384,6 +1384,39 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_alerts: {
+        Row: {
+          alerts: Json
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          id: string
+          status: string
+          telegram_chat_id: number | null
+          telegram_message_id: number | null
+        }
+        Insert: {
+          alerts?: Json
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          status?: string
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
+        }
+        Update: {
+          alerts?: Json
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          status?: string
+          telegram_chat_id?: number | null
+          telegram_message_id?: number | null
+        }
+        Relationships: []
+      }
       telegram_notification_logs: {
         Row: {
           created_at: string
