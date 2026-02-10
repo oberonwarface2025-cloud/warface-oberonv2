@@ -187,6 +187,8 @@ const AdminSponsor = () => {
         temp_weapon_count: sponsorPlan.temp_weapon_count || 0,
         renewal_weapon_count: sponsorPlan.renewal_weapon_count || 0,
         is_active: sponsorPlan.is_active,
+        loyalty_months: (sponsorPlan as any).loyalty_months || 12,
+        loyalty_discount_percent: (sponsorPlan as any).loyalty_discount_percent || 0,
       });
     }
   };
