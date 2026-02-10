@@ -279,6 +279,33 @@ const AdminUsers = () => {
     }
   };
 
+  const toggleApproval = async (userId: string, currentApproval: boolean, userEmail: string) => {
+    setActionLoading(userId);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ is_approved: !currentApproval, updated_at: new Date().toISOString() })
+        .eq("id", userId);
+
+      if (error) throw error;
+
+      setUsers(users.map(u => u.id === userId ? { ...u, is_approved: !currentApproval } : u));
+
+      toast({
+        title: !currentApproval ? "Conta aprovada!" : "Conta desaprovada!",
+        description: `A conta de ${userEmail} foi ${!currentApproval ? "aprovada" : "desaprovada"}.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível alterar a aprovação.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const openEditNickDialog = (user: UserProfile) => {
     setEditNickDialog({ open: true, user });
     setNewNick(user.nick || "");
