@@ -92,7 +92,7 @@ const AdminSecurityBonus = () => {
     setLoading(true);
     try {
       const [secRes, ipRes, blockedRes] = await Promise.all([
-        supabase.from("registration_security").select("*").order("created_at", { ascending: false }).limit(100),
+        supabase.from("registration_security").select("*").order("created_at", { ascending: false }),
         supabase.from("ip_allowlist").select("*").order("created_at", { ascending: false }),
         supabase.from("user_registration_bonus").select("*").eq("is_blocked", true).order("claimed_at", { ascending: false }),
       ]);
