@@ -1120,6 +1120,8 @@ export type Database = {
           order_index: number | null
           plan_type: string
           price: number
+          renewal_weapon_count: number
+          temp_weapon_count: number
           updated_at: string | null
           weapon_count: number
         }
@@ -1138,6 +1140,8 @@ export type Database = {
           order_index?: number | null
           plan_type?: string
           price: number
+          renewal_weapon_count?: number
+          temp_weapon_count?: number
           updated_at?: string | null
           weapon_count?: number
         }
@@ -1156,6 +1160,8 @@ export type Database = {
           order_index?: number | null
           plan_type?: string
           price?: number
+          renewal_weapon_count?: number
+          temp_weapon_count?: number
           updated_at?: string | null
           weapon_count?: number
         }
