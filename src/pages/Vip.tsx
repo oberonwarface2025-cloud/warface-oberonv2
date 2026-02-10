@@ -58,6 +58,7 @@ interface SelectedWeapon {
   id: string;
   name: string;
   category: string;
+  isTemporary?: boolean;
 }
 
 const Vip = () => {
