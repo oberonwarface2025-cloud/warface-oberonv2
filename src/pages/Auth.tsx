@@ -244,7 +244,7 @@ const Auth = () => {
           }
         }
         
-        toast.success("Conta criada! Verifique seu email para confirmar o cadastro.");
+        toast.success("Conta criada com sucesso! Aguarde a aprovação de um administrador para acessar o site.");
       }
     } catch (error: any) {
       toast.error(error.message);
