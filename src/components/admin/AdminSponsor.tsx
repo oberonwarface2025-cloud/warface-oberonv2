@@ -351,10 +351,20 @@ const AdminSponsor = () => {
                       <span className="font-medium">{sponsorPlan.gp_amount.toLocaleString()}</span>
                     </div>
                     {sponsorPlan.has_permanent_weapons && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Armas/mês:</span>
-                        <span className="font-medium">{sponsorPlan.weapon_count}</span>
-                      </div>
+                      <>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Armas Perm. (ativação):</span>
+                          <span className="font-medium">{sponsorPlan.weapon_count}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Armas Temp. (ativação):</span>
+                          <span className="font-medium">{sponsorPlan.temp_weapon_count || 0}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Armas Perm. (renovação):</span>
+                          <span className="font-medium">{sponsorPlan.renewal_weapon_count || 0}</span>
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
