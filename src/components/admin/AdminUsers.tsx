@@ -198,7 +198,8 @@ const AdminUsers = () => {
   const deleteUser = async (userId: string, userEmail: string) => {
     setActionLoading(userId);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      // Refresh session before calling edge function
+      await supabase.auth.refreshSession();
       
       const response = await supabase.functions.invoke('delete-user', {
         body: { userId },
