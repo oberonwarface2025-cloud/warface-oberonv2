@@ -146,11 +146,28 @@ const Auth = () => {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { error, data: loginData } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
         if (error) throw error;
+        
+        // Register IP/fingerprint for existing users on login
+        try {
+          const fingerprint = generateFingerprint();
+          if (loginData?.user?.id) {
+            await supabase.functions.invoke("check-registration-security", {
+              body: { 
+                user_id: loginData.user.id, 
+                device_fingerprint: fingerprint,
+                mode: "login"
+              },
+            });
+          }
+        } catch (secError) {
+          console.error("Security check on login error:", secError);
+        }
+        
         toast.success("Login realizado com sucesso!");
       } else {
         if (!validateEmail(email)) {

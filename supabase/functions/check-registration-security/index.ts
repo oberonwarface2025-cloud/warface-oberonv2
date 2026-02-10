@@ -16,7 +16,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { user_id, device_fingerprint } = await req.json();
+    const { user_id, device_fingerprint, mode } = await req.json();
 
     // Get IP from request headers
     const ip_address = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() 
@@ -30,6 +30,65 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ error: "user_id is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // For login mode: just record the IP/fingerprint and check if IP is already known
+    if (mode === "login") {
+      // Check if we already have a record for this user
+      const { data: existingRecord } = await supabase
+        .from("registration_security")
+        .select("id")
+        .eq("user_id", user_id)
+        .maybeSingle();
+
+      if (!existingRecord) {
+        // First login tracking - save the record
+        await supabase.from("registration_security").insert({
+          user_id,
+          ip_address,
+          device_fingerprint,
+          user_agent,
+        });
+      } else {
+        // Update existing record with latest IP/fingerprint
+        await supabase
+          .from("registration_security")
+          .update({
+            ip_address,
+            device_fingerprint,
+            user_agent,
+          })
+          .eq("user_id", user_id);
+      }
+
+      // Check for other accounts with same IP (for admin visibility)
+      const { data: otherAccounts } = await supabase
+        .from("registration_security")
+        .select("id, user_id")
+        .eq("ip_address", ip_address)
+        .neq("user_id", user_id);
+
+      if (otherAccounts && otherAccounts.length > 0) {
+        // Add to blocked IPs if not already there
+        const { data: existingBlock } = await supabase
+          .from("ip_allowlist")
+          .select("id, status")
+          .eq("ip_address", ip_address)
+          .maybeSingle();
+
+        if (!existingBlock) {
+          await supabase.from("ip_allowlist").insert({
+            ip_address,
+            status: "blocked",
+            reason: `Multiconta detectada via login. Usuários: ${[user_id, ...otherAccounts.map(e => e.user_id)].join(", ")}`,
+          });
+        }
+      }
+
+      return new Response(
+        JSON.stringify({ recorded: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
