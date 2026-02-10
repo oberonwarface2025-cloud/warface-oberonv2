@@ -40,6 +40,7 @@ const App = () => (
             {/* Global popups (available on every route) */}
             <RafflePopup />
             <WinnerNotification />
+            <RegistrationBonusPopup />
             <ChatWidget />
 
             <Routes>
