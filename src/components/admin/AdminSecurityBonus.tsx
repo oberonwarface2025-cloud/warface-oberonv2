@@ -56,6 +56,36 @@ const AdminSecurityBonus = () => {
 
   useEffect(() => {
     fetchData();
+
+    // Realtime subscription for new security records
+    const channel = supabase
+      .channel('security-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'registration_security' },
+        () => {
+          fetchData();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ip_allowlist' },
+        () => {
+          fetchData();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_registration_bonus' },
+        () => {
+          fetchData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const fetchData = async () => {
