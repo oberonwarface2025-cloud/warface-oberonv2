@@ -87,6 +87,7 @@ const AdminSponsor = () => {
   const [editExpiresAt, setEditExpiresAt] = useState("");
   const [editStatus, setEditStatus] = useState("active");
   const [checkingRenewal, setCheckingRenewal] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: "Patrocinador",
