@@ -478,13 +478,13 @@ const AdminUsers = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {user.terms_accepted_at ? (
+                        {user.is_approved ? (
                           <Badge variant="outline" className="gap-1 text-green-600 border-green-600/50 bg-green-500/10">
                             <CheckCircle className="w-3 h-3" />
-                            Aceitos
+                            Aprovado
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="gap-1 text-muted-foreground border-muted-foreground/50">
+                          <Badge variant="outline" className="gap-1 text-orange-500 border-orange-500/50 bg-orange-500/10 animate-pulse">
                             <XCircle className="w-3 h-3" />
                             Pendente
                           </Badge>
