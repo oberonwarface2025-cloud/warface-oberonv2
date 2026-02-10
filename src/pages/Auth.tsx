@@ -230,7 +230,7 @@ const Auth = () => {
           }
         }
         
-        toast.success("Conta criada com sucesso! Aguarde a aprovação de um administrador para acessar o site.");
+        toast.success("Conta criada com sucesso! Você já pode fazer login.");
       }
     } catch (error: any) {
       toast.error(error.message);
