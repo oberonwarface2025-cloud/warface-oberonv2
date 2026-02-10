@@ -94,6 +94,9 @@ const AdminPins = () => {
   // Search filter
   const [searchTerm, setSearchTerm] = useState("");
   
+  // Low stock check
+  const [checkingStock, setCheckingStock] = useState(false);
+  
   const { toast } = useToast();
 
   useEffect(() => {
