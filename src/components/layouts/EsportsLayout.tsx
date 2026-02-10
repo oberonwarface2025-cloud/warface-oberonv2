@@ -64,6 +64,8 @@ const EsportsLayout = () => {
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
   const [showOnlineModal, setShowOnlineModal] = useState(false);
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [wallpaperType, setWallpaperType] = useState<string>("image");
+  const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
