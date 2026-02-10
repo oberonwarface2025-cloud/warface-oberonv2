@@ -29,6 +29,8 @@ interface SiteSettings {
 const AdminSettings = () => {
   const [settings, setSettings] = useState<SiteSettings>({
     hero_wallpaper: "",
+    hero_wallpaper_type: "image",
+    hero_wallpaper_video: "",
     login_wallpaper: "",
     trailer_url: "",
     stat_players: "50K+",
