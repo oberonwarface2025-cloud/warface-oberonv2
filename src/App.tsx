@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { TermsNotice } from "@/components/TermsNotice";
 import RafflePopup from "@/components/RafflePopup";
 import WinnerNotification from "@/components/WinnerNotification";
+import RegistrationBonusPopup from "@/components/RegistrationBonusPopup";
 import { ChatWidget } from "@/components/ChatWidget";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -39,6 +40,7 @@ const App = () => (
             {/* Global popups (available on every route) */}
             <RafflePopup />
             <WinnerNotification />
+            <RegistrationBonusPopup />
             <ChatWidget />
 
             <Routes>
