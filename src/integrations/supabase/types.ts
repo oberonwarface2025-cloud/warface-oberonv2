@@ -1049,6 +1049,7 @@ export type Database = {
       }
       registration_bonus_settings: {
         Row: {
+          discord_link: string | null
           id: string
           is_enabled: boolean
           updated_at: string | null
@@ -1056,6 +1057,7 @@ export type Database = {
           welcome_message: string | null
         }
         Insert: {
+          discord_link?: string | null
           id?: string
           is_enabled?: boolean
           updated_at?: string | null
@@ -1063,6 +1065,7 @@ export type Database = {
           welcome_message?: string | null
         }
         Update: {
+          discord_link?: string | null
           id?: string
           is_enabled?: boolean
           updated_at?: string | null

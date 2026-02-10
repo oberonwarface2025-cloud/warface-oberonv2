@@ -1,0 +1,1 @@
+ALTER TABLE public.registration_bonus_settings ADD COLUMN discord_link TEXT DEFAULT '';
