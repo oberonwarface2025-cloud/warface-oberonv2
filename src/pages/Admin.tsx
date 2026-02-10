@@ -62,6 +62,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   featured: { title: "Destaques", description: "Armas em destaque na home" },
   "weapon-voting": { title: "Votação de Armas", description: "Gerenciar votações de novas armas" },
   chatbot: { title: "Chatbot IA", description: "Configure o assistente virtual de suporte" },
+  "security-bonus": { title: "Segurança Anti-Multiconta", description: "Controle de IP e dispositivo para bonificação" },
 };
 
 const Admin = () => {
