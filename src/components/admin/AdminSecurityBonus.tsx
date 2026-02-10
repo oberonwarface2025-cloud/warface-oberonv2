@@ -408,7 +408,7 @@ const AdminSecurityBonus = () => {
                 <Monitor className="w-5 h-5 text-primary" />
                 Logs de Registro
               </CardTitle>
-              <CardDescription>Últimos 100 registros com IP e dispositivo</CardDescription>
+              <CardDescription>Todos os registros com IP e dispositivo (atualização em tempo real)</CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
