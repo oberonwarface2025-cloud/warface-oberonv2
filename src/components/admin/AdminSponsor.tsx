@@ -55,7 +55,9 @@ const AdminSponsor = () => {
     crown_amount: 0,
     gp_amount: 0,
     has_permanent_weapons: true,
-    weapon_count: 3,
+    weapon_count: 6,
+    temp_weapon_count: 3,
+    renewal_weapon_count: 2,
     is_active: true,
   });
 
