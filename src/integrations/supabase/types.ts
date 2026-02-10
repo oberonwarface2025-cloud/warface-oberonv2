@@ -615,6 +615,39 @@ export type Database = {
         }
         Relationships: []
       }
+      ip_allowlist: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          id: string
+          ip_address: string
+          reason: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          ip_address: string
+          reason?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          ip_address?: string
+          reason?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       news: {
         Row: {
           category: string
@@ -1035,6 +1068,33 @@ export type Database = {
         }
         Relationships: []
       }
+      registration_security: {
+        Row: {
+          created_at: string
+          device_fingerprint: string | null
+          id: string
+          ip_address: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_fingerprint?: string | null
+          id?: string
+          ip_address: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_fingerprint?: string | null
+          id?: string
+          ip_address?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       shop_plans: {
         Row: {
           activation_price: number | null
@@ -1412,24 +1472,36 @@ export type Database = {
       }
       user_registration_bonus: {
         Row: {
+          block_reason: string | null
           claimed_at: string | null
+          device_fingerprint: string | null
           id: string
+          ip_address: string | null
+          is_blocked: boolean
           phone_number: string | null
           phone_verified: boolean
           pin_id: string | null
           user_id: string
         }
         Insert: {
+          block_reason?: string | null
           claimed_at?: string | null
+          device_fingerprint?: string | null
           id?: string
+          ip_address?: string | null
+          is_blocked?: boolean
           phone_number?: string | null
           phone_verified?: boolean
           pin_id?: string | null
           user_id: string
         }
         Update: {
+          block_reason?: string | null
           claimed_at?: string | null
+          device_fingerprint?: string | null
           id?: string
+          ip_address?: string | null
+          is_blocked?: boolean
           phone_number?: string | null
           phone_verified?: boolean
           pin_id?: string | null
