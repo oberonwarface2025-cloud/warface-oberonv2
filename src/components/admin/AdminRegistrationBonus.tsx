@@ -285,9 +285,9 @@ const AdminRegistrationBonus = () => {
             <div className="flex items-center gap-3">
               <Gift className="w-6 h-6 text-primary" />
               <div>
-                <CardTitle>Sistema de Bonificação de Registro</CardTitle>
+                <CardTitle>Sistema de Recompensa de Registro</CardTitle>
                 <CardDescription>
-                  Gerencie bônus de Cash para novos cadastros verificados
+                  Configure o popup de recompensa que aparece ao cadastrar uma conta
                 </CardDescription>
               </div>
             </div>
@@ -303,7 +303,51 @@ const AdminRegistrationBonus = () => {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Link do Discord (botão de resgate)</Label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="https://discord.gg/..."
+                value={settings?.discord_link || ""}
+                onChange={(e) => setSettings(prev => prev ? { ...prev, discord_link: e.target.value } : null)}
+              />
+              <Button
+                onClick={async () => {
+                  if (!settings) return;
+                  setSaving(true);
+                  try {
+                    const { error } = await supabase
+                      .from("registration_bonus_settings")
+                      .update({
+                        discord_link: settings.discord_link,
+                        welcome_message: settings.welcome_message,
+                        updated_at: new Date().toISOString(),
+                        updated_by: user?.id,
+                      })
+                      .eq("id", settings.id);
+                    if (error) throw error;
+                    toast({ title: "Configurações salvas!" });
+                  } catch (error: any) {
+                    toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                disabled={saving}
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar"}
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Mensagem de boas-vindas</Label>
+            <Input
+              placeholder="Parabéns! Resgate sua recompensa no Discord!"
+              value={settings?.welcome_message || ""}
+              onChange={(e) => setSettings(prev => prev ? { ...prev, welcome_message: e.target.value } : null)}
+            />
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card className="bg-muted/50">
               <CardContent className="pt-4">
