@@ -147,13 +147,18 @@ const AdminRegistrationBonus = () => {
   const toggleBonusSystem = async (enabled: boolean) => {
     setSaving(true);
     try {
+      const updates: any = { 
+        is_enabled: enabled,
+        updated_at: new Date().toISOString(),
+        updated_by: user?.id
+      };
+      // When enabling, save the current timestamp so only new accounts see the popup
+      if (enabled) {
+        updates.enabled_at = new Date().toISOString();
+      }
       const { error } = await supabase
         .from("registration_bonus_settings")
-        .update({ 
-          is_enabled: enabled,
-          updated_at: new Date().toISOString(),
-          updated_by: user?.id
-        })
+        .update(updates)
         .eq("id", settings?.id);
 
       if (error) throw error;
