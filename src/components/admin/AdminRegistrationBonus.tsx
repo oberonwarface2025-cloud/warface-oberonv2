@@ -75,6 +75,8 @@ const AdminRegistrationBonus = () => {
     crown_amount: 0,
   });
   const [creating, setCreating] = useState(false);
+  const [selectedPins, setSelectedPins] = useState<Set<string>>(new Set());
+  const [deletingSelected, setDeletingSelected] = useState(false);
 
   useEffect(() => {
     fetchData();
