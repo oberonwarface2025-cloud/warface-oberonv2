@@ -175,6 +175,23 @@ const Auth = () => {
           }
         });
         if (error) throw error;
+        
+        // Check registration security (IP + fingerprint)
+        try {
+          const fingerprint = generateFingerprint();
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.user?.id) {
+            await supabase.functions.invoke("check-registration-security", {
+              body: { 
+                user_id: session.user.id, 
+                device_fingerprint: fingerprint 
+              },
+            });
+          }
+        } catch (secError) {
+          console.error("Security check error:", secError);
+        }
+        
         toast.success("Conta criada com sucesso! Você já pode fazer login.");
       }
     } catch (error: any) {
