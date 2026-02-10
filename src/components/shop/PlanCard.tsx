@@ -159,23 +159,16 @@ export const PlanCard = ({
           </div>
 
           {/* Currency Display */}
-          <div className="relative mb-5">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent rounded-xl" />
-            
+          <div className="relative mb-3">
             {/* Main Cash Display */}
-            <div className="relative py-5 px-3 border border-border/30 rounded-xl bg-card/50 backdrop-blur-sm group-hover:border-primary/30 transition-colors">
-              <div className="flex items-center justify-center gap-3">
-                <div className="relative">
-                  <Coins className="w-8 h-8 text-yellow-500 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
-                  <div className="absolute inset-0 animate-ping opacity-30">
-                    <Coins className="w-8 h-8 text-yellow-500" />
-                  </div>
-                </div>
+            <div className="relative py-3 px-2 border border-border/30 rounded-xl bg-card/50 backdrop-blur-sm group-hover:border-primary/30 transition-colors">
+              <div className="flex items-center justify-center gap-2">
+                <Coins className="w-6 h-6 text-yellow-500 drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
                 <div className="text-center">
-                  <span className="text-3xl font-black bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 bg-clip-text text-transparent font-orbitron tracking-wider">
+                  <span className="text-2xl font-black bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 bg-clip-text text-transparent font-orbitron tracking-wider">
                     {plan.cash_amount.toLocaleString()}
                   </span>
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-rajdhani">
+                  <div className="text-[9px] text-muted-foreground uppercase tracking-[0.2em] font-rajdhani">
                     WarCash
                   </div>
                 </div>
@@ -183,19 +176,19 @@ export const PlanCard = ({
 
               {/* Crown & GP Row */}
               {(plan.crown_amount > 0 || plan.gp_amount > 0) && (
-                <div className="flex justify-center gap-6 mt-3 pt-3 border-t border-border/30">
+                <div className="flex justify-center gap-4 mt-2 pt-2 border-t border-border/30">
                   {plan.crown_amount > 0 && (
-                    <div className="flex items-center gap-1.5">
-                      <Crown className="w-4 h-4 text-purple-400" />
-                      <span className="text-sm font-bold text-purple-400 font-rajdhani">
+                    <div className="flex items-center gap-1">
+                      <Crown className="w-3.5 h-3.5 text-purple-400" />
+                      <span className="text-xs font-bold text-purple-400 font-rajdhani">
                         +{plan.crown_amount.toLocaleString()}
                       </span>
                     </div>
                   )}
                   {plan.gp_amount > 0 && (
-                    <div className="flex items-center gap-1.5">
-                      <GpIcon className="w-4 h-4" />
-                      <span className="text-sm font-bold text-cyan-400 font-rajdhani">
+                    <div className="flex items-center gap-1">
+                      <GpIcon className="w-3.5 h-3.5" />
+                      <span className="text-xs font-bold text-cyan-400 font-rajdhani">
                         +{plan.gp_amount.toLocaleString()}
                       </span>
                     </div>
@@ -207,29 +200,29 @@ export const PlanCard = ({
 
           {/* Weapons Badge */}
           {plan.has_permanent_weapons && (
-            <div className="flex justify-center mb-5">
+            <div className="flex justify-center mb-3">
               <Badge 
                 variant="outline" 
-                className="bg-orange-500/10 text-orange-400 border-orange-500/30 gap-1.5 py-1.5 px-3 font-rajdhani text-sm group-hover:bg-orange-500/20 group-hover:border-orange-500/50 transition-colors"
+                className="bg-orange-500/10 text-orange-400 border-orange-500/30 gap-1 py-1 px-2 font-rajdhani text-xs group-hover:bg-orange-500/20 group-hover:border-orange-500/50 transition-colors"
               >
-                <Sword className="w-3.5 h-3.5" />
-                +{plan.weapon_count} Arma{plan.weapon_count > 1 ? 's' : ''} Permanente{plan.weapon_count > 1 ? 's' : ''}
+                <Sword className="w-3 h-3" />
+                +{plan.weapon_count} Arma{plan.weapon_count > 1 ? 's' : ''}
               </Badge>
             </div>
           )}
 
           {/* Price Section */}
-          <div className={`text-center mb-5 py-4 rounded-xl ${
+          <div className={`text-center mb-3 py-3 rounded-xl ${
             isCombat 
               ? "bg-background/80 border border-primary/20" 
               : "bg-muted/30"
           }`}>
-            <div className="text-xs text-muted-foreground mb-1 font-rajdhani uppercase tracking-wider">
+            <div className="text-[10px] text-muted-foreground mb-0.5 font-rajdhani uppercase tracking-wider">
               Por apenas
             </div>
-            <div className="flex items-baseline justify-center gap-1">
-              <span className="text-lg text-muted-foreground font-rajdhani">R$</span>
-              <span className={`text-4xl font-black font-orbitron tracking-tight ${
+            <div className="flex items-baseline justify-center gap-0.5">
+              <span className="text-sm text-muted-foreground font-rajdhani">R$</span>
+              <span className={`text-2xl md:text-3xl font-black font-orbitron tracking-tight ${
                 isFuturista || isCombat ? "text-primary" : "text-foreground"
               }`}>
                 {Number(plan.price).toFixed(2).replace('.', ',')}
