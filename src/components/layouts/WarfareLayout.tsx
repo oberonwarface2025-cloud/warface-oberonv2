@@ -48,6 +48,8 @@ interface Update {
 
 const WarfareLayout = () => {
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [wallpaperType, setWallpaperType] = useState<string>("image");
+  const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
   const [news, setNews] = useState<NewsItem[]>([]);
