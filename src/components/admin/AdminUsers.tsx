@@ -54,6 +54,7 @@ interface UserProfile {
   terms_accepted_at?: string | null;
   terms_version?: string | null;
   email_confirmed?: boolean;
+  is_approved?: boolean;
 }
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
