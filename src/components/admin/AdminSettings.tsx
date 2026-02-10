@@ -247,7 +247,7 @@ const AdminSettings = () => {
     setSaving(true);
     try {
       for (const [key, value] of Object.entries(settings)) {
-        if (key === "hero_wallpaper" || key === "login_wallpaper") continue; // Skip, handled by upload
+        if (key === "hero_wallpaper" || key === "login_wallpaper" || key === "hero_wallpaper_video") continue; // Skip, handled by upload
         await saveSetting(key, value);
       }
 
