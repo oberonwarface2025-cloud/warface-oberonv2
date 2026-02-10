@@ -25,17 +25,21 @@ Deno.serve(async (req) => {
     // Fetch all active subscriptions
     const { data: subscriptions, error: subError } = await supabaseAdmin
       .from('sponsor_subscriptions')
-      .select(`
-        *,
-        shop_plans (name, price),
-        profiles:user_id (nick, email, phone_number)
-      `)
+      .select(`*, shop_plans (name, price)`)
       .eq('status', 'active')
 
     if (subError) {
       console.error('Error fetching subscriptions:', subError)
       throw subError
     }
+
+    // Fetch profiles separately since there's no FK relationship
+    const userIds = [...new Set((subscriptions || []).map(s => s.user_id))]
+    const { data: profiles } = userIds.length > 0
+      ? await supabaseAdmin.from('profiles').select('id, nick, email, phone_number').in('id', userIds)
+      : { data: [] }
+    
+    const profileMap = new Map((profiles || []).map(p => [p.id, p]))
 
     const results = {
       checked: 0,
@@ -50,9 +54,9 @@ Deno.serve(async (req) => {
       const expiresAt = new Date(sub.expires_at)
       const daysUntilExpiry = Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
       
-      const profile = sub.profiles as any
+      const profile = profileMap.get(sub.user_id)
       const playerNick = profile?.nick || profile?.email || 'Patrocinador'
-      const playerPhone = profile?.phone_number
+      const playerPhone = profile?.phone_number || null
       const planName = (sub.shop_plans as any)?.name || 'Patrocinador'
       const planPrice = (sub.shop_plans as any)?.price || 150
 
