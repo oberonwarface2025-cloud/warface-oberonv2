@@ -206,14 +206,14 @@ const WeaponCatalogModal = ({
       if (purchaseId && userId) {
         const { data: insertData, error: insertError } = await supabase
           .from("weapon_requests")
-          .insert({
+          .insert([{
             user_id: userId,
             purchase_id: purchaseId,
             shop_plan_id: shopPlanId || purchaseId,
             weapon_count: weaponCount + tempWeaponCount,
-            weapons_selected: allWeapons,
+            weapons_selected: allWeapons as any,
             status: 'pending'
-          })
+          }])
           .select('id')
           .single();
 
