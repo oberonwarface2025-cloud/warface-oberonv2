@@ -54,6 +54,7 @@ interface UserProfile {
   terms_accepted_at?: string | null;
   terms_version?: string | null;
   email_confirmed?: boolean;
+  is_approved?: boolean;
 }
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
@@ -278,6 +279,33 @@ const AdminUsers = () => {
     }
   };
 
+  const toggleApproval = async (userId: string, currentApproval: boolean, userEmail: string) => {
+    setActionLoading(userId);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ is_approved: !currentApproval, updated_at: new Date().toISOString() })
+        .eq("id", userId);
+
+      if (error) throw error;
+
+      setUsers(users.map(u => u.id === userId ? { ...u, is_approved: !currentApproval } : u));
+
+      toast({
+        title: !currentApproval ? "Conta aprovada!" : "Conta desaprovada!",
+        description: `A conta de ${userEmail} foi ${!currentApproval ? "aprovada" : "desaprovada"}.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível alterar a aprovação.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const openEditNickDialog = (user: UserProfile) => {
     setEditNickDialog({ open: true, user });
     setNewNick(user.nick || "");
@@ -420,7 +448,7 @@ const AdminUsers = () => {
                   <TableHead>Nick</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Papel</TableHead>
-                  <TableHead>Termos</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead>Data de Cadastro</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -478,13 +506,13 @@ const AdminUsers = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {user.terms_accepted_at ? (
+                        {user.is_approved ? (
                           <Badge variant="outline" className="gap-1 text-green-600 border-green-600/50 bg-green-500/10">
                             <CheckCircle className="w-3 h-3" />
-                            Aceitos
+                            Aprovado
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="gap-1 text-muted-foreground border-muted-foreground/50">
+                          <Badge variant="outline" className="gap-1 text-orange-500 border-orange-500/50 bg-orange-500/10 animate-pulse">
                             <XCircle className="w-3 h-3" />
                             Pendente
                           </Badge>
@@ -564,13 +592,16 @@ const AdminUsers = () => {
                                 </>
                               )}
 
-                              {/* Confirm Email */}
+                              {/* Approve/Disapprove User */}
                               <DropdownMenuItem
-                                onClick={() => confirmUserEmail(user.id, user.email)}
-                                className="text-blue-500 cursor-pointer"
+                                onClick={() => toggleApproval(user.id, user.is_approved || false, user.email)}
+                                className={user.is_approved ? "text-orange-500 cursor-pointer" : "text-green-500 cursor-pointer"}
                               >
-                                <MailCheck className="w-4 h-4 mr-2" />
-                                Confirmar Email
+                                {user.is_approved ? (
+                                  <><XCircle className="w-4 h-4 mr-2" /> Desaprovar Conta</>
+                                ) : (
+                                  <><CheckCircle className="w-4 h-4 mr-2" /> Aprovar Conta</>
+                                )}
                               </DropdownMenuItem>
 
                               {/* Change Password */}

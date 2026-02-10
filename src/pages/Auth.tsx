@@ -153,6 +153,22 @@ const Auth = () => {
         });
         if (error) throw error;
         
+        // Check if user is approved
+        if (loginData?.user?.id) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("is_approved")
+            .eq("id", loginData.user.id)
+            .maybeSingle();
+          
+          if (profile && !profile.is_approved) {
+            await supabase.auth.signOut();
+            toast.error("Sua conta ainda não foi aprovada por um administrador. Aguarde a aprovação.");
+            setLoading(false);
+            return;
+          }
+        }
+        
         // Register IP/fingerprint for existing users on login
         try {
           const fingerprint = generateFingerprint();
@@ -228,7 +244,7 @@ const Auth = () => {
           }
         }
         
-        toast.success("Conta criada! Verifique seu email para confirmar o cadastro.");
+        toast.success("Conta criada com sucesso! Aguarde a aprovação de um administrador para acessar o site.");
       }
     } catch (error: any) {
       toast.error(error.message);
