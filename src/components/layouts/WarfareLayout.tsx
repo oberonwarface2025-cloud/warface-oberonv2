@@ -48,6 +48,8 @@ interface Update {
 
 const WarfareLayout = () => {
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [wallpaperType, setWallpaperType] = useState<string>("image");
+  const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
   const [news, setNews] = useState<NewsItem[]>([]);
@@ -71,6 +73,8 @@ const WarfareLayout = () => {
       if (settings) {
         settings.forEach(item => {
           if (item.key === "hero_wallpaper" && item.value) setWallpaper(item.value);
+          if (item.key === "hero_wallpaper_type" && item.value) setWallpaperType(item.value);
+          if (item.key === "hero_wallpaper_video" && item.value) setWallpaperVideo(item.value);
           if (item.key === "trailer_url" && item.value) setTrailerUrl(item.value);
           if (item.key === "stat_players") setStats(s => ({ ...s, players: item.value }));
           if (item.key === "stat_battles") setStats(s => ({ ...s, weapons: item.value }));
@@ -187,19 +191,40 @@ const WarfareLayout = () => {
 
         {/* Right Side - Image */}
         <div className="hidden lg:block absolute inset-0 lg:left-1/2">
-          <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: `url(${wallpaper})` }}
-          />
+          {wallpaperType === "video" && wallpaperVideo ? (
+            <>
+              {wallpaperVideo.endsWith(".gif") ? (
+                <img src={wallpaperVideo} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              ) : (
+                <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline />
+              )}
+            </>
+          ) : (
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${wallpaper})` }}
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/50" />
         </div>
 
         {/* Mobile Background */}
-        <div
-          className="lg:hidden absolute inset-0 bg-cover bg-center -z-10"
-          style={{ backgroundImage: `url(${wallpaper})` }}
-        >
+        <div className="lg:hidden absolute inset-0 -z-10">
+          {wallpaperType === "video" && wallpaperVideo ? (
+            <>
+              {wallpaperVideo.endsWith(".gif") ? (
+                <img src={wallpaperVideo} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              ) : (
+                <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline />
+              )}
+            </>
+          ) : (
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${wallpaper})` }}
+            />
+          )}
           <div className="absolute inset-0 bg-background/90" />
         </div>
 

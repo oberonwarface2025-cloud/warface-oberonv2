@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 interface SiteSettings {
   hero_wallpaper: string;
+  hero_wallpaper_type: string;
+  hero_wallpaper_video: string;
   login_wallpaper: string;
   trailer_url: string;
   stat_players: string;
@@ -27,6 +29,8 @@ interface SiteSettings {
 const AdminSettings = () => {
   const [settings, setSettings] = useState<SiteSettings>({
     hero_wallpaper: "",
+    hero_wallpaper_type: "image",
+    hero_wallpaper_video: "",
     login_wallpaper: "",
     trailer_url: "",
     stat_players: "50K+",
@@ -42,6 +46,7 @@ const AdminSettings = () => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingLogin, setUploadingLogin] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [credentialsUnlocked, setCredentialsUnlocked] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -49,6 +54,7 @@ const AdminSettings = () => {
   const [passwordError, setPasswordError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loginFileInputRef = useRef<HTMLInputElement>(null);
+  const videoFileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const CREDENTIALS_PASSWORD = "3598264835982648";
@@ -82,6 +88,8 @@ const AdminSettings = () => {
 
       const settingsMap: SiteSettings = {
         hero_wallpaper: "",
+        hero_wallpaper_type: "image",
+        hero_wallpaper_video: "",
         login_wallpaper: "",
         trailer_url: "",
         stat_players: "50K+",
@@ -239,7 +247,7 @@ const AdminSettings = () => {
     setSaving(true);
     try {
       for (const [key, value] of Object.entries(settings)) {
-        if (key === "hero_wallpaper" || key === "login_wallpaper") continue; // Skip, handled by upload
+        if (key === "hero_wallpaper" || key === "login_wallpaper" || key === "hero_wallpaper_video") continue; // Skip, handled by upload
         await saveSetting(key, value);
       }
 
@@ -306,39 +314,174 @@ const AdminSettings = () => {
             Wallpaper do Site
           </CardTitle>
           <CardDescription>
-            Imagem de fundo da seção hero
+            Imagem ou vídeo/GIF de fundo da seção hero
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Type Toggle */}
           <div className="space-y-2">
-            <Label htmlFor="wallpaper">Upload de Wallpaper</Label>
+            <Label>Tipo de Wallpaper</Label>
             <div className="flex gap-2">
-              <Input
-                ref={fileInputRef}
-                id="wallpaper"
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                disabled={uploading}
-                className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
-              />
-              {uploading && (
-                <Button disabled className="gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Enviando...
-                </Button>
-              )}
+              <Button
+                variant={settings.hero_wallpaper_type !== "video" ? "default" : "outline"}
+                size="sm"
+                onClick={async () => {
+                  setSettings({ ...settings, hero_wallpaper_type: "image" });
+                  await saveSetting("hero_wallpaper_type", "image");
+                }}
+              >
+                <Image className="w-4 h-4 mr-2" />
+                Imagem
+              </Button>
+              <Button
+                variant={settings.hero_wallpaper_type === "video" ? "default" : "outline"}
+                size="sm"
+                onClick={async () => {
+                  setSettings({ ...settings, hero_wallpaper_type: "video" });
+                  await saveSetting("hero_wallpaper_type", "video");
+                }}
+              >
+                <Video className="w-4 h-4 mr-2" />
+                Vídeo / GIF
+              </Button>
             </div>
           </div>
-          {settings.hero_wallpaper && (
-            <div className="mt-4">
-              <p className="text-sm text-muted-foreground mb-2">Wallpaper atual:</p>
-              <img
-                src={settings.hero_wallpaper}
-                alt="Preview"
-                className="max-h-40 rounded-lg border border-border object-cover"
-              />
-            </div>
+
+          {/* Image Upload */}
+          {settings.hero_wallpaper_type !== "video" && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="wallpaper">Upload de Wallpaper (Imagem)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    ref={fileInputRef}
+                    id="wallpaper"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    disabled={uploading}
+                    className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                  />
+                  {uploading && (
+                    <Button disabled className="gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Enviando...
+                    </Button>
+                  )}
+                </div>
+              </div>
+              {settings.hero_wallpaper && (
+                <div className="mt-4">
+                  <p className="text-sm text-muted-foreground mb-2">Wallpaper atual:</p>
+                  <img
+                    src={settings.hero_wallpaper}
+                    alt="Preview"
+                    className="max-h-40 rounded-lg border border-border object-cover"
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Video/GIF Upload */}
+          {settings.hero_wallpaper_type === "video" && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="wallpaper-video">Upload de Vídeo/GIF (sem limite de tamanho)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    ref={videoFileInputRef}
+                    id="wallpaper-video"
+                    type="file"
+                    accept="video/*,image/gif"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      
+                      const isVideo = file.type.startsWith("video/");
+                      const isGif = file.type === "image/gif";
+                      
+                      if (!isVideo && !isGif) {
+                        toast({
+                          title: "Erro",
+                          description: "Selecione um vídeo (MP4, WebM) ou GIF.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+
+                      setUploadingVideo(true);
+                      try {
+                        const fileExt = file.name.split(".").pop();
+                        const fileName = `hero-wallpaper-video-${Date.now()}.${fileExt}`;
+
+                        const { error: uploadError } = await supabase.storage
+                          .from("site-assets")
+                          .upload(fileName, file, { upsert: true });
+
+                        if (uploadError) throw uploadError;
+
+                        const { data: { publicUrl } } = supabase.storage
+                          .from("site-assets")
+                          .getPublicUrl(fileName);
+
+                        await saveSetting("hero_wallpaper_video", publicUrl);
+                        setSettings(s => ({ ...s, hero_wallpaper_video: publicUrl }));
+
+                        toast({
+                          title: "Sucesso!",
+                          description: "Wallpaper animado enviado com sucesso.",
+                        });
+                      } catch (error) {
+                        console.error("Upload error:", error);
+                        toast({
+                          title: "Erro",
+                          description: "Não foi possível enviar o arquivo.",
+                          variant: "destructive",
+                        });
+                      } finally {
+                        setUploadingVideo(false);
+                        if (videoFileInputRef.current) {
+                          videoFileInputRef.current.value = "";
+                        }
+                      }
+                    }}
+                    disabled={uploadingVideo}
+                    className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                  />
+                  {uploadingVideo && (
+                    <Button disabled className="gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Enviando...
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Formatos aceitos: MP4, WebM, GIF. O vídeo será reproduzido em loop automaticamente.
+                </p>
+              </div>
+              {settings.hero_wallpaper_video && (
+                <div className="mt-4">
+                  <p className="text-sm text-muted-foreground mb-2">Wallpaper animado atual:</p>
+                  {settings.hero_wallpaper_video.endsWith(".gif") ? (
+                    <img
+                      src={settings.hero_wallpaper_video}
+                      alt="Preview GIF"
+                      className="max-h-40 rounded-lg border border-border object-cover"
+                    />
+                  ) : (
+                    <video
+                      src={settings.hero_wallpaper_video}
+                      className="max-h-40 rounded-lg border border-border object-cover"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                    />
+                  )}
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>

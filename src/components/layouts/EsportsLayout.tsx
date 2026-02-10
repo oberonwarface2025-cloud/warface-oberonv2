@@ -64,6 +64,8 @@ const EsportsLayout = () => {
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
   const [showOnlineModal, setShowOnlineModal] = useState(false);
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [wallpaperType, setWallpaperType] = useState<string>("image");
+  const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
@@ -97,9 +99,9 @@ const EsportsLayout = () => {
           if (item.key === "server_status") {
             setServerStatus(item.value as "online" | "offline");
           }
-          if (item.key === "hero_wallpaper" && item.value) {
-            setWallpaper(item.value);
-          }
+          if (item.key === "hero_wallpaper" && item.value) setWallpaper(item.value);
+          if (item.key === "hero_wallpaper_type" && item.value) setWallpaperType(item.value);
+          if (item.key === "hero_wallpaper_video" && item.value) setWallpaperVideo(item.value);
           if (item.key === "trailer_url" && item.value) {
             setTrailerUrl(item.value);
           }
@@ -661,13 +663,25 @@ const EsportsLayout = () => {
       {/* Hero Section with Floating Stats */}
       <section className={`relative min-h-screen flex items-center pt-20 overflow-hidden ${getContentPadding()}`}>
         {/* Background */}
-        <div
-          className={`absolute inset-0 bg-cover bg-center transition-opacity duration-500 ${loading ? 'opacity-0' : 'opacity-100'}`}
-          style={{ backgroundImage: `url(${wallpaper})` }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/60" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/70" />
-        </div>
+        {wallpaperType === "video" && wallpaperVideo ? (
+          <div className={`absolute inset-0 transition-opacity duration-500 ${loading ? 'opacity-0' : 'opacity-100'}`}>
+            {wallpaperVideo.endsWith(".gif") ? (
+              <img src={wallpaperVideo} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            ) : (
+              <video src={wallpaperVideo} className="absolute inset-0 w-full h-full object-cover" autoPlay loop muted playsInline />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/60" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/70" />
+          </div>
+        ) : (
+          <div
+            className={`absolute inset-0 bg-cover bg-center transition-opacity duration-500 ${loading ? 'opacity-0' : 'opacity-100'}`}
+            style={{ backgroundImage: `url(${wallpaper})` }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/60" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/70" />
+          </div>
+        )}
 
         {/* Decorative Elements */}
         <div className="absolute top-1/4 left-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-pulse" />

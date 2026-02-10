@@ -12,6 +12,8 @@ import {
 
 const HeroSection = () => {
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [wallpaperType, setWallpaperType] = useState<string>("image");
+  const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [trailerUrl, setTrailerUrl] = useState<string>("");
   const [showTrailer, setShowTrailer] = useState(false);
@@ -32,12 +34,10 @@ const HeroSection = () => {
       
       if (data) {
         data.forEach(item => {
-          if (item.key === "hero_wallpaper" && item.value) {
-            setWallpaper(item.value);
-          }
-          if (item.key === "trailer_url" && item.value) {
-            setTrailerUrl(item.value);
-          }
+          if (item.key === "hero_wallpaper" && item.value) setWallpaper(item.value);
+          if (item.key === "hero_wallpaper_type" && item.value) setWallpaperType(item.value);
+          if (item.key === "hero_wallpaper_video" && item.value) setWallpaperVideo(item.value);
+          if (item.key === "trailer_url" && item.value) setTrailerUrl(item.value);
           if (item.key === "stat_players") setStats(s => ({ ...s, players: item.value }));
           if (item.key === "stat_battles") setStats(s => ({ ...s, weapons: item.value }));
           if (item.key === "stat_years") setStats(s => ({ ...s, maps: item.value }));
@@ -77,21 +77,45 @@ const HeroSection = () => {
       }`}
     >
       {/* Background */}
-      <div
-        className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-300 ${loading ? 'opacity-0' : 'opacity-100'}`}
-        style={{ backgroundImage: `url(${wallpaper})` }}
-      >
-        <div className={`absolute inset-0 ${
-          isFuturista 
-            ? "bg-gradient-to-r from-background via-background/90 to-transparent" 
-            : "bg-gradient-to-r from-background via-background/80 to-background/40"
-        }`} />
-        <div className={`absolute inset-0 ${
-          isFuturista
-            ? "bg-gradient-to-t from-background via-transparent to-background/80"
-            : "bg-gradient-to-t from-background via-transparent to-background/50"
-        }`} />
-      </div>
+      {wallpaperType === "video" && wallpaperVideo ? (
+        <div className={`absolute inset-0 transition-opacity duration-300 ${loading ? 'opacity-0' : 'opacity-100'}`}>
+          {wallpaperVideo.endsWith(".gif") ? (
+            <img src={wallpaperVideo} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          ) : (
+            <video
+              src={wallpaperVideo}
+              className="absolute inset-0 w-full h-full object-cover"
+              autoPlay loop muted playsInline
+            />
+          )}
+          <div className={`absolute inset-0 ${
+            isFuturista 
+              ? "bg-gradient-to-r from-background via-background/90 to-transparent" 
+              : "bg-gradient-to-r from-background via-background/80 to-background/40"
+          }`} />
+          <div className={`absolute inset-0 ${
+            isFuturista
+              ? "bg-gradient-to-t from-background via-transparent to-background/80"
+              : "bg-gradient-to-t from-background via-transparent to-background/50"
+          }`} />
+        </div>
+      ) : (
+        <div
+          className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-300 ${loading ? 'opacity-0' : 'opacity-100'}`}
+          style={{ backgroundImage: `url(${wallpaper})` }}
+        >
+          <div className={`absolute inset-0 ${
+            isFuturista 
+              ? "bg-gradient-to-r from-background via-background/90 to-transparent" 
+              : "bg-gradient-to-r from-background via-background/80 to-background/40"
+          }`} />
+          <div className={`absolute inset-0 ${
+            isFuturista
+              ? "bg-gradient-to-t from-background via-transparent to-background/80"
+              : "bg-gradient-to-t from-background via-transparent to-background/50"
+          }`} />
+        </div>
+      )}
 
       {/* Futurista decorative elements */}
       {isFuturista && (
