@@ -19,6 +19,7 @@ interface BonusSettings {
   id: string;
   is_enabled: boolean;
   welcome_message: string;
+  discord_link: string;
 }
 
 interface BonusPin {
