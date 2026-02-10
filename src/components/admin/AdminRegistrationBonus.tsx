@@ -11,9 +11,12 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Gift, Plus, Loader2, Check, X, Copy, User, Phone, Trash2, RefreshCw } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Gift, Plus, Loader2, Check, X, Copy, User, Phone, Trash2, RefreshCw, Download, CheckSquare } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import jsPDF from "jspdf";
 
 interface BonusSettings {
   id: string;
@@ -72,6 +75,8 @@ const AdminRegistrationBonus = () => {
     crown_amount: 0,
   });
   const [creating, setCreating] = useState(false);
+  const [selectedPins, setSelectedPins] = useState<Set<string>>(new Set());
+  const [deletingSelected, setDeletingSelected] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -270,6 +275,99 @@ const AdminRegistrationBonus = () => {
     });
   };
 
+  const togglePinSelection = (pinId: string) => {
+    const newSelected = new Set(selectedPins);
+    if (newSelected.has(pinId)) {
+      newSelected.delete(pinId);
+    } else {
+      newSelected.add(pinId);
+    }
+    setSelectedPins(newSelected);
+  };
+
+  const toggleSelectAllAvailable = () => {
+    if (selectedPins.size === availablePins.length && availablePins.length > 0) {
+      setSelectedPins(new Set());
+    } else {
+      setSelectedPins(new Set(availablePins.map(p => p.id)));
+    }
+  };
+
+  const deleteSelectedPins = async () => {
+    if (selectedPins.size === 0) return;
+    setDeletingSelected(true);
+    try {
+      const { error } = await supabase
+        .from("registration_bonus_pins")
+        .delete()
+        .in("id", Array.from(selectedPins));
+      if (error) throw error;
+      toast({
+        title: "PINs removidos",
+        description: `${selectedPins.size} PIN(s) removido(s) com sucesso`,
+      });
+      setSelectedPins(new Set());
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Erro ao remover", description: error.message, variant: "destructive" });
+    } finally {
+      setDeletingSelected(false);
+    }
+  };
+
+  const exportBonusPinsToPDF = () => {
+    const availableForExport = pins.filter(p => !p.is_assigned);
+    if (availableForExport.length === 0) {
+      toast({ title: "Aviso", description: "Nenhum PIN disponível para exportar.", variant: "destructive" });
+      return;
+    }
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    let yPosition = 20;
+    const lineHeight = 6;
+    const marginLeft = 20;
+
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.text("PINs de Bônus de Registro", pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 10;
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Exportado em: ${new Date().toLocaleString("pt-BR")}`, pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 10;
+    doc.text(`Total disponíveis: ${availableForExport.length}`, pageWidth / 2, yPosition, { align: "center" });
+    yPosition += 15;
+
+    // Header
+    doc.setFillColor(220, 38, 38);
+    doc.rect(marginLeft - 5, yPosition - 5, pageWidth - 30, 10, "F");
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(255, 255, 255);
+    doc.text("PINs Disponíveis", marginLeft, yPosition + 2);
+    doc.setTextColor(0, 0, 0);
+    yPosition += 12;
+
+    doc.setFontSize(8);
+    doc.setFont("courier", "normal");
+
+    availableForExport.forEach((pin) => {
+      if (yPosition > 280) {
+        doc.addPage();
+        yPosition = 20;
+      }
+      const line = `${pin.pin_code}  |  Cash: ${pin.cash_amount}  |  GP: ${pin.gp_amount}  |  Crown: ${pin.crown_amount}`;
+      doc.text(line, marginLeft, yPosition);
+      yPosition += lineHeight;
+    });
+
+    const dateStr = format(new Date(), "dd-MM-yyyy_HH-mm", { locale: ptBR });
+    doc.save(`bonus-registro-pins-${dateStr}.pdf`);
+    toast({ title: "PDF exportado!", description: `${availableForExport.length} PINs exportados.` });
+  };
+
   const availablePins = pins.filter(p => !p.is_assigned);
   const assignedPins = pins.filter(p => p.is_assigned);
 
@@ -385,7 +483,33 @@ const AdminRegistrationBonus = () => {
             <TabsTrigger value="pins">PINs de Bônus</TabsTrigger>
             <TabsTrigger value="users">Usuários Bonificados</TabsTrigger>
           </TabsList>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {selectedPins.size > 0 && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm" disabled={deletingSelected}>
+                    {deletingSelected ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                    Apagar {selectedPins.size} selecionado(s)
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Tem certeza que deseja apagar {selectedPins.size} PIN(s) selecionado(s)? Esta ação não pode ser desfeita.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={deleteSelectedPins}>Apagar</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+            <Button variant="outline" size="sm" onClick={exportBonusPinsToPDF}>
+              <Download className="w-4 h-4 mr-2" />
+              Exportar PDF
+            </Button>
             <Button variant="outline" size="sm" onClick={fetchData}>
               <RefreshCw className="w-4 h-4 mr-2" />
               Atualizar
@@ -478,6 +602,12 @@ const AdminRegistrationBonus = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-10">
+                        <Checkbox
+                          checked={availablePins.length > 0 && selectedPins.size === availablePins.length}
+                          onCheckedChange={toggleSelectAllAvailable}
+                        />
+                      </TableHead>
                       <TableHead>PIN</TableHead>
                       <TableHead>Cash</TableHead>
                       <TableHead>GP</TableHead>
@@ -490,6 +620,14 @@ const AdminRegistrationBonus = () => {
                   <TableBody>
                     {pins.map((pin) => (
                       <TableRow key={pin.id}>
+                        <TableCell>
+                          {!pin.is_assigned && (
+                            <Checkbox
+                              checked={selectedPins.has(pin.id)}
+                              onCheckedChange={() => togglePinSelection(pin.id)}
+                            />
+                          )}
+                        </TableCell>
                         <TableCell className="font-mono font-bold">
                           {pin.pin_code}
                         </TableCell>
