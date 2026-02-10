@@ -735,6 +735,7 @@ export type Database = {
           discord_username: string | null
           email: string
           id: string
+          is_approved: boolean
           nick: string | null
           nick_confirmed: boolean
           phone_number: string | null
@@ -747,6 +748,7 @@ export type Database = {
           discord_username?: string | null
           email: string
           id: string
+          is_approved?: boolean
           nick?: string | null
           nick_confirmed?: boolean
           phone_number?: string | null
@@ -759,6 +761,7 @@ export type Database = {
           discord_username?: string | null
           email?: string
           id?: string
+          is_approved?: boolean
           nick?: string | null
           nick_confirmed?: boolean
           phone_number?: string | null
