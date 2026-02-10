@@ -484,15 +484,17 @@ const Vip = () => {
                   <Separator className="bg-amber-500/20" />
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <Sword className="w-5 h-5 text-orange-400" />
+                     <Sword className="w-5 h-5 text-orange-400" />
                       <div>
                         <p className="font-bold text-orange-400 font-rajdhani">
-                          Armas Permanentes ({subscription.shop_plans.weapon_count})
+                          Armas ({isRenewal ? "Renovação" : "Ativação"})
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {subscription.weapons_claimed 
                             ? "Armas já selecionadas este mês" 
-                            : "Selecione suas armas deste mês"}
+                            : isRenewal 
+                              ? `Selecione ${permanentWeaponCount} arma(s) permanente(s)`
+                              : `Selecione ${permanentWeaponCount} permanente(s) + ${tempWeaponCount} temporária(s)`}
                         </p>
                       </div>
                     </div>
