@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil, Key } from "lucide-react";
+import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil, Key, MailCheck } from "lucide-react";
 import {
   Table,
   TableBody,
