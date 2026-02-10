@@ -457,7 +457,8 @@ const Shop = () => {
           shopPlanId: plan.id,
           couponCode: appliedCoupon?.code || null,
           selectedWeapons: plan.has_permanent_weapons ? weaponsToSend : null,
-          quantity: quantity
+          quantity: quantity,
+          loyaltyMode: loyaltyMode
         }
       });
       if (error) throw error;
