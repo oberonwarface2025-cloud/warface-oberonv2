@@ -510,6 +510,56 @@ const AdminSponsor = () => {
 
                   <Separator />
 
+                  {/* Loyalty Package Config */}
+                  <h4 className="font-medium flex items-center gap-2">
+                    <Trophy className="w-4 h-4" />
+                    Pacote Fidelidade
+                  </h4>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="loyalty_months">Duração (meses)</Label>
+                    <Input
+                      id="loyalty_months"
+                      type="number"
+                      min="2"
+                      max="24"
+                      value={formData.loyalty_months}
+                      onChange={(e) => setFormData({ ...formData, loyalty_months: parseInt(e.target.value) || 12 })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Total de meses do pacote fidelidade (ex: 12 = ativação + 11 renovações)
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="loyalty_discount_percent">Desconto Fidelidade (%)</Label>
+                    <Input
+                      id="loyalty_discount_percent"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={formData.loyalty_discount_percent}
+                      onChange={(e) => setFormData({ ...formData, loyalty_discount_percent: parseFloat(e.target.value) || 0 })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Desconto aplicado sobre o valor total do pacote fidelidade. 0 = desativado.
+                    </p>
+                    {formData.loyalty_discount_percent > 0 && (
+                      <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-sm">
+                        <p className="text-green-500 font-medium">Simulação:</p>
+                        <p className="text-muted-foreground">
+                          Ativação: R$ {formData.activation_price.toFixed(2)} + {formData.loyalty_months - 1} meses × R$ {formData.price.toFixed(2)} = R$ {(formData.activation_price + formData.price * (formData.loyalty_months - 1)).toFixed(2)}
+                        </p>
+                        <p className="text-green-500 font-bold">
+                          Com {formData.loyalty_discount_percent}% desconto: R$ {(
+                            (formData.activation_price + formData.price * (formData.loyalty_months - 1)) * (1 - formData.loyalty_discount_percent / 100)
+                          ).toFixed(2)}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <div>
                       <Label htmlFor="has_weapons">Armas Permanentes</Label>
