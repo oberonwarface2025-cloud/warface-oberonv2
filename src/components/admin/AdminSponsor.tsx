@@ -12,7 +12,12 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Crown, Users, Calendar, Sword, Coins, Save, Plus, Trash2, AlertCircle, Trophy, Bell, Pencil, UserPlus, RefreshCw } from "lucide-react";
+import { Crown, Users, Calendar as CalendarIcon2, Sword, Coins, Save, Plus, Trash2, AlertCircle, Trophy, Bell, Pencil, UserPlus, RefreshCw, CalendarIcon } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1077,11 +1082,34 @@ const AdminSponsor = () => {
             </div>
             <div className="space-y-2">
               <Label>Data de Vencimento</Label>
-              <Input
-                type="date"
-                value={newSubExpiresAt}
-                onChange={(e) => setNewSubExpiresAt(e.target.value)}
-              />
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !newSubExpiresAt && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {newSubExpiresAt ? format(new Date(newSubExpiresAt + "T12:00:00"), "dd/MM/yyyy") : "Selecione a data"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={newSubExpiresAt ? new Date(newSubExpiresAt + "T12:00:00") : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        setNewSubExpiresAt(format(date, "yyyy-MM-dd"));
+                      }
+                    }}
+                    locale={ptBR}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
           <DialogFooter>
@@ -1123,11 +1151,34 @@ const AdminSponsor = () => {
               </div>
               <div className="space-y-2">
                 <Label>Data de Vencimento</Label>
-                <Input
-                  type="date"
-                  value={editExpiresAt}
-                  onChange={(e) => setEditExpiresAt(e.target.value)}
-                />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !editExpiresAt && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {editExpiresAt ? format(new Date(editExpiresAt + "T12:00:00"), "dd/MM/yyyy") : "Selecione a data"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={editExpiresAt ? new Date(editExpiresAt + "T12:00:00") : undefined}
+                      onSelect={(date) => {
+                        if (date) {
+                          setEditExpiresAt(format(date, "yyyy-MM-dd"));
+                        }
+                      }}
+                      locale={ptBR}
+                      initialFocus
+                      className={cn("p-3 pointer-events-auto")}
+                    />
+                  </PopoverContent>
+                </Popover>
                 <p className="text-xs text-muted-foreground">
                   💡 Dica: Coloque uma data próxima (ex: amanhã) para testar as notificações de renovação.
                 </p>
