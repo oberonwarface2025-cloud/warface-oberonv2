@@ -88,6 +88,7 @@ const AdminSponsor = () => {
   const [editStatus, setEditStatus] = useState("active");
   const [checkingRenewal, setCheckingRenewal] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUserLabel, setSelectedUserLabel] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: "Patrocinador",
@@ -282,6 +283,8 @@ const AdminSponsor = () => {
       setAddSubOpen(false);
       setNewSubNick("");
       setNewSubExpiresAt("");
+      setSelectedUserId(null);
+      setSelectedUserLabel(null);
     },
     onError: (error) => {
       toast({ title: "Erro", description: error.message, variant: "destructive" });
@@ -1022,28 +1025,54 @@ const AdminSponsor = () => {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Buscar Usuário (nick ou email)</Label>
-              <Input
-                value={newSubNick}
-                onChange={(e) => setNewSubNick(e.target.value)}
-                placeholder="Digite pelo menos 2 caracteres..."
-              />
-              {searchProfiles && searchProfiles.length > 0 && (
-                <div className="border rounded-md max-h-40 overflow-y-auto">
-                  {searchProfiles.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="w-full text-left px-3 py-2 hover:bg-muted/50 text-sm border-b last:border-b-0"
-                      onClick={() => {
-                        setNewSubNick(p.nick || p.email);
-                        setSelectedUserId(p.id);
-                      }}
-                    >
-                      <span className="font-medium">{p.nick || "Sem nick"}</span>
-                      <span className="text-muted-foreground ml-2">{p.email}</span>
-                    </button>
-                  ))}
+              {selectedUserId && selectedUserLabel ? (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 border">
+                  <div className="flex-1">
+                    <p className="font-medium text-sm">{selectedUserLabel}</p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedUserId(null);
+                      setSelectedUserLabel(null);
+                      setNewSubNick("");
+                    }}
+                  >
+                    Trocar
+                  </Button>
                 </div>
+              ) : (
+                <>
+                  <Input
+                    value={newSubNick}
+                    onChange={(e) => {
+                      setNewSubNick(e.target.value);
+                      setSelectedUserId(null);
+                      setSelectedUserLabel(null);
+                    }}
+                    placeholder="Digite pelo menos 2 caracteres..."
+                  />
+                  {searchProfiles && searchProfiles.length > 0 && !selectedUserId && (
+                    <div className="border rounded-md max-h-40 overflow-y-auto">
+                      {searchProfiles.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className="w-full text-left px-3 py-2 hover:bg-muted/50 text-sm border-b last:border-b-0"
+                          onClick={() => {
+                            setSelectedUserId(p.id);
+                            setSelectedUserLabel(`${p.nick || "Sem nick"} — ${p.email}`);
+                            setNewSubNick(p.nick || p.email);
+                          }}
+                        >
+                          <span className="font-medium">{p.nick || "Sem nick"}</span>
+                          <span className="text-muted-foreground ml-2">{p.email}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
             <div className="space-y-2">
