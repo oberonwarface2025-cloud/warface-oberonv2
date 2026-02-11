@@ -694,7 +694,7 @@ const AdminSponsor = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
+                      <CalendarIcon2 className="w-4 h-4" />
                       Detalhes do Plano
                     </h4>
                     <div className="space-y-3 p-4 rounded-lg bg-muted/50">
@@ -767,7 +767,7 @@ const AdminSponsor = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
+                      <CalendarIcon2 className="w-4 h-4" />
                       Informações Básicas
                     </h4>
                     
