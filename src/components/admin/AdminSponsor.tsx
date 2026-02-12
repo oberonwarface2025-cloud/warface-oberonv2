@@ -1101,7 +1101,10 @@ const AdminSponsor = () => {
                     selected={newSubExpiresAt ? new Date(newSubExpiresAt + "T12:00:00") : undefined}
                     onSelect={(date) => {
                       if (date) {
-                        setNewSubExpiresAt(format(date, "yyyy-MM-dd"));
+                        const y = date.getFullYear();
+                        const m = String(date.getMonth() + 1).padStart(2, "0");
+                        const d = String(date.getDate()).padStart(2, "0");
+                        setNewSubExpiresAt(`${y}-${m}-${d}`);
                       }
                     }}
                     locale={ptBR}
@@ -1170,7 +1173,10 @@ const AdminSponsor = () => {
                       selected={editExpiresAt ? new Date(editExpiresAt + "T12:00:00") : undefined}
                       onSelect={(date) => {
                         if (date) {
-                          setEditExpiresAt(format(date, "yyyy-MM-dd"));
+                          const y = date.getFullYear();
+                          const m = String(date.getMonth() + 1).padStart(2, "0");
+                          const d = String(date.getDate()).padStart(2, "0");
+                          setEditExpiresAt(`${y}-${m}-${d}`);
                         }
                       }}
                       locale={ptBR}
