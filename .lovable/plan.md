@@ -1,47 +1,65 @@
 
 
-## Popup de Recompensa Apenas para Contas Novas
+## Enviar comando ao bot como usuário do Telegram
 
-### Problema
-Atualmente, o popup aparece para **todos** os usuarios logados que nunca viram o popup (sem entrada no localStorage). Isso faz com que contas antigas tambem vejam o popup ao logar.
+### Problema atual
+O sistema usa a Bot API para enviar `/activatepin nick pin` - mas como bots nao leem mensagens de outros bots no Telegram, o comando nunca e executado.
 
 ### Solucao
-Adicionar uma coluna `enabled_at` na tabela `registration_bonus_settings` que registra quando o admin ativou o sistema. No popup, comparar o `created_at` do usuario com esse `enabled_at` -- so mostrar para usuarios criados **apos** a ativacao do sistema.
+Usar a **Telegram Client API (MTProto)** para enviar a mensagem como um usuario real do Telegram diretamente ao bot de ativacao. Assim o bot recebe a mensagem como se um usuario estivesse digitando o comando.
 
-### O que sera feito
+### Pre-requisitos (voce precisara fornecer)
+1. **API ID e API Hash** - obtidos em https://my.telegram.org (secao "API development tools")
+2. **Session String** - gerada uma unica vez fazendo login com seu numero de telefone. Vou criar uma edge function auxiliar para gerar essa string.
+3. **Username ou ID do bot de ativacao** - para quem o comando sera enviado
 
-1. **Migracao no banco**: Adicionar coluna `enabled_at` (TIMESTAMPTZ) na tabela `registration_bonus_settings`, com valor inicial = `now()` (data atual)
+### Etapas de implementacao
 
-2. **Admin (`AdminRegistrationBonus.tsx`)**: Ao ativar o sistema (toggle on), salvar o timestamp atual em `enabled_at`
+**1. Criar edge function `generate-telegram-session`**
+- Funcao auxiliar para gerar a session string uma unica vez
+- O usuario informa API ID, API Hash e numero de telefone
+- Recebe codigo de verificacao do Telegram e gera a session string
+- Essa string sera salva como secret para uso futuro
 
-3. **Popup (`RegistrationBonusPopup.tsx`)**: Adicionar verificacao:
-   - Buscar `enabled_at` junto com as outras configuracoes
-   - Comparar `user.created_at` com `enabled_at`
-   - So mostrar o popup se `user.created_at >= enabled_at`
-   - Contas criadas antes da ativacao do sistema serao ignoradas automaticamente
+**2. Atualizar edge function `activate-pin`**
+- Substituir o envio via Bot API pelo envio via Client API (MTProto)
+- Usar a biblioteca GramJS (compativel com Deno) para conectar como usuario
+- Enviar `/activatepin nick pin` diretamente na conversa privada com o bot de ativacao
+- O bot recebera a mensagem como se fosse de um usuario real
+
+**3. Atualizar `mercadopago-webhook`**
+- Mesma alteracao: usar Client API ao inves de Bot API para auto-ativacao apos compra
+
+**4. Atualizar Admin Panel**
+- Adicionar campos para configurar: API ID, API Hash, Session String e Username/ID do bot de ativacao
+- Remover campos de Token/Chat ID do bot antigo (ou manter como fallback)
+
+### Fluxo apos implementacao
+
+```text
+Compra aprovada
+    |
+    v
+Site conecta ao Telegram como usuario (MTProto)
+    |
+    v
+Envia "/activatepin nick pin" na DM do bot
+    |
+    v
+Bot recebe como mensagem de usuario real
+    |
+    v
+Bot executa o comando e ativa o PIN
+```
+
+### Secrets necessarios
+- `TELEGRAM_API_ID` - ID da API do Telegram
+- `TELEGRAM_API_HASH` - Hash da API do Telegram  
+- `TELEGRAM_SESSION_STRING` - String de sessao (gerada uma vez)
+- Username ou ID do bot de ativacao (salvo no banco site_settings)
 
 ### Detalhes tecnicos
+- Biblioteca: GramJS via esm.sh para compatibilidade com Deno edge functions
+- A session string mantem a autenticacao sem precisar re-logar
+- O envio sera feito via `client.sendMessage(botUsername, { message: "/activatepin nick pin" })`
 
-**Logica no popup:**
-```typescript
-// Verificar se a conta foi criada apos a ativacao do sistema
-const userCreatedAt = new Date(user.created_at);
-const enabledAt = new Date(settings.enabled_at);
-if (userCreatedAt < enabledAt) return; // conta antiga, nao mostrar
-```
-
-**Migracao SQL:**
-```sql
-ALTER TABLE public.registration_bonus_settings 
-ADD COLUMN enabled_at TIMESTAMPTZ DEFAULT now();
-```
-
-**No admin, ao ativar:**
-```typescript
-// Quando o toggle muda para ativado, salvar enabled_at = now()
-if (newValue === true) {
-  updates.enabled_at = new Date().toISOString();
-}
-```
-
-Isso garante que apenas contas criadas **apos** o admin ativar o sistema verao o popup.
