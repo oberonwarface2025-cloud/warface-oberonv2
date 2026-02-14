@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot } from "lucide-react";
 import { toast } from "sonner";
 
 interface ShopPlan {
@@ -24,6 +24,7 @@ interface ShopPlan {
   order_index: number;
   has_permanent_weapons: boolean;
   weapon_count: number;
+  auto_activate: boolean;
 }
 
 interface DiscountCoupon {
@@ -63,6 +64,7 @@ const AdminShop = () => {
     order_index: "0",
     has_permanent_weapons: false,
     weapon_count: "1",
+    auto_activate: false,
   });
 
   // Coupon states
@@ -238,6 +240,7 @@ const AdminShop = () => {
         order_index: parseInt(formData.order_index) || 0,
         has_permanent_weapons: formData.has_permanent_weapons,
         weapon_count: formData.has_permanent_weapons ? parseInt(formData.weapon_count) || 1 : 0,
+        auto_activate: formData.auto_activate,
       };
 
       if (editingPlan) {
@@ -290,6 +293,7 @@ const AdminShop = () => {
       order_index: plan.order_index.toString(),
       has_permanent_weapons: plan.has_permanent_weapons || false,
       weapon_count: (plan.weapon_count || 1).toString(),
+      auto_activate: plan.auto_activate || false,
     });
     setIsDialogOpen(true);
   };
@@ -323,6 +327,7 @@ const AdminShop = () => {
       order_index: "0",
       has_permanent_weapons: false,
       weapon_count: "1",
+      auto_activate: false,
     });
   };
 
@@ -682,6 +687,26 @@ const AdminShop = () => {
                           Quantas armas o usuário pode escolher
                         </p>
                       </div>
+                    )}
+                  </div>
+                  <div className="space-y-3 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id="auto_activate"
+                        checked={formData.auto_activate}
+                        onCheckedChange={(checked) =>
+                          setFormData({ ...formData, auto_activate: checked })
+                        }
+                      />
+                      <Label htmlFor="auto_activate" className="flex items-center gap-2">
+                        <Bot className="w-4 h-4 text-blue-500" />
+                        Ativação Automática via Bot
+                      </Label>
+                    </div>
+                    {formData.auto_activate && (
+                      <p className="text-xs text-muted-foreground">
+                        Ao aprovar a compra, o sistema enviará automaticamente o comando <code>/activatepin nick pin</code> para o bot do Telegram configurado.
+                      </p>
                     )}
                   </div>
                 </div>
