@@ -581,8 +581,20 @@ Deno.serve(async (req) => {
         if (shopPlan.auto_activate && assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
           console.log('Auto-activate enabled for plan:', shopPlan.name, 'Sending activation commands...')
           try {
-            const activateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN')
-            const activateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID')
+            // Read activate bot credentials from database first, fallback to env vars
+            const { data: activateSettings } = await supabaseAdmin
+              .from('site_settings')
+              .select('key, value')
+              .in('key', ['telegram_activate_bot_token', 'telegram_activate_chat_id'])
+
+            let activateBotToken = ''
+            let activateChatId = ''
+            activateSettings?.forEach((item: { key: string; value: string }) => {
+              if (item.key === 'telegram_activate_bot_token' && item.value) activateBotToken = item.value
+              if (item.key === 'telegram_activate_chat_id' && item.value) activateChatId = item.value
+            })
+            if (!activateBotToken) activateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
+            if (!activateChatId) activateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
 
             if (activateBotToken && activateChatId) {
               for (const pin of assignedPinsDetails) {
