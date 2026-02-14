@@ -1012,35 +1012,74 @@ const AdminSettings = () => {
                 </div>
               </div>
 
-              <Button
-                variant="outline"
-                className="border-blue-500/50 hover:bg-blue-500/10"
-                onClick={async () => {
-                  setSaving(true);
-                  try {
-                    await saveSetting("telegram_activate_bot_token", settings.telegram_activate_bot_token);
-                    await saveSetting("telegram_activate_chat_id", settings.telegram_activate_chat_id);
-                    await saveSetting("telegram_activate_bot_username", settings.telegram_activate_bot_username);
-                    await saveSetting("telegram_mtproto_enabled", settings.telegram_mtproto_enabled);
-                    toast({
-                      title: "Sucesso!",
-                      description: "Configurações de ativação salvas.",
-                    });
-                  } catch (error) {
-                    toast({
-                      title: "Erro",
-                      description: "Não foi possível salvar.",
-                      variant: "destructive",
-                    });
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-                disabled={saving}
-              >
-                <Save className="w-4 h-4 mr-2" />
-                Salvar Configurações de Ativação
-              </Button>
+              <div className="flex gap-2 flex-wrap">
+                <Button
+                  variant="outline"
+                  className="border-blue-500/50 hover:bg-blue-500/10"
+                  onClick={async () => {
+                    setSaving(true);
+                    try {
+                      await saveSetting("telegram_activate_bot_token", settings.telegram_activate_bot_token);
+                      await saveSetting("telegram_activate_chat_id", settings.telegram_activate_chat_id);
+                      await saveSetting("telegram_activate_bot_username", settings.telegram_activate_bot_username);
+                      await saveSetting("telegram_mtproto_enabled", settings.telegram_mtproto_enabled);
+                      toast({
+                        title: "Sucesso!",
+                        description: "Configurações de ativação salvas.",
+                      });
+                    } catch (error) {
+                      toast({
+                        title: "Erro",
+                        description: "Não foi possível salvar.",
+                        variant: "destructive",
+                      });
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  disabled={saving}
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Salvar Configurações de Ativação
+                </Button>
+
+                <Button
+                  variant="outline"
+                  className="border-green-500/50 hover:bg-green-500/10 text-green-600"
+                  onClick={async () => {
+                    try {
+                      const { data: { session } } = await supabase.auth.getSession();
+                      if (!session) {
+                        toast({ title: "Erro", description: "Sessão expirada.", variant: "destructive" });
+                        return;
+                      }
+                      toast({ title: "Enviando...", description: "Enviando comando /help ao Telegram..." });
+                      const response = await fetch(
+                        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-send-command`,
+                        {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${session.access_token}`,
+                          },
+                          body: JSON.stringify({ command: '/help' }),
+                        }
+                      );
+                      const result = await response.json();
+                      if (result.success) {
+                        toast({ title: "Enviado!", description: "Comando /help enviado com sucesso ao Telegram." });
+                      } else {
+                        toast({ title: "Erro", description: result.error || "Falha ao enviar comando.", variant: "destructive" });
+                      }
+                    } catch (error) {
+                      toast({ title: "Erro", description: "Falha ao enviar comando.", variant: "destructive" });
+                    }
+                  }}
+                >
+                  <Bot className="w-4 h-4 mr-2" />
+                  Enviar /help
+                </Button>
+              </div>
               <p className="text-xs text-muted-foreground">
                 {settings.telegram_mtproto_enabled === "true" 
                   ? "O MTProto envia comandos como usuário real. O Bot API é usado como fallback."
