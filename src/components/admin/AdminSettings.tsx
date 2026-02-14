@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck, Package, Cpu } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck, Package, Cpu, Bot } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +24,8 @@ interface SiteSettings {
   download_features: string;
   download_requirements: string;
   credit_card_enabled: string;
+  telegram_activate_bot_token: string;
+  telegram_activate_chat_id: string;
 }
 
 const AdminSettings = () => {
@@ -41,6 +43,8 @@ const AdminSettings = () => {
     download_features: "Todos os mapas e modos\nConteúdo exclusivo\nSuporte para mods\nMultiplayer e offline",
     download_requirements: "Windows 10 64-bit\nIntel Core i5-6600K\n8 GB RAM\nNVIDIA GTX 1060 6GB",
     credit_card_enabled: "false",
+    telegram_activate_bot_token: "",
+    telegram_activate_chat_id: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,6 +52,7 @@ const AdminSettings = () => {
   const [uploadingLogin, setUploadingLogin] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [showToken, setShowToken] = useState(false);
+  const [showTelegramToken, setShowTelegramToken] = useState(false);
   const [credentialsUnlocked, setCredentialsUnlocked] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
@@ -100,6 +105,8 @@ const AdminSettings = () => {
         download_features: "Todos os mapas e modos\nConteúdo exclusivo\nSuporte para mods\nMultiplayer e offline",
         download_requirements: "Windows 10 64-bit\nIntel Core i5-6600K\n8 GB RAM\nNVIDIA GTX 1060 6GB",
         credit_card_enabled: "false",
+        telegram_activate_bot_token: "",
+        telegram_activate_chat_id: "",
       };
 
       data?.forEach((item) => {
@@ -867,6 +874,109 @@ const AdminSettings = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Telegram Activate Bot Settings */}
+      <Card className="border-blue-500/50 bg-blue-500/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bot className="w-5 h-5" />
+            Telegram - Bot de Ativação
+            {credentialsUnlocked ? (
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-500 font-normal flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" />
+                Acesso Liberado
+              </span>
+            ) : (
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-500 font-normal flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                Bloqueado
+              </span>
+            )}
+          </CardTitle>
+          <CardDescription>
+            Configurações do bot Telegram para ativação automática de PINs
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {!credentialsUnlocked ? (
+            <div className="text-center py-6 space-y-3">
+              <Lock className="w-12 h-12 mx-auto text-blue-500/50" />
+              <p className="text-muted-foreground text-sm">
+                Desbloqueie as credenciais acima para editar.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="tg_bot_token">Bot Token</Label>
+                <div className="relative">
+                  <Input
+                    id="tg_bot_token"
+                    type={showTelegramToken ? "text" : "password"}
+                    value={settings.telegram_activate_bot_token}
+                    onChange={(e) =>
+                      setSettings({ ...settings, telegram_activate_bot_token: e.target.value })
+                    }
+                    placeholder="123456:ABC-DEF..."
+                    className="pr-10 font-mono text-sm"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                    onClick={() => setShowTelegramToken(!showTelegramToken)}
+                  >
+                    {showTelegramToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="tg_chat_id">Chat ID</Label>
+                <Input
+                  id="tg_chat_id"
+                  value={settings.telegram_activate_chat_id}
+                  onChange={(e) =>
+                    setSettings({ ...settings, telegram_activate_chat_id: e.target.value })
+                  }
+                  placeholder="-1001234567890"
+                  className="font-mono text-sm"
+                />
+              </div>
+              <Button
+                variant="outline"
+                className="border-blue-500/50 hover:bg-blue-500/10"
+                onClick={async () => {
+                  setSaving(true);
+                  try {
+                    await saveSetting("telegram_activate_bot_token", settings.telegram_activate_bot_token);
+                    await saveSetting("telegram_activate_chat_id", settings.telegram_activate_chat_id);
+                    toast({
+                      title: "Sucesso!",
+                      description: "Credenciais do bot de ativação salvas.",
+                    });
+                  } catch (error) {
+                    toast({
+                      title: "Erro",
+                      description: "Não foi possível salvar.",
+                      variant: "destructive",
+                    });
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                disabled={saving}
+              >
+                <Save className="w-4 h-4 mr-2" />
+                Salvar Telegram
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Crie o bot via @BotFather no Telegram. O Chat ID é o grupo onde o bot envia os comandos de ativação.
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="flex justify-end">
         <Button onClick={saveAllSettings} disabled={saving} className="gap-2">
