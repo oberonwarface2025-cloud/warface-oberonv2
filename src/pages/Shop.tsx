@@ -274,6 +274,11 @@ const Shop = () => {
       navigate("/auth");
       return;
     }
+    if (!nickConfirmed || !userNick) {
+      toast.error("Confirme seu nick antes de comprar");
+      setShowNickVerification(true);
+      return;
+    }
     if (!availablePins[plan.id] || availablePins[plan.id] === 0) {
       toast.error("Pacote esgotado no momento");
       return;
