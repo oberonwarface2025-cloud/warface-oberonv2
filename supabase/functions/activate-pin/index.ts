@@ -1,3 +1,5 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -8,14 +10,38 @@ interface ActivatePinRequest {
   pinCodes: Array<{ pinCode: string; currencyType: string }>
 }
 
+async function getTelegramCredentials() {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+  const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const supabase = createClient(supabaseUrl, supabaseKey)
+
+  const { data } = await supabase
+    .from('site_settings')
+    .select('key, value')
+    .in('key', ['telegram_activate_bot_token', 'telegram_activate_chat_id'])
+
+  let botToken = ''
+  let chatId = ''
+
+  data?.forEach((item: { key: string; value: string }) => {
+    if (item.key === 'telegram_activate_bot_token' && item.value) botToken = item.value
+    if (item.key === 'telegram_activate_chat_id' && item.value) chatId = item.value
+  })
+
+  // Fallback to env vars
+  if (!botToken) botToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
+  if (!chatId) chatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
+
+  return { botToken, chatId }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
 
   try {
-    const botToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN')
-    const chatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID')
+    const { botToken, chatId } = await getTelegramCredentials()
 
     if (!botToken || !chatId) {
       console.error('Telegram activate bot credentials not configured')
