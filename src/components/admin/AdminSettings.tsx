@@ -26,6 +26,8 @@ interface SiteSettings {
   credit_card_enabled: string;
   telegram_activate_bot_token: string;
   telegram_activate_chat_id: string;
+  telegram_activate_bot_username: string;
+  telegram_mtproto_enabled: string;
 }
 
 const AdminSettings = () => {
@@ -45,6 +47,8 @@ const AdminSettings = () => {
     credit_card_enabled: "false",
     telegram_activate_bot_token: "",
     telegram_activate_chat_id: "",
+    telegram_activate_bot_username: "",
+    telegram_mtproto_enabled: "false",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -107,6 +111,8 @@ const AdminSettings = () => {
         credit_card_enabled: "false",
         telegram_activate_bot_token: "",
         telegram_activate_chat_id: "",
+        telegram_activate_bot_username: "",
+        telegram_mtproto_enabled: "false",
       };
 
       data?.forEach((item) => {
@@ -880,7 +886,7 @@ const AdminSettings = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bot className="w-5 h-5" />
-            Telegram - Bot de Ativação
+            Telegram - Ativação de PINs
             {credentialsUnlocked ? (
               <span className="ml-2 px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-500 font-normal flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" />
@@ -894,7 +900,7 @@ const AdminSettings = () => {
             )}
           </CardTitle>
           <CardDescription>
-            Configurações do bot Telegram para ativação automática de PINs
+            Configure o envio de comandos de ativação ao bot do Telegram
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -907,42 +913,105 @@ const AdminSettings = () => {
             </div>
           ) : (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="tg_bot_token">Bot Token</Label>
-                <div className="relative">
-                  <Input
-                    id="tg_bot_token"
-                    type={showTelegramToken ? "text" : "password"}
-                    value={settings.telegram_activate_bot_token}
-                    onChange={(e) =>
-                      setSettings({ ...settings, telegram_activate_bot_token: e.target.value })
-                    }
-                    placeholder="123456:ABC-DEF..."
-                    className="pr-10 font-mono text-sm"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                    onClick={() => setShowTelegramToken(!showTelegramToken)}
-                  >
-                    {showTelegramToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </Button>
+              {/* MTProto Toggle */}
+              <div className="flex items-center justify-between p-4 rounded-lg border border-blue-500/30 bg-blue-500/5">
+                <div>
+                  <h4 className="font-medium text-sm">Modo MTProto (Client API)</h4>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Envia comandos como usuário real, garantindo que o bot de ativação receba e execute o comando.
+                  </p>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="tg_chat_id">Chat ID</Label>
-                <Input
-                  id="tg_chat_id"
-                  value={settings.telegram_activate_chat_id}
-                  onChange={(e) =>
-                    setSettings({ ...settings, telegram_activate_chat_id: e.target.value })
-                  }
-                  placeholder="-1001234567890"
-                  className="font-mono text-sm"
+                <Switch
+                  checked={settings.telegram_mtproto_enabled === "true"}
+                  onCheckedChange={async (checked) => {
+                    const newValue = checked ? "true" : "false";
+                    setSettings({ ...settings, telegram_mtproto_enabled: newValue });
+                    await saveSetting("telegram_mtproto_enabled", newValue);
+                    toast({
+                      title: checked ? "MTProto Ativado" : "MTProto Desativado",
+                      description: checked 
+                        ? "Os comandos serão enviados como usuário real via Client API." 
+                        : "Os comandos serão enviados via Bot API (método antigo).",
+                    });
+                  }}
                 />
               </div>
+
+              {/* MTProto-specific fields */}
+              {settings.telegram_mtproto_enabled === "true" && (
+                <div className="space-y-4 p-4 rounded-lg border border-blue-500/20 bg-blue-500/5">
+                  <h4 className="font-medium text-sm flex items-center gap-2">
+                    <Cpu className="w-4 h-4" />
+                    Configurações MTProto
+                  </h4>
+                  <div className="space-y-2">
+                    <Label htmlFor="tg_bot_username">Username do Bot de Ativação</Label>
+                    <Input
+                      id="tg_bot_username"
+                      value={settings.telegram_activate_bot_username}
+                      onChange={(e) =>
+                        setSettings({ ...settings, telegram_activate_bot_username: e.target.value })
+                      }
+                      placeholder="@ActivatePinBot"
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Username do bot que executa o comando /activatepin. Exemplo: @MeuBotDeAtivacao
+                    </p>
+                  </div>
+                  <div className="p-3 rounded bg-muted/50 text-xs text-muted-foreground space-y-1">
+                    <p>✅ Os secrets <strong>TELEGRAM_API_ID</strong>, <strong>TELEGRAM_API_HASH</strong> e <strong>TELEGRAM_SESSION_STRING</strong> já estão configurados.</p>
+                    <p>📡 O site enviará <code>/activatepin nick pin</code> diretamente ao bot como se fosse um usuário real.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Legacy Bot API fields */}
+              <div className={`space-y-4 ${settings.telegram_mtproto_enabled === "true" ? "opacity-60" : ""}`}>
+                <h4 className="font-medium text-sm">
+                  Bot API (Método Legado)
+                  {settings.telegram_mtproto_enabled === "true" && (
+                    <span className="ml-2 text-xs text-muted-foreground font-normal">— usado como fallback</span>
+                  )}
+                </h4>
+                <div className="space-y-2">
+                  <Label htmlFor="tg_bot_token">Bot Token</Label>
+                  <div className="relative">
+                    <Input
+                      id="tg_bot_token"
+                      type={showTelegramToken ? "text" : "password"}
+                      value={settings.telegram_activate_bot_token}
+                      onChange={(e) =>
+                        setSettings({ ...settings, telegram_activate_bot_token: e.target.value })
+                      }
+                      placeholder="123456:ABC-DEF..."
+                      className="pr-10 font-mono text-sm"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      onClick={() => setShowTelegramToken(!showTelegramToken)}
+                    >
+                      {showTelegramToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tg_chat_id">Chat ID</Label>
+                  <Input
+                    id="tg_chat_id"
+                    value={settings.telegram_activate_chat_id}
+                    onChange={(e) =>
+                      setSettings({ ...settings, telegram_activate_chat_id: e.target.value })
+                    }
+                    placeholder="-1001234567890"
+                    className="font-mono text-sm"
+                  />
+                </div>
+              </div>
+
               <Button
                 variant="outline"
                 className="border-blue-500/50 hover:bg-blue-500/10"
@@ -951,9 +1020,11 @@ const AdminSettings = () => {
                   try {
                     await saveSetting("telegram_activate_bot_token", settings.telegram_activate_bot_token);
                     await saveSetting("telegram_activate_chat_id", settings.telegram_activate_chat_id);
+                    await saveSetting("telegram_activate_bot_username", settings.telegram_activate_bot_username);
+                    await saveSetting("telegram_mtproto_enabled", settings.telegram_mtproto_enabled);
                     toast({
                       title: "Sucesso!",
-                      description: "Credenciais do bot de ativação salvas.",
+                      description: "Configurações de ativação salvas.",
                     });
                   } catch (error) {
                     toast({
@@ -968,10 +1039,12 @@ const AdminSettings = () => {
                 disabled={saving}
               >
                 <Save className="w-4 h-4 mr-2" />
-                Salvar Telegram
+                Salvar Configurações de Ativação
               </Button>
               <p className="text-xs text-muted-foreground">
-                Crie o bot via @BotFather no Telegram. O Chat ID é o grupo onde o bot envia os comandos de ativação.
+                {settings.telegram_mtproto_enabled === "true" 
+                  ? "O MTProto envia comandos como usuário real. O Bot API é usado como fallback."
+                  : "Crie o bot via @BotFather no Telegram. O Chat ID é o grupo onde o bot envia os comandos de ativação."}
               </p>
             </>
           )}

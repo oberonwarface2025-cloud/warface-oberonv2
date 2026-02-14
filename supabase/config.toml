@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.activate-pin]
 verify_jwt = false
+
+[functions.generate-telegram-session]
+verify_jwt = false
