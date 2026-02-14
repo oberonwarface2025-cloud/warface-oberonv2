@@ -36,6 +36,7 @@ interface ShopPlan {
   has_permanent_weapons: boolean;
   weapon_count: number;
   plan_type?: string;
+  auto_activate?: boolean;
 }
 
 interface SelectedWeapon {

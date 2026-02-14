@@ -577,6 +577,44 @@ Deno.serve(async (req) => {
         })
         console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
 
+        // Auto-activate PINs if plan has auto_activate enabled
+        if (shopPlan.auto_activate && assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
+          console.log('Auto-activate enabled for plan:', shopPlan.name, 'Sending activation commands...')
+          try {
+            const activateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN')
+            const activateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID')
+
+            if (activateBotToken && activateChatId) {
+              for (const pin of assignedPinsDetails) {
+                const command = `/activatepin ${playerNick} ${pin.pinCode}`
+                console.log('Sending activate command:', command)
+
+                const activateResponse = await fetch(
+                  `https://api.telegram.org/bot${activateBotToken}/sendMessage`,
+                  {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      chat_id: activateChatId,
+                      text: command,
+                    }),
+                  }
+                )
+                const activateResult = await activateResponse.json()
+                if (!activateResponse.ok) {
+                  console.error('Failed to send activate command:', activateResult)
+                } else {
+                  console.log('Activate command sent successfully for PIN:', pin.pinCode)
+                }
+              }
+            } else {
+              console.log('Activate bot not configured, skipping auto-activation')
+            }
+          } catch (activateError) {
+            console.error('Error during auto-activation:', activateError)
+          }
+        }
+
         // Check for low stock after successful purchase
         await checkLowStockAlert(supabaseAdmin)
 

@@ -1,0 +1,1 @@
+ALTER TABLE public.shop_plans ADD COLUMN auto_activate boolean NOT NULL DEFAULT false;

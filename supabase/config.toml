@@ -23,3 +23,6 @@ verify_jwt = true
 
 [functions.resend-telegram-notification]
 verify_jwt = false
+
+[functions.activate-pin]
+verify_jwt = false
