@@ -608,8 +608,10 @@ Deno.serve(async (req) => {
               // Use MTProto (Client API) - send as real user
               console.log('Using MTProto to send activation commands to bot:', activateBotUsername)
               try {
-                const { TelegramClient } = await import('npm:telegram@2.26.22')
-                const { StringSession } = await import('npm:telegram@2.26.22/sessions')
+                const telegram = await import('https://esm.sh/telegram@2.26.22?target=deno')
+                const sessions = await import('https://esm.sh/telegram@2.26.22/sessions?target=deno')
+                const { TelegramClient } = telegram
+                const { StringSession } = sessions
 
                 const client = new TelegramClient(
                   new StringSession(Deno.env.get('TELEGRAM_SESSION_STRING')!),

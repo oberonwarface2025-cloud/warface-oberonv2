@@ -77,9 +77,10 @@ Deno.serve(async (req) => {
     const { action } = body
 
     // Import GramJS
-    const { TelegramClient } = await import('npm:telegram@2.26.22')
-    const { StringSession } = await import('npm:telegram@2.26.22/sessions')
-    const { Api } = await import('npm:telegram@2.26.22')
+    const telegram = await import('https://esm.sh/telegram@2.26.22?target=deno')
+    const sessions = await import('https://esm.sh/telegram@2.26.22/sessions?target=deno')
+    const { TelegramClient, Api } = telegram
+    const { StringSession } = sessions
 
     if (action === 'request_code') {
       const { phone } = body
