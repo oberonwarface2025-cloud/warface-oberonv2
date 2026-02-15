@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, User, Check } from "lucide-react";
+import { AlertTriangle, User, Check, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 
 interface NickVerificationModalProps {
@@ -61,31 +61,34 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <User className="w-5 h-5 text-primary" />
-            Confirme seu Nick do Jogo
+          <DialogTitle className="flex items-center gap-2 text-xl">
+            <ShieldAlert className="w-6 h-6 text-destructive" />
+            CONFIRME SEU NICK DO JOGO
           </DialogTitle>
-          <DialogDescription>
-            Para prosseguir com a compra, confirme que seu nick cadastrado é <strong>exatamente igual</strong> ao seu nick no jogo. Caso contrário, o crédito não será realizado.
+          <DialogDescription className="text-base">
+            O nick informado será usado para creditar o Cash na sua conta. Se estiver errado, <strong className="text-destructive">o crédito não será realizado e não haverá reembolso</strong>.
           </DialogDescription>
         </DialogHeader>
 
-        <Alert variant="destructive" className="border-yellow-500/50 bg-yellow-500/10">
-          <AlertTriangle className="h-4 w-4 text-yellow-500" />
-          <AlertDescription className="text-yellow-200">
-            <strong>Atenção:</strong> Se o nick estiver diferente do jogo, o Cash não poderá ser creditado!
+        <Alert variant="destructive" className="border-destructive/50 bg-destructive/10">
+          <AlertTriangle className="h-5 w-5" />
+          <AlertDescription className="text-sm font-semibold">
+            ⚠️ ATENÇÃO: Digite o nick EXATAMENTE como aparece no jogo! Letras maiúsculas, minúsculas, números e símbolos devem ser idênticos. Nick errado = Cash perdido!
           </AlertDescription>
         </Alert>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="nick">Seu Nick no Jogo</Label>
+            <Label htmlFor="nick" className="text-base font-bold flex items-center gap-2">
+              <User className="w-4 h-4" />
+              Seu Nick no Jogo (OBRIGATÓRIO)
+            </Label>
             <Input
               id="nick"
               value={nick}
               onChange={(e) => setNick(e.target.value)}
               placeholder="Digite exatamente como aparece no jogo"
-              className="text-center text-lg font-medium"
+              className="text-center text-lg font-bold h-14 border-2 border-primary/50 focus:border-primary"
               maxLength={50}
             />
             <p className="text-xs text-muted-foreground text-center">
@@ -95,13 +98,13 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
         </div>
 
         <DialogFooter>
-          <Button onClick={handleConfirm} disabled={loading} className="w-full gap-2">
+          <Button onClick={handleConfirm} disabled={loading || !nick.trim()} className="w-full gap-2 h-12 text-base font-bold">
             {loading ? (
               <>Salvando...</>
             ) : (
               <>
-                <Check className="w-4 h-4" />
-                Confirmar Nick
+                <Check className="w-5 h-5" />
+                Confirmar Nick e Comprar
               </>
             )}
           </Button>
