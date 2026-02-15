@@ -274,22 +274,18 @@ const Shop = () => {
       navigate("/auth");
       return;
     }
-    if (!nickConfirmed || !userNick) {
-      toast.error("Confirme seu nick antes de comprar");
-      setShowNickVerification(true);
-      return;
-    }
     if (!availablePins[plan.id] || availablePins[plan.id] === 0) {
       toast.error("Pacote esgotado no momento");
       return;
     }
+    // Always require nick confirmation before every purchase
     setSelectedPlan(plan);
     setCouponCode("");
     setAppliedCoupon(null);
     setSelectedWeapons([]);
     setQuantity(1);
     setLoyaltyMode(false);
-    setPaymentMethodDialog(true);
+    setShowNickVerification(true);
   };
 
   const getMaxQuantity = (planId: string) => {
@@ -1452,6 +1448,10 @@ const Shop = () => {
           setShowNickVerification(false);
           setNickConfirmed(true);
           fetchUserProfile();
+          // After nick confirmed, open payment method dialog
+          if (selectedPlan) {
+            setPaymentMethodDialog(true);
+          }
         }}
         currentNick={userNick}
         userId={user?.id || ""}
