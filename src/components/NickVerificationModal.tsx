@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, User, Check, Loader2, XCircle, CheckCircle } from "lucide-react";
+import { AlertTriangle, User, Check } from "lucide-react";
 import { toast } from "sonner";
 
 interface NickVerificationModalProps {
@@ -18,46 +18,10 @@ interface NickVerificationModalProps {
 const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerificationModalProps) => {
   const [nick, setNick] = useState(currentNick || "");
   const [loading, setLoading] = useState(false);
-  const [validating, setValidating] = useState(false);
-  const [validationResult, setValidationResult] = useState<{ valid: boolean; message?: string } | null>(null);
 
   useEffect(() => {
     setNick(currentNick || "");
-    setValidationResult(null);
-  }, [currentNick, open]);
-
-  const validateNickOnServer = async (nickToValidate: string) => {
-    if (nickToValidate.trim().length < 3) {
-      setValidationResult(null);
-      return;
-    }
-
-    setValidating(true);
-    setValidationResult(null);
-
-    try {
-      const { data, error } = await supabase.functions.invoke("validate-player-nick", {
-        body: { nick: nickToValidate.trim() },
-      });
-
-      if (error) {
-        console.error("Validation error:", error);
-        // On error, allow (don't block)
-        setValidationResult({ valid: true, message: "Não foi possível verificar no servidor" });
-        return;
-      }
-
-      setValidationResult({
-        valid: data.valid,
-        message: data.valid ? "Jogador encontrado no servidor ✓" : data.error || "Jogador não encontrado no servidor",
-      });
-    } catch (err) {
-      console.error("Validation error:", err);
-      setValidationResult({ valid: true, message: "Não foi possível verificar no servidor" });
-    } finally {
-      setValidating(false);
-    }
-  };
+  }, [currentNick]);
 
   const handleConfirm = async () => {
     if (!nick.trim()) {
@@ -67,18 +31,6 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
 
     if (nick.trim().length < 3) {
       toast.error("O nick deve ter no mínimo 3 caracteres");
-      return;
-    }
-
-    // If not validated yet, validate first
-    if (!validationResult) {
-      await validateNickOnServer(nick);
-      return;
-    }
-
-    // If validation failed, block
-    if (!validationResult.valid) {
-      toast.error("Nick não encontrado no servidor. Verifique e tente novamente.");
       return;
     }
 
@@ -103,11 +55,6 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleNickChange = (value: string) => {
-    setNick(value);
-    setValidationResult(null);
   };
 
   return (
@@ -136,7 +83,7 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
             <Input
               id="nick"
               value={nick}
-              onChange={(e) => handleNickChange(e.target.value)}
+              onChange={(e) => setNick(e.target.value)}
               placeholder="Digite exatamente como aparece no jogo"
               className="text-center text-lg font-medium"
               maxLength={50}
@@ -145,65 +92,16 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
               Copie e cole diretamente do jogo para evitar erros
             </p>
           </div>
-
-          {/* Validation result feedback */}
-          {validating && (
-            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Verificando nick no servidor...
-            </div>
-          )}
-
-          {validationResult && !validating && (
-            <Alert variant={validationResult.valid ? "default" : "destructive"} className={validationResult.valid ? "border-green-500/50 bg-green-500/10" : ""}>
-              {validationResult.valid ? (
-                <CheckCircle className="h-4 w-4 text-green-500" />
-              ) : (
-                <XCircle className="h-4 w-4" />
-              )}
-              <AlertDescription className={validationResult.valid ? "text-green-300" : ""}>
-                {validationResult.message}
-              </AlertDescription>
-            </Alert>
-          )}
         </div>
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-col">
-          {!validationResult || !validationResult.valid ? (
-            <Button
-              onClick={() => validateNickOnServer(nick)}
-              disabled={validating || nick.trim().length < 3}
-              className="w-full gap-2"
-              variant="outline"
-            >
-              {validating ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Verificando...
-                </>
-              ) : (
-                <>
-                  <Check className="w-4 h-4" />
-                  Verificar Nick no Servidor
-                </>
-              )}
-            </Button>
-          ) : null}
-          
-          <Button
-            onClick={handleConfirm}
-            disabled={loading || validating || !validationResult?.valid}
-            className="w-full gap-2"
-          >
+        <DialogFooter>
+          <Button onClick={handleConfirm} disabled={loading} className="w-full gap-2">
             {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Salvando...
-              </>
+              <>Salvando...</>
             ) : (
               <>
                 <Check className="w-4 h-4" />
-                Confirmar Nick e Comprar
+                Confirmar Nick
               </>
             )}
           </Button>
