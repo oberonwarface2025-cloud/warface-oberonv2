@@ -31,6 +31,7 @@ interface SiteSettings {
   game_server_url: string;
   game_server_token: string;
   game_server_activation_enabled: string;
+  show_pin_after_purchase: string;
 }
 
 const AdminSettings = () => {
@@ -55,6 +56,7 @@ const AdminSettings = () => {
     game_server_url: "",
     game_server_token: "",
     game_server_activation_enabled: "false",
+    show_pin_after_purchase: "true",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -122,6 +124,7 @@ const AdminSettings = () => {
         game_server_url: "",
         game_server_token: "",
         game_server_activation_enabled: "false",
+        show_pin_after_purchase: "true",
       };
 
       data?.forEach((item) => {
@@ -832,6 +835,44 @@ const AdminSettings = () => {
           </div>
           <p className="text-xs text-muted-foreground mt-4">
             Quando ativado, os usuários poderão escolher entre PIX e Cartão de Crédito na loja.
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Show PIN After Purchase Toggle */}
+      <Card className="border-primary/50 bg-primary/5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Eye className="w-5 h-5" />
+            Exibir PIN Após Compra
+          </CardTitle>
+          <CardDescription>
+            Controle se o PIN é mostrado ao jogador após finalizar a compra
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${settings.show_pin_after_purchase === "true" ? "bg-green-500 animate-pulse" : "bg-gray-500"}`} />
+              <span className="font-medium">
+                {settings.show_pin_after_purchase === "true" ? "PIN Visível ao Jogador" : "PIN Oculto (mostra apenas mensagem de sucesso)"}
+              </span>
+            </div>
+            <Switch
+              checked={settings.show_pin_after_purchase === "true"}
+              onCheckedChange={async (checked) => {
+                const newValue = checked ? "true" : "false";
+                setSettings({ ...settings, show_pin_after_purchase: newValue });
+                await saveSetting("show_pin_after_purchase", newValue);
+                toast({
+                  title: "Configuração atualizada!",
+                  description: checked ? "O PIN será exibido ao jogador após a compra." : "Apenas a mensagem de sucesso será exibida após a compra.",
+                });
+              }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-4">
+            Quando desativado, o jogador verá apenas "Compra efetuada com sucesso - Cash creditado" ao invés do PIN. Útil quando a ativação é automática.
           </p>
         </CardContent>
       </Card>

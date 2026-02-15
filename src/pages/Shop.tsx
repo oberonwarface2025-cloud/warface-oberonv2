@@ -66,6 +66,7 @@ const Shop = () => {
   const [copied, setCopied] = useState(false);
   const [availablePins, setAvailablePins] = useState<Record<string, number>>({});
   const [creditCardEnabled, setCreditCardEnabled] = useState(false);
+  const [showPinAfterPurchase, setShowPinAfterPurchase] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [paymentMethodDialog, setPaymentMethodDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
@@ -106,6 +107,7 @@ const Shop = () => {
     fetchAvailablePins();
     fetchCreditCardSetting();
     fetchWeaponShopSetting();
+    fetchShowPinSetting();
     if (user) {
       fetchUserProfile();
     }
@@ -241,6 +243,22 @@ const Shop = () => {
       }
     } catch (error) {
       console.error("Error fetching weapon shop setting:", error);
+    }
+  };
+
+  const fetchShowPinSetting = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "show_pin_after_purchase")
+        .maybeSingle();
+
+      if (!error && data) {
+        setShowPinAfterPurchase(data.value === "true");
+      }
+    } catch (error) {
+      console.error("Error fetching show pin setting:", error);
     }
   };
 
@@ -1088,49 +1106,79 @@ const Shop = () => {
         </DialogContent>
       </Dialog>
 
-      {/* PIN Result Dialog */}
+      {/* PIN Result / Success Dialog */}
       <Dialog open={pinDialog} onOpenChange={setPinDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-500">
               <Sparkles className="w-5 h-5" />
-              Pagamento Confirmado!
+              Compra Efetuada com Sucesso!
             </DialogTitle>
             <DialogDescription>
-              {purchasedPins.length > 1 ? `Seus ${purchasedPins.length} PINs estão prontos para uso` : "Seu PIN de Cash está pronto para uso"}
+              {showPinAfterPurchase
+                ? (purchasedPins.length > 1 ? `Seus ${purchasedPins.length} PINs estão prontos para uso` : "Seu PIN de Cash está pronto para uso")
+                : "Seu Cash já foi creditado na sua conta do jogo!"
+              }
             </DialogDescription>
           </DialogHeader>
           
           <div className="flex flex-col gap-4 py-4">
-            {purchasedPins.map((pin, index) => <div key={index} className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge className={`${pin.currency_type === 'GP' ? 'bg-yellow-500' : pin.currency_type === 'CROWN' ? 'bg-purple-500' : 'bg-green-500'} text-white text-xs`}>
-                      {pin.currency_type}
-                    </Badge>
-                    <span className="text-sm text-muted-foreground">PIN:</span>
-                  </div>
-                  <code className="text-xl font-black text-green-500 tracking-wider">
-                    {pin.pin_code}
-                  </code>
+            {!showPinAfterPurchase ? (
+              <>
+                <div className="text-center p-6 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50">
+                  <Check className="w-16 h-16 text-green-500 mx-auto mb-4" />
+                  <h3 className="text-2xl font-black text-green-500 mb-2">Cash Creditado!</h3>
+                  <p className="text-muted-foreground">
+                    O Cash já foi creditado automaticamente na sua conta do jogo.
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Verifique seu saldo no jogo. Caso tenha algum problema, entre em contato com o suporte.
+                  </p>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => copyPin(pin.pin_code)}>
-                  <Copy className="w-4 h-4" />
-                </Button>
-              </div>)}
 
-            {purchasedPins.length > 1 && <Button onClick={copyAllPins} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
-                <Copy className="w-4 h-4" />
-                Copiar Todos os PINs
-              </Button>}
+                <Alert className="border-yellow-500/50 bg-yellow-500/10">
+                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                  <AlertDescription className="text-yellow-200">
+                    <strong>Importante:</strong> O crédito é feito no nick informado na compra. Se o nick estiver errado, o Cash não poderá ser transferido.
+                  </AlertDescription>
+                </Alert>
+              </>
+            ) : (
+              <>
+                {purchasedPins.map((pin, index) => <div key={index} className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/50">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <Badge className={`${pin.currency_type === 'GP' ? 'bg-yellow-500' : pin.currency_type === 'CROWN' ? 'bg-purple-500' : 'bg-green-500'} text-white text-xs`}>
+                          {pin.currency_type}
+                        </Badge>
+                        <span className="text-sm text-muted-foreground">PIN:</span>
+                      </div>
+                      <code className="text-xl font-black text-green-500 tracking-wider">
+                        {pin.pin_code}
+                      </code>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => copyPin(pin.pin_code)}>
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>)}
 
-            {purchasedPins.length === 1 && <Button onClick={() => copyPin(purchasedPins[0].pin_code)} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
-                <Copy className="w-4 h-4" />
-                Copiar PIN
-              </Button>}
+                {purchasedPins.length > 1 && <Button onClick={copyAllPins} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
+                    <Copy className="w-4 h-4" />
+                    Copiar Todos os PINs
+                  </Button>}
+
+                {purchasedPins.length === 1 && <Button onClick={() => copyPin(purchasedPins[0].pin_code)} className="w-full gap-2 h-12 bg-green-600 hover:bg-green-700">
+                    <Copy className="w-4 h-4" />
+                    Copiar PIN
+                  </Button>}
+              </>
+            )}
 
             <p className="text-xs text-muted-foreground text-center">
-              {purchasedPins.length > 1 ? "Estes PINs também estão salvos em \"Minhas Compras\"" : "Este PIN também está salvo em \"Minhas Compras\""}
+              {showPinAfterPurchase
+                ? (purchasedPins.length > 1 ? "Estes PINs também estão salvos em \"Minhas Compras\"" : "Este PIN também está salvo em \"Minhas Compras\"")
+                : "Detalhes da compra disponíveis em \"Minhas Compras\""
+              }
             </p>
           </div>
         </DialogContent>
