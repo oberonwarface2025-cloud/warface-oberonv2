@@ -66,7 +66,7 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
             Confirme seu Nick do Jogo
           </DialogTitle>
           <DialogDescription>
-            Para que seu Cash seja creditado corretamente, é necessário que o nick cadastrado seja <strong>exatamente igual</strong> ao seu nick no jogo.
+            Para prosseguir com a compra, confirme que seu nick cadastrado é <strong>exatamente igual</strong> ao seu nick no jogo. Caso contrário, o crédito não será realizado.
           </DialogDescription>
         </DialogHeader>
 
