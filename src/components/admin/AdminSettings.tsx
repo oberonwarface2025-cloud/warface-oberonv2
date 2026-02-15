@@ -28,6 +28,9 @@ interface SiteSettings {
   telegram_activate_chat_id: string;
   telegram_activate_bot_username: string;
   telegram_mtproto_enabled: string;
+  game_server_url: string;
+  game_server_token: string;
+  game_server_activation_enabled: string;
 }
 
 const AdminSettings = () => {
@@ -49,6 +52,9 @@ const AdminSettings = () => {
     telegram_activate_chat_id: "",
     telegram_activate_bot_username: "",
     telegram_mtproto_enabled: "false",
+    game_server_url: "",
+    game_server_token: "",
+    game_server_activation_enabled: "false",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -113,6 +119,9 @@ const AdminSettings = () => {
         telegram_activate_chat_id: "",
         telegram_activate_bot_username: "",
         telegram_mtproto_enabled: "false",
+        game_server_url: "",
+        game_server_token: "",
+        game_server_activation_enabled: "false",
       };
 
       data?.forEach((item) => {
@@ -881,122 +890,129 @@ const AdminSettings = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Telegram Activate Bot Settings */}
-      <Card className="border-blue-500/50 bg-blue-500/5">
+      {/* Game Server Activation Settings */}
+      <Card className="border-primary/50 bg-primary/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bot className="w-5 h-5" />
-            Telegram - Ativação de PINs
+            <Server className="w-5 h-5" />
+            Servidor do Jogo - Ativação de PINs
             {credentialsUnlocked ? (
-              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-500 font-normal flex items-center gap-1">
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-primary/20 text-primary font-normal flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" />
                 Acesso Liberado
               </span>
             ) : (
-              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-red-500/20 text-red-500 font-normal flex items-center gap-1">
+              <span className="ml-2 px-2 py-1 text-xs rounded-full bg-destructive/20 text-destructive font-normal flex items-center gap-1">
                 <Lock className="w-3 h-3" />
                 Bloqueado
               </span>
             )}
           </CardTitle>
           <CardDescription>
-            Configure o envio de comandos de ativação ao bot do Telegram
+            Configure a ativação automática de PINs via HTTP direto no servidor do jogo
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!credentialsUnlocked ? (
             <div className="text-center py-6 space-y-3">
-              <Lock className="w-12 h-12 mx-auto text-blue-500/50" />
+              <Lock className="w-12 h-12 mx-auto text-muted-foreground/50" />
               <p className="text-muted-foreground text-sm">
                 Desbloqueie as credenciais acima para editar.
               </p>
             </div>
           ) : (
             <>
-              {/* MTProto Toggle */}
-              <div className="flex items-center justify-between p-4 rounded-lg border border-blue-500/30 bg-blue-500/5">
+              {/* Game Server HTTP Toggle */}
+              <div className="flex items-center justify-between p-4 rounded-lg border border-primary/30 bg-primary/5">
                 <div>
-                  <h4 className="font-medium text-sm">Modo MTProto (Client API)</h4>
+                  <h4 className="font-medium text-sm">Ativação via HTTP (Servidor do Jogo)</h4>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Envia comandos como usuário real, garantindo que o bot de ativação receba e execute o comando.
+                    Envia o comando de ativação diretamente ao servidor do jogo via HTTP POST.
                   </p>
                 </div>
                 <Switch
-                  checked={settings.telegram_mtproto_enabled === "true"}
+                  checked={settings.game_server_activation_enabled === "true"}
                   onCheckedChange={async (checked) => {
                     const newValue = checked ? "true" : "false";
-                    setSettings({ ...settings, telegram_mtproto_enabled: newValue });
-                    await saveSetting("telegram_mtproto_enabled", newValue);
+                    setSettings({ ...settings, game_server_activation_enabled: newValue });
+                    await saveSetting("game_server_activation_enabled", newValue);
                     toast({
-                      title: checked ? "MTProto Ativado" : "MTProto Desativado",
+                      title: checked ? "HTTP Ativado" : "HTTP Desativado",
                       description: checked 
-                        ? "Os comandos serão enviados como usuário real via Client API." 
-                        : "Os comandos serão enviados via Bot API (método antigo).",
+                        ? "Os PINs serão ativados via HTTP direto no servidor." 
+                        : "Os PINs serão ativados via Telegram Bot API (fallback).",
                     });
                   }}
                 />
               </div>
 
-              {/* MTProto-specific fields */}
-              {settings.telegram_mtproto_enabled === "true" && (
-                <div className="space-y-4 p-4 rounded-lg border border-blue-500/20 bg-blue-500/5">
-                  <h4 className="font-medium text-sm flex items-center gap-2">
-                    <Cpu className="w-4 h-4" />
-                    Configurações MTProto
-                  </h4>
-                  <div className="space-y-2">
-                    <Label htmlFor="tg_bot_username">Username do Bot de Ativação</Label>
-                    <Input
-                      id="tg_bot_username"
-                      value={settings.telegram_activate_bot_username}
-                      onChange={(e) =>
-                        setSettings({ ...settings, telegram_activate_bot_username: e.target.value })
-                      }
-                      placeholder="@ActivatePinBot"
-                      className="font-mono text-sm"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Username do bot que executa o comando /activatepin. Exemplo: @MeuBotDeAtivacao
-                    </p>
-                  </div>
-                  <div className="p-3 rounded bg-muted/50 text-xs text-muted-foreground space-y-1">
-                    <p>✅ Os secrets <strong>TELEGRAM_API_ID</strong>, <strong>TELEGRAM_API_HASH</strong> e <strong>TELEGRAM_SESSION_STRING</strong> já estão configurados.</p>
-                    <p>📡 O site enviará <code>/activatepin nick pin</code> diretamente ao bot como se fosse um usuário real.</p>
-                  </div>
-                </div>
-              )}
+              {/* Game Server URL */}
+              <div className="space-y-2">
+                <Label htmlFor="game_server_url">URL do Servidor</Label>
+                <Input
+                  id="game_server_url"
+                  value={settings.game_server_url}
+                  onChange={(e) =>
+                    setSettings({ ...settings, game_server_url: e.target.value })
+                  }
+                  placeholder="http://198.89.99.161:8080/api/activatepin"
+                  className="font-mono text-sm"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Endpoint HTTP do servidor que recebe o comando de ativação (POST).
+                </p>
+              </div>
 
-              {/* Legacy Bot API fields */}
-              <div className={`space-y-4 ${settings.telegram_mtproto_enabled === "true" ? "opacity-60" : ""}`}>
-                <h4 className="font-medium text-sm">
-                  Bot API (Método Legado)
-                  {settings.telegram_mtproto_enabled === "true" && (
+              {/* Game Server Token */}
+              <div className="space-y-2">
+                <Label htmlFor="game_server_token">Token de Autenticação</Label>
+                <div className="relative">
+                  <Input
+                    id="game_server_token"
+                    type={showTelegramToken ? "text" : "password"}
+                    value={settings.game_server_token}
+                    onChange={(e) =>
+                      setSettings({ ...settings, game_server_token: e.target.value })
+                    }
+                    placeholder="Token secreto do servidor..."
+                    className="pr-10 font-mono text-sm"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                    onClick={() => setShowTelegramToken(!showTelegramToken)}
+                  >
+                    {showTelegramToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Token enviado no header Authorization: Bearer &lt;token&gt;
+                </p>
+              </div>
+
+              {/* Fallback - Telegram Bot API */}
+              <div className={`space-y-4 ${settings.game_server_activation_enabled === "true" ? "opacity-60" : ""}`}>
+                <h4 className="font-medium text-sm flex items-center gap-2">
+                  <Bot className="w-4 h-4" />
+                  Telegram Bot API (Fallback)
+                  {settings.game_server_activation_enabled === "true" && (
                     <span className="ml-2 text-xs text-muted-foreground font-normal">— usado como fallback</span>
                   )}
                 </h4>
                 <div className="space-y-2">
                   <Label htmlFor="tg_bot_token">Bot Token</Label>
-                  <div className="relative">
-                    <Input
-                      id="tg_bot_token"
-                      type={showTelegramToken ? "text" : "password"}
-                      value={settings.telegram_activate_bot_token}
-                      onChange={(e) =>
-                        setSettings({ ...settings, telegram_activate_bot_token: e.target.value })
-                      }
-                      placeholder="123456:ABC-DEF..."
-                      className="pr-10 font-mono text-sm"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                      onClick={() => setShowTelegramToken(!showTelegramToken)}
-                    >
-                      {showTelegramToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </Button>
-                  </div>
+                  <Input
+                    id="tg_bot_token"
+                    type="password"
+                    value={settings.telegram_activate_bot_token}
+                    onChange={(e) =>
+                      setSettings({ ...settings, telegram_activate_bot_token: e.target.value })
+                    }
+                    placeholder="123456:ABC-DEF..."
+                    className="font-mono text-sm"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="tg_chat_id">Chat ID</Label>
@@ -1015,14 +1031,15 @@ const AdminSettings = () => {
               <div className="flex gap-2 flex-wrap">
                 <Button
                   variant="outline"
-                  className="border-blue-500/50 hover:bg-blue-500/10"
+                  className="border-primary/50 hover:bg-primary/10"
                   onClick={async () => {
                     setSaving(true);
                     try {
+                      await saveSetting("game_server_url", settings.game_server_url);
+                      await saveSetting("game_server_token", settings.game_server_token);
+                      await saveSetting("game_server_activation_enabled", settings.game_server_activation_enabled);
                       await saveSetting("telegram_activate_bot_token", settings.telegram_activate_bot_token);
                       await saveSetting("telegram_activate_chat_id", settings.telegram_activate_chat_id);
-                      await saveSetting("telegram_activate_bot_username", settings.telegram_activate_bot_username);
-                      await saveSetting("telegram_mtproto_enabled", settings.telegram_mtproto_enabled);
                       toast({
                         title: "Sucesso!",
                         description: "Configurações de ativação salvas.",
@@ -1042,49 +1059,13 @@ const AdminSettings = () => {
                   <Save className="w-4 h-4 mr-2" />
                   Salvar Configurações de Ativação
                 </Button>
-
-                <Button
-                  variant="outline"
-                  className="border-green-500/50 hover:bg-green-500/10 text-green-600"
-                  onClick={async () => {
-                    try {
-                      const { data: { session } } = await supabase.auth.getSession();
-                      if (!session) {
-                        toast({ title: "Erro", description: "Sessão expirada.", variant: "destructive" });
-                        return;
-                      }
-                      toast({ title: "Enviando...", description: "Enviando comando /help ao Telegram..." });
-                      const response = await fetch(
-                        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-send-command`,
-                        {
-                          method: 'POST',
-                          headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${session.access_token}`,
-                          },
-                          body: JSON.stringify({ command: '/help' }),
-                        }
-                      );
-                      const result = await response.json();
-                      if (result.success) {
-                        toast({ title: "Enviado!", description: "Comando /help enviado com sucesso ao Telegram." });
-                      } else {
-                        toast({ title: "Erro", description: result.error || "Falha ao enviar comando.", variant: "destructive" });
-                      }
-                    } catch (error) {
-                      toast({ title: "Erro", description: "Falha ao enviar comando.", variant: "destructive" });
-                    }
-                  }}
-                >
-                  <Bot className="w-4 h-4 mr-2" />
-                  Enviar /help
-                </Button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {settings.telegram_mtproto_enabled === "true" 
-                  ? "O MTProto envia comandos como usuário real. O Bot API é usado como fallback."
-                  : "Crie o bot via @BotFather no Telegram. O Chat ID é o grupo onde o bot envia os comandos de ativação."}
-              </p>
+              
+              <div className="p-3 rounded bg-muted/50 text-xs text-muted-foreground space-y-1">
+                <p>📡 O site envia <code>POST</code> ao servidor com <code>{`{ nick, pin, command }`}</code></p>
+                <p>🔄 Se o HTTP falhar, o Telegram Bot API é usado como fallback.</p>
+                <p>⚡ A ativação acontece automaticamente após o pagamento ser aprovado.</p>
+              </div>
             </>
           )}
         </CardContent>

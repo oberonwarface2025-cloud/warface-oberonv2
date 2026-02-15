@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
 interface ActivatePinRequest {
@@ -19,70 +19,74 @@ async function getActivationConfig() {
     .from('site_settings')
     .select('key, value')
     .in('key', [
+      'game_server_url',
+      'game_server_token',
+      'game_server_activation_enabled',
       'telegram_activate_bot_token',
       'telegram_activate_chat_id',
-      'telegram_activate_bot_username',
-      'telegram_mtproto_enabled',
     ])
 
+  let gameServerUrl = ''
+  let gameServerToken = ''
+  let gameServerEnabled = false
   let botToken = ''
   let chatId = ''
-  let botUsername = ''
-  let mtprotoEnabled = false
 
   data?.forEach((item: { key: string; value: string }) => {
+    if (item.key === 'game_server_url' && item.value) gameServerUrl = item.value
+    if (item.key === 'game_server_token' && item.value) gameServerToken = item.value
+    if (item.key === 'game_server_activation_enabled' && item.value === 'true') gameServerEnabled = true
     if (item.key === 'telegram_activate_bot_token' && item.value) botToken = item.value
     if (item.key === 'telegram_activate_chat_id' && item.value) chatId = item.value
-    if (item.key === 'telegram_activate_bot_username' && item.value) botUsername = item.value
-    if (item.key === 'telegram_mtproto_enabled' && item.value === 'true') mtprotoEnabled = true
   })
 
   // Fallback to env vars
   if (!botToken) botToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
   if (!chatId) chatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
 
-  return { botToken, chatId, botUsername, mtprotoEnabled }
+  return { gameServerUrl, gameServerToken, gameServerEnabled, botToken, chatId }
 }
 
-async function sendViaMTProto(botUsername: string, command: string): Promise<{ success: boolean; error?: string }> {
-  const apiId = Deno.env.get('TELEGRAM_API_ID')
-  const apiHash = Deno.env.get('TELEGRAM_API_HASH')
-  const sessionString = Deno.env.get('TELEGRAM_SESSION_STRING')
-
-  if (!apiId || !apiHash || !sessionString) {
-    return { success: false, error: 'MTProto credentials not configured (API_ID, API_HASH, or SESSION_STRING missing)' }
-  }
-
-  if (!botUsername) {
-    return { success: false, error: 'Bot username not configured for MTProto' }
-  }
-
+async function sendViaGameServerHTTP(
+  serverUrl: string, 
+  serverToken: string, 
+  playerNick: string, 
+  pinCode: string
+): Promise<{ success: boolean; error?: string }> {
   try {
-    const { TelegramClient, StringSession } = await import('https://deno.land/x/grm@0.6.0/mod.ts')
+    console.log(`Sending HTTP activation to ${serverUrl} for player ${playerNick}`)
+    
+    const response = await fetch(serverUrl, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${serverToken}`,
+      },
+      body: JSON.stringify({
+        command: `/activatepin ${playerNick} ${pinCode}`,
+        nick: playerNick,
+        pin: pinCode,
+      }),
+    })
 
-    const client = new TelegramClient(
-      new StringSession(sessionString),
-      parseInt(apiId),
-      apiHash,
-      { connectionRetries: 3 }
-    )
+    if (!response.ok) {
+      const errorText = await response.text()
+      return { success: false, error: `HTTP ${response.status}: ${errorText}` }
+    }
 
-    await client.connect()
-
-    // Send message to the activation bot as a real user
-    const target = botUsername.startsWith('@') ? botUsername : `@${botUsername}`
-    await client.sendMessage(target, { message: command })
-
-    await client.disconnect()
-
+    const result = await response.json().catch(() => ({ success: true }))
     return { success: true }
   } catch (err) {
-    console.error('MTProto error:', err)
+    console.error('Game server HTTP error:', err)
     return { success: false, error: String(err) }
   }
 }
 
-async function sendViaBotAPI(botToken: string, chatId: string, command: string): Promise<{ success: boolean; error?: string }> {
+async function sendViaBotAPI(
+  botToken: string, 
+  chatId: string, 
+  command: string
+): Promise<{ success: boolean; error?: string }> {
   try {
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${botToken}/sendMessage`,
@@ -117,13 +121,12 @@ Deno.serve(async (req) => {
     const config = await getActivationConfig()
 
     // Check if at least one method is configured
-    const hasMTProto = config.mtprotoEnabled && config.botUsername && 
-      Deno.env.get('TELEGRAM_API_ID') && Deno.env.get('TELEGRAM_API_HASH') && Deno.env.get('TELEGRAM_SESSION_STRING')
+    const hasGameServer = config.gameServerEnabled && config.gameServerUrl
     const hasBotAPI = config.botToken && config.chatId
 
-    if (!hasMTProto && !hasBotAPI) {
-      console.error('No activation method configured (neither MTProto nor Bot API)')
-      return new Response(JSON.stringify({ error: 'Activate bot not configured' }), {
+    if (!hasGameServer && !hasBotAPI) {
+      console.error('No activation method configured (neither Game Server HTTP nor Bot API)')
+      return new Response(JSON.stringify({ error: 'Activate method not configured' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -140,35 +143,34 @@ Deno.serve(async (req) => {
     }
 
     console.log(`Activating ${pinCodes.length} PIN(s) for player: ${playerNick}`)
-    console.log(`Using method: ${hasMTProto ? 'MTProto (Client API)' : 'Bot API'}`)
+    console.log(`Using method: ${hasGameServer ? 'Game Server HTTP API' : 'Telegram Bot API'}`)
 
     const results: Array<{ pinCode: string; success: boolean; error?: string }> = []
 
     for (const pin of pinCodes) {
-      const command = `/activatepin ${playerNick} ${pin.pinCode}`
-      console.log(`Sending command: ${command}`)
-
       let result: { success: boolean; error?: string }
 
-      if (hasMTProto) {
-        // Use MTProto (Client API) - sends as real user to the bot
-        result = await sendViaMTProto(config.botUsername, command)
+      if (hasGameServer) {
+        // Use direct HTTP call to game server
+        result = await sendViaGameServerHTTP(config.gameServerUrl, config.gameServerToken, playerNick, pin.pinCode)
         
-        // Fallback to Bot API if MTProto fails and Bot API is configured
+        // Fallback to Bot API if HTTP fails and Bot API is configured
         if (!result.success && hasBotAPI) {
-          console.log(`MTProto failed for PIN ${pin.pinCode}, falling back to Bot API. Error: ${result.error}`)
+          console.log(`HTTP failed for PIN ${pin.pinCode}, falling back to Bot API. Error: ${result.error}`)
+          const command = `/activatepin ${playerNick} ${pin.pinCode}`
           result = await sendViaBotAPI(config.botToken, config.chatId, command)
         }
       } else {
         // Use Bot API (legacy method)
+        const command = `/activatepin ${playerNick} ${pin.pinCode}`
         result = await sendViaBotAPI(config.botToken, config.chatId, command)
       }
 
       if (!result.success) {
-        console.error(`Failed to send command for PIN ${pin.pinCode}:`, result.error)
+        console.error(`Failed to activate PIN ${pin.pinCode}:`, result.error)
         results.push({ pinCode: pin.pinCode, success: false, error: result.error })
       } else {
-        console.log(`Command sent successfully for PIN ${pin.pinCode}`)
+        console.log(`PIN ${pin.pinCode} activated successfully`)
         results.push({ pinCode: pin.pinCode, success: true })
       }
     }
