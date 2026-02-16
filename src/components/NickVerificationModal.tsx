@@ -66,14 +66,14 @@ const NickVerificationModal = ({ open, onClose, currentNick, userId }: NickVerif
             CONFIRME SEU NICK DO JOGO
           </DialogTitle>
           <DialogDescription className="text-base">
-            O nick informado será usado para creditar o Cash na sua conta. Se estiver errado, <strong className="text-destructive">o crédito não será realizado e não haverá reembolso</strong>.
+            O nick informado será usado para creditar o Cash na sua conta. Se estiver errado, <strong className="text-destructive">o crédito não cairá automaticamente</strong> e você terá que abrir um ticket no Discord para solicitar a correção.
           </DialogDescription>
         </DialogHeader>
 
         <Alert variant="destructive" className="border-destructive/50 bg-destructive/10">
           <AlertTriangle className="h-5 w-5" />
           <AlertDescription className="text-sm font-semibold">
-            ⚠️ ATENÇÃO: Digite o nick EXATAMENTE como aparece no jogo! Letras maiúsculas, minúsculas, números e símbolos devem ser idênticos. Nick errado = Cash perdido!
+            ⚠️ ATENÇÃO: Digite o nick EXATAMENTE como aparece no jogo! Se o nick estiver incorreto, o Cash não será creditado e você precisará aguardar atendimento abrindo um ticket no Discord informando o ocorrido.
           </AlertDescription>
         </Alert>
 
