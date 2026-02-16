@@ -4,13 +4,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Coins, Crown, Sword, ShieldAlert, Loader2, Check, User, Sparkles, Package
+  Coins, Crown, Sword, ShieldAlert, Loader2, Check, User, Package, Copy
 } from "lucide-react";
 import { GpIcon } from "@/components/icons/GpIcon";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NickVerificationModal from "@/components/NickVerificationModal";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 
@@ -47,9 +46,13 @@ const AdminGmShop = () => {
   const [selectedPlan, setSelectedPlan] = useState<ShopPlan | null>(null);
   const [showWeaponSelection, setShowWeaponSelection] = useState(false);
   const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
+  const [pinDialog, setPinDialog] = useState(false);
+  const [purchasedPins, setPurchasedPins] = useState<{ pin_code: string; currency_type: string }[]>([]);
+  const [showPinAfterPurchase, setShowPinAfterPurchase] = useState(true);
 
   useEffect(() => {
     fetchPlans();
+    fetchShowPinSetting();
     if (user) fetchUserProfile();
   }, [user]);
 
@@ -69,15 +72,28 @@ const AdminGmShop = () => {
     }
   };
 
+  const fetchShowPinSetting = async () => {
+    try {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "show_pin_after_purchase")
+        .maybeSingle();
+      if (data) setShowPinAfterPurchase(data.value === "true");
+    } catch (error) {
+      console.error("Error fetching show pin setting:", error);
+    }
+  };
+
   const fetchUserProfile = async () => {
     if (!user) return;
     try {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from("profiles")
         .select("nick, nick_confirmed")
         .eq("id", user.id)
         .maybeSingle();
-      if (!error && data) {
+      if (data) {
         setUserNick(data.nick);
         setNickConfirmed(data.nick_confirmed || false);
       }
@@ -87,7 +103,6 @@ const AdminGmShop = () => {
   };
 
   const handleTestPurchase = (plan: ShopPlan) => {
-    // Always ask for nick confirmation first
     setSelectedPlan(plan);
     setSelectedWeapons([]);
     setShowNickVerification(true);
@@ -100,13 +115,11 @@ const AdminGmShop = () => {
 
     if (!selectedPlan) return;
 
-    // If plan has permanent weapons, show weapon selection
     if (selectedPlan.has_permanent_weapons) {
       setShowWeaponSelection(true);
       return;
     }
 
-    // Otherwise execute test purchase directly
     executeTestPurchase(selectedPlan, []);
   };
 
@@ -123,7 +136,7 @@ const AdminGmShop = () => {
     setPurchasing(plan.id);
 
     try {
-      // Create test purchase (approved immediately, no payment)
+      // 1. Create test purchase
       const { data: purchase, error: purchaseError } = await supabase
         .from("purchases")
         .insert({
@@ -131,33 +144,104 @@ const AdminGmShop = () => {
           shop_plan_id: plan.id,
           payment_status: "approved",
           is_test: true,
-          payment_id: `GM_TEST_${Date.now()}`
+          payment_id: `GM_TEST_${Date.now()}`,
+          price_paid: 0,
         })
         .select()
         .single();
 
       if (purchaseError) throw purchaseError;
 
-      // If sponsor plan, create sponsor subscription
+      // 2. Assign PINs (same logic as webhook)
+      const isWeaponOnlyPlan =
+        plan.plan_type?.startsWith("weapon_") ||
+        (plan.has_permanent_weapons && plan.cash_amount === 0 && plan.crown_amount === 0 && plan.gp_amount === 0);
+
+      const assignedPinsDetails: { pinCode: string; currencyType: string }[] = [];
+
+      if (!isWeaponOnlyPlan) {
+        const currenciesToAssign: string[] = [];
+        if (plan.cash_amount > 0) currenciesToAssign.push("CASH");
+        if (plan.crown_amount > 0) currenciesToAssign.push("CROWN");
+        if (plan.gp_amount > 0) currenciesToAssign.push("GP");
+
+        for (const currencyType of currenciesToAssign) {
+          const { data: availablePins, error: pinError } = await supabase
+            .from("cash_pins")
+            .select("*")
+            .eq("shop_plan_id", plan.id)
+            .eq("currency_type", currencyType)
+            .eq("is_used", false)
+            .limit(1);
+
+          if (pinError || !availablePins || availablePins.length === 0) {
+            console.error(`No ${currencyType} PINs available for plan ${plan.id}`);
+            toast.error(`Sem PINs de ${currencyType} disponíveis para este plano!`);
+            continue;
+          }
+
+          const selectedPin = availablePins[0];
+
+          // Mark PIN as used
+          const { error: updatePinError } = await supabase
+            .from("cash_pins")
+            .update({
+              is_used: true,
+              purchased_by: user.id,
+              purchased_at: new Date().toISOString(),
+            })
+            .eq("id", selectedPin.id);
+
+          if (updatePinError) {
+            console.error(`Error updating ${currencyType} PIN:`, updatePinError);
+            continue;
+          }
+
+          // Link PIN to purchase
+          await supabase.from("purchase_pins").insert({
+            purchase_id: purchase.id,
+            cash_pin_id: selectedPin.id,
+          });
+
+          assignedPinsDetails.push({ pinCode: selectedPin.pin_code, currencyType });
+        }
+
+        // Update purchase with first PIN reference
+        if (assignedPinsDetails.length > 0) {
+          const { data: firstLink } = await supabase
+            .from("purchase_pins")
+            .select("cash_pin_id")
+            .eq("purchase_id", purchase.id)
+            .limit(1)
+            .single();
+
+          if (firstLink) {
+            await supabase
+              .from("purchases")
+              .update({ cash_pin_id: firstLink.cash_pin_id })
+              .eq("id", purchase.id);
+          }
+        }
+      }
+
+      // 3. If sponsor plan, create sponsor subscription
       if (plan.plan_type === "sponsor") {
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + 30);
-        const { error: subError } = await supabase
-          .from("sponsor_subscriptions")
-          .insert({
-            user_id: user.id,
-            shop_plan_id: plan.id,
-            purchase_id: purchase.id,
-            status: "active",
-            started_at: new Date().toISOString(),
-            expires_at: expiresAt.toISOString(),
-            weapons_selected: weapons.length > 0 ? (weapons as any) : null,
-            weapons_claimed: weapons.length > 0,
-          });
-        if (subError) console.error("Error creating sponsor subscription:", subError);
+        await supabase.from("sponsor_subscriptions").insert({
+          user_id: user.id,
+          shop_plan_id: plan.id,
+          purchase_id: purchase.id,
+          status: "active",
+          started_at: new Date().toISOString(),
+          expires_at: expiresAt.toISOString(),
+          weapons_selected: weapons.length > 0 ? (weapons as any) : null,
+          weapons_claimed: weapons.length > 0,
+        });
       }
 
-      // If plan has weapons, create weapon request + telegram notify
+      // 4. If plan has weapons, create weapon request
+      let weaponRequestId: string | null = null;
       if (plan.has_permanent_weapons && weapons.length > 0) {
         const { data: weaponRequest } = await supabase
           .from("weapon_requests")
@@ -171,28 +255,31 @@ const AdminGmShop = () => {
           }])
           .select()
           .single();
+        weaponRequestId = weaponRequest?.id || null;
+      }
 
+      // 5. Send Telegram notification (same as webhook)
+      if (plan.has_permanent_weapons && weapons.length > 0) {
         await supabase.functions.invoke("telegram-weapon-request", {
           body: {
             playerNick: userNick || user.email,
             planName: plan.name,
-            planPrice: Number(plan.price),
+            planPrice: 0,
             cashAmount: plan.cash_amount,
             crownAmount: plan.crown_amount,
             gpAmount: plan.gp_amount,
             weapons,
             requestDate: new Date().toISOString(),
             isTest: true,
-            weaponRequestId: weaponRequest?.id,
+            weaponRequestId,
             isSponsor: plan.plan_type === "sponsor",
           },
         });
       } else {
-        // Send telegram notification for cash plan
         await supabase.functions.invoke("telegram-notify", {
           body: {
             planName: plan.name,
-            price: Number(plan.price),
+            price: 0,
             playerNick: userNick || "Não informado",
             paymentMethod: "teste_gm",
             purchaseDate: new Date().toISOString(),
@@ -203,17 +290,56 @@ const AdminGmShop = () => {
             weaponCount: plan.weapon_count,
             isTest: true,
             isSponsor: plan.plan_type === "sponsor",
+            assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null,
           },
         });
       }
 
-      toast.success("✅ Compra de teste realizada! O Cash será creditado normalmente.");
+      // 6. Auto-activate PINs if plan has auto_activate enabled
+      if (plan.auto_activate && assignedPinsDetails.length > 0 && userNick) {
+        console.log("Auto-activating PINs for GM test purchase...");
+        try {
+          await supabase.functions.invoke("activate-pin", {
+            body: {
+              playerNick: userNick,
+              pinCodes: assignedPinsDetails.map((p) => ({
+                pinCode: p.pinCode,
+                currencyType: p.currencyType,
+              })),
+            },
+          });
+          toast.success("PINs ativados automaticamente no servidor!");
+        } catch (activateError) {
+          console.error("Auto-activation error:", activateError);
+          toast.warning("PINs atribuídos, mas erro na ativação automática");
+        }
+      }
+
+      // 7. Show PINs to admin
+      if (assignedPinsDetails.length > 0 && showPinAfterPurchase) {
+        setPurchasedPins(
+          assignedPinsDetails.map((p) => ({ pin_code: p.pinCode, currency_type: p.currencyType }))
+        );
+        setPinDialog(true);
+      }
+
+      toast.success("✅ Compra de teste realizada! Fluxo completo executado.");
       setSelectedWeapons([]);
+      fetchPlans(); // Refresh available pins count
     } catch (error: any) {
       console.error("Error creating test purchase:", error);
       toast.error(error.message || "Erro ao criar compra de teste");
     } finally {
       setPurchasing(null);
+    }
+  };
+
+  const copyPin = async (pin: string) => {
+    try {
+      await navigator.clipboard.writeText(pin);
+      toast.success("PIN copiado!");
+    } catch {
+      toast.error("Erro ao copiar");
     }
   };
 
@@ -231,10 +357,11 @@ const AdminGmShop = () => {
   return (
     <div className="space-y-6">
       <Alert className="border-orange-500/50 bg-orange-500/10">
-        <ShieldAlert className="h-5 w-5 text-orange-400" />
+        <ShieldAlert className="h-5 w-5 text-orange-500" />
         <AlertDescription className="text-sm">
-          <strong>Loja exclusiva para GMs.</strong> Aqui você pode simular compras sem precisar pagar.
-          O fluxo é idêntico ao da loja real: digite o nick e receba o Cash normalmente para testar.
+          <strong>Loja exclusiva para GMs.</strong> Aqui você simula compras sem pagar. O fluxo é 
+          idêntico ao real: PINs são atribuídos, o comando de ativação é enviado ao servidor e o 
+          Cash é creditado normalmente na conta.
         </AlertDescription>
       </Alert>
 
@@ -307,6 +434,31 @@ const AdminGmShop = () => {
           mode="selection"
         />
       )}
+
+      {/* PIN Dialog */}
+      <Dialog open={pinDialog} onOpenChange={setPinDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Check className="w-5 h-5 text-green-500" />
+              PINs Atribuídos (Teste GM)
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {purchasedPins.map((pin, i) => (
+              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border/50">
+                <div>
+                  <span className="text-xs text-muted-foreground">{pin.currency_type}</span>
+                  <p className="font-mono font-bold text-sm">{pin.pin_code}</p>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => copyPin(pin.pin_code)}>
+                  <Copy className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -321,7 +473,7 @@ const GmPlanCard = ({
   purchasing: boolean;
   onTestPurchase: () => void;
 }) => (
-  <div className="relative rounded-xl border border-border/50 bg-card p-4 hover:border-orange-500/50 transition-colors">
+  <div className="relative rounded-xl border border-border/50 bg-card p-4 hover:border-primary/50 transition-colors">
     <div className="text-center mb-3">
       <h4 className="font-bold text-sm">{plan.name}</h4>
       {plan.description && (
@@ -367,10 +519,11 @@ const GmPlanCard = ({
 
     <div className="text-center mb-3 text-xs text-muted-foreground">
       Valor real: <span className="font-bold text-foreground">R$ {Number(plan.price).toFixed(2).replace(".", ",")}</span>
+      <span className="ml-2 text-green-500 font-bold">GRÁTIS</span>
     </div>
 
     <Button
-      className="w-full gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold"
+      className="w-full gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
       onClick={onTestPurchase}
       disabled={purchasing}
     >
@@ -386,8 +539,11 @@ const GmPlanCard = ({
         </>
       )}
     </Button>
+
+    {plan.auto_activate && (
+      <p className="text-[10px] text-center text-green-500 mt-1">⚡ Ativação automática</p>
+    )}
   </div>
 );
 
 export default AdminGmShop;
-
