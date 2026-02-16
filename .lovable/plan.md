@@ -1,65 +1,55 @@
 
+# Plano: Validar Nick no Servidor do Jogo Antes de Permitir a Compra
 
-## Enviar comando ao bot como usuário do Telegram
+## Objetivo
+Quando o jogador digitar o nick no modal de confirmacao, o site vai consultar o servidor do jogo (mesmo endpoint que ja temos acesso) para verificar se o nick existe. Se o servidor retornar erro (jogador nao encontrado), a compra sera bloqueada ate o usuario digitar um nick valido.
 
-### Problema atual
-O sistema usa a Bot API para enviar `/activatepin nick pin` - mas como bots nao leem mensagens de outros bots no Telegram, o comando nunca e executado.
+## Como vai funcionar
 
-### Solucao
-Usar a **Telegram Client API (MTProto)** para enviar a mensagem como um usuario real do Telegram diretamente ao bot de ativacao. Assim o bot recebe a mensagem como se um usuario estivesse digitando o comando.
+1. O usuario clica em "Comprar"
+2. O modal de confirmacao de nick aparece
+3. Ao clicar em "Confirmar Nick e Comprar", o sistema envia o nick para uma edge function que consulta o servidor do jogo
+4. Se o servidor confirmar que o jogador existe -> compra liberada
+5. Se o servidor retornar erro (nick nao encontrado) -> mensagem de erro aparece no modal e a compra fica bloqueada ate corrigir o nick
 
-### Pre-requisitos (voce precisara fornecer)
-1. **API ID e API Hash** - obtidos em https://my.telegram.org (secao "API development tools")
-2. **Session String** - gerada uma unica vez fazendo login com seu numero de telefone. Vou criar uma edge function auxiliar para gerar essa string.
-3. **Username ou ID do bot de ativacao** - para quem o comando sera enviado
+## Detalhes Tecnicos
 
-### Etapas de implementacao
+### 1. Criar Edge Function `validate-player-nick`
+- Vai buscar as configuracoes do servidor (`game_server_url`, `game_server_token`) da tabela `site_settings`
+- Faz uma requisicao POST ao servidor do jogo com o nick informado (endpoint `/validateplayer` ou similar derivado da URL base)
+- Retorna `{ valid: true }` se o jogador for encontrado, ou `{ valid: false, message: "Nick nao encontrado" }` se nao existir
+- Se o servidor estiver offline, permite a compra como fallback para nao bloquear vendas
 
-**1. Criar edge function `generate-telegram-session`**
-- Funcao auxiliar para gerar a session string uma unica vez
-- O usuario informa API ID, API Hash e numero de telefone
-- Recebe codigo de verificacao do Telegram e gera a session string
-- Essa string sera salva como secret para uso futuro
+### 2. Atualizar `NickVerificationModal.tsx`
+- Ao clicar em "Confirmar Nick e Comprar", chamar a edge function `validate-player-nick`
+- Se o nick for invalido, exibir mensagem de erro em vermelho dentro do modal (ex: "Jogador nao encontrado no servidor! Verifique o nick e tente novamente")
+- O botao so libera a compra quando o nick for validado com sucesso
+- Estado de loading enquanto valida
 
-**2. Atualizar edge function `activate-pin`**
-- Substituir o envio via Bot API pelo envio via Client API (MTProto)
-- Usar a biblioteca GramJS (compativel com Deno) para conectar como usuario
-- Enviar `/activatepin nick pin` diretamente na conversa privada com o bot de ativacao
-- O bot recebera a mensagem como se fosse de um usuario real
+### 3. Registrar a nova edge function no `supabase/config.toml`
+- Adicionar `[functions.validate-player-nick]` com `verify_jwt = false`
 
-**3. Atualizar `mercadopago-webhook`**
-- Mesma alteracao: usar Client API ao inves de Bot API para auto-ativacao apos compra
-
-**4. Atualizar Admin Panel**
-- Adicionar campos para configurar: API ID, API Hash, Session String e Username/ID do bot de ativacao
-- Remover campos de Token/Chat ID do bot antigo (ou manter como fallback)
-
-### Fluxo apos implementacao
+## Fluxo Visual
 
 ```text
-Compra aprovada
-    |
-    v
-Site conecta ao Telegram como usuario (MTProto)
-    |
-    v
-Envia "/activatepin nick pin" na DM do bot
-    |
-    v
-Bot recebe como mensagem de usuario real
-    |
-    v
-Bot executa o comando e ativa o PIN
+[Usuario clica Comprar]
+        |
+        v
+[Modal de Nick aparece]
+        |
+        v
+[Digita o nick e clica Confirmar]
+        |
+        v
+[Edge Function consulta servidor do jogo]
+        |
+   +---------+---------+
+   |                   |
+   v                   v
+[Nick existe]     [Nick NAO existe]
+   |                   |
+   v                   v
+[Libera compra]   [Erro: "Jogador nao 
+                   encontrado! Corrija
+                   o nick"]
 ```
-
-### Secrets necessarios
-- `TELEGRAM_API_ID` - ID da API do Telegram
-- `TELEGRAM_API_HASH` - Hash da API do Telegram  
-- `TELEGRAM_SESSION_STRING` - String de sessao (gerada uma vez)
-- Username ou ID do bot de ativacao (salvo no banco site_settings)
-
-### Detalhes tecnicos
-- Biblioteca: GramJS via esm.sh para compatibilidade com Deno edge functions
-- A session string mantem a autenticacao sem precisar re-logar
-- O envio sera feito via `client.sendMessage(botUsername, { message: "/activatepin nick pin" })`
-
