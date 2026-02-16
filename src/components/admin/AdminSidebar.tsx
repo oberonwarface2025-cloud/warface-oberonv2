@@ -91,6 +91,9 @@ const menuItems: MenuItem[] = [
   
   // Suporte
   { id: "chatbot", label: "Chatbot IA", icon: Bot, category: "Suporte" },
+  
+  // GM
+  { id: "gm-shop", label: "Loja dos GMs", icon: ShoppingCart, category: "GM" },
 ];
 
 interface AdminSidebarProps {
