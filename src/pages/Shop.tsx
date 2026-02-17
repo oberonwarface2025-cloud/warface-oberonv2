@@ -497,99 +497,10 @@ const Shop = () => {
     }
   };
 
-  // Execute test purchase with weapons already selected
+  // Execute test purchase using the gm-test-purchase edge function (same as GM Shop)
   const executeTestPurchaseWithWeapons = async (plan: ShopPlan, weapons: SelectedWeapon[]) => {
     if (!user || !isAdmin) return;
-    
-    setPurchasing(plan.id);
-    try {
-      // Create a test purchase
-      const { data: purchase, error: purchaseError } = await supabase
-        .from("purchases")
-        .insert({
-          user_id: user.id,
-          shop_plan_id: plan.id,
-          payment_status: "approved",
-          is_test: true,
-          payment_id: `TEST_${Date.now()}`
-        })
-        .select()
-        .single();
-
-      if (purchaseError) throw purchaseError;
-
-      // If sponsor plan, create sponsor subscription for VIP access
-      if (plan.plan_type === 'sponsor') {
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 30);
-        
-        const { error: subError } = await supabase
-          .from("sponsor_subscriptions")
-          .insert({
-            user_id: user.id,
-            shop_plan_id: plan.id,
-            purchase_id: purchase.id,
-            status: "active",
-            started_at: new Date().toISOString(),
-            expires_at: expiresAt.toISOString(),
-            weapons_selected: weapons as any,
-            weapons_claimed: weapons.length > 0
-          });
-        
-        if (subError) {
-          console.error("Error creating sponsor subscription:", subError);
-        } else {
-          toast.success("Assinatura VIP de teste ativada! Acesse /vip para testar.");
-        }
-      }
-
-      // Save weapon request and capture ID for Telegram button
-      const { data: weaponRequest, error: weaponRequestError } = await supabase
-        .from("weapon_requests")
-        .insert([{
-          user_id: user.id,
-          purchase_id: purchase.id,
-          shop_plan_id: plan.id,
-          weapon_count: plan.weapon_count,
-          weapons_selected: weapons as any,
-          status: 'pending'
-        }])
-        .select()
-        .single();
-
-      if (weaponRequestError) {
-        console.error("Error creating weapon request:", weaponRequestError);
-      }
-
-      // Send Telegram notification for weapon test purchase with full plan details
-      const { error: telegramError } = await supabase.functions.invoke("telegram-weapon-request", {
-        body: {
-          playerNick: userNick || user.email,
-          planName: plan.name,
-          planPrice: Number(plan.price),
-          cashAmount: plan.cash_amount,
-          crownAmount: plan.crown_amount,
-          gpAmount: plan.gp_amount,
-          weapons: weapons,
-          requestDate: new Date().toISOString(),
-          isTest: true,
-          weaponRequestId: weaponRequest?.id,
-          isSponsor: plan.plan_type === 'sponsor'
-        }
-      });
-
-      if (telegramError) {
-        console.error("Telegram notification error:", telegramError);
-      }
-
-      toast.success("Compra de teste criada e notificação enviada ao Telegram!");
-      setSelectedWeapons([]);
-    } catch (error: any) {
-      console.error("Error creating test purchase:", error);
-      toast.error(error.message || "Erro ao criar compra de teste");
-    } finally {
-      setPurchasing(null);
-    }
+    await executeGmTestPurchase(plan, weapons);
   };
 
   // Admin test purchase function
@@ -604,106 +515,34 @@ const Shop = () => {
       return;
     }
     
+    await executeGmTestPurchase(plan, selectedWeapons);
+  };
+
+  // Shared GM test purchase - calls the gm-test-purchase edge function (same flow as real purchase)
+  const executeGmTestPurchase = async (plan: ShopPlan, weapons: SelectedWeapon[]) => {
     setPurchasing(plan.id);
     try {
-      // Create a test purchase that simulates approval immediately
-      const { data: purchase, error: purchaseError } = await supabase
-        .from("purchases")
-        .insert({
-          user_id: user.id,
-          shop_plan_id: plan.id,
-          payment_status: "approved",
-          is_test: true,
-          payment_id: `TEST_${Date.now()}`
-        })
-        .select()
-        .single();
+      const { data, error } = await supabase.functions.invoke("gm-test-purchase", {
+        body: {
+          shopPlanId: plan.id,
+          selectedWeapons: plan.has_permanent_weapons ? weapons : null,
+        },
+      });
 
-      if (purchaseError) throw purchaseError;
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Erro desconhecido");
 
-      // If sponsor plan, create sponsor subscription for VIP access
-      if (plan.plan_type === 'sponsor') {
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 30);
-        
-        const { error: subError } = await supabase
-          .from("sponsor_subscriptions")
-          .insert({
-            user_id: user.id,
-            shop_plan_id: plan.id,
-            purchase_id: purchase.id,
-            status: "active",
-            started_at: new Date().toISOString(),
-            expires_at: expiresAt.toISOString(),
-            weapons_selected: selectedWeapons.length > 0 ? selectedWeapons as any : null,
-            weapons_claimed: selectedWeapons.length > 0
-          });
-        
-        if (subError) {
-          console.error("Error creating sponsor subscription:", subError);
-        } else {
-          toast.success("Assinatura VIP de teste ativada! Acesse /vip para testar.");
-        }
+      // Show PINs if available
+      if (data.assignedPins && data.assignedPins.length > 0 && showPinAfterPurchase) {
+        setPurchasedPins(
+          data.assignedPins.map((p: any) => ({ pin_code: p.pinCode, currency_type: p.currencyType }))
+        );
+        setPinDialog(true);
       }
 
-      // If plan has permanent weapons, save weapon request and send telegram notification
-      if (plan.has_permanent_weapons && selectedWeapons.length > 0) {
-        // Save weapon request and capture ID for Telegram button
-        const { data: weaponRequest, error: weaponRequestError } = await supabase
-          .from("weapon_requests")
-          .insert([{
-            user_id: user.id,
-            purchase_id: purchase.id,
-            shop_plan_id: plan.id,
-            weapon_count: plan.weapon_count,
-            weapons_selected: selectedWeapons as any,
-            status: 'pending'
-          }])
-          .select()
-          .single();
-
-        if (weaponRequestError) {
-          console.error("Error creating weapon request:", weaponRequestError);
-        }
-
-        // Send Telegram notification for weapon test purchase with full plan details
-        await supabase.functions.invoke("telegram-weapon-request", {
-          body: {
-            playerNick: userNick || user.email,
-            planName: plan.name,
-            planPrice: Number(plan.price),
-            cashAmount: plan.cash_amount,
-            crownAmount: plan.crown_amount,
-            gpAmount: plan.gp_amount,
-            weapons: selectedWeapons,
-            requestDate: new Date().toISOString(),
-            isTest: true,
-            weaponRequestId: weaponRequest?.id,
-            isSponsor: plan.plan_type === 'sponsor'
-          }
-        });
-      } else {
-        // Send Telegram notification for cash plan test purchase with all details
-        await supabase.functions.invoke("telegram-notify", {
-          body: {
-            planName: plan.name,
-            price: Number(plan.price),
-            playerNick: userNick || 'Não informado',
-            paymentMethod: 'teste',
-            purchaseDate: new Date().toISOString(),
-            cashAmount: plan.cash_amount,
-            crownAmount: plan.crown_amount,
-            gpAmount: plan.gp_amount,
-            hasWeapons: plan.has_permanent_weapons,
-            weaponCount: plan.weapon_count,
-            isTest: true,
-            isSponsor: plan.plan_type === 'sponsor'
-          }
-        });
-      }
-
-      toast.success("Compra de teste criada e notificação enviada ao Telegram!");
+      toast.success(data.message || "✅ Compra de teste realizada!");
       setSelectedWeapons([]);
+      fetchAvailablePins();
     } catch (error: any) {
       console.error("Error creating test purchase:", error);
       toast.error(error.message || "Erro ao criar compra de teste");
