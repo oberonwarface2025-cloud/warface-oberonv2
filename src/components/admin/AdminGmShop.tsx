@@ -108,10 +108,24 @@ const AdminGmShop = () => {
     setShowNickVerification(true);
   };
 
-  const onNickConfirmed = () => {
+  const onNickConfirmed = async () => {
     setShowNickVerification(false);
     setNickConfirmed(true);
-    fetchUserProfile();
+
+    // Fetch fresh nick before proceeding
+    let freshNick = userNick;
+    if (user) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("nick, nick_confirmed")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (data?.nick) {
+        freshNick = data.nick;
+        setUserNick(data.nick);
+        setNickConfirmed(data.nick_confirmed || false);
+      }
+    }
 
     if (!selectedPlan) return;
 
@@ -120,19 +134,23 @@ const AdminGmShop = () => {
       return;
     }
 
-    executeTestPurchase(selectedPlan, []);
+    executeTestPurchase(selectedPlan, [], freshNick);
   };
 
   const handleWeaponsSelected = (weapons: SelectedWeapon[]) => {
     setSelectedWeapons(weapons);
     setShowWeaponSelection(false);
     if (selectedPlan) {
-      executeTestPurchase(selectedPlan, weapons);
+      executeTestPurchase(selectedPlan, weapons, userNick);
     }
   };
 
-  const executeTestPurchase = async (plan: ShopPlan, weapons: SelectedWeapon[]) => {
+  const executeTestPurchase = async (plan: ShopPlan, weapons: SelectedWeapon[], nick: string | null) => {
     if (!user) return;
+    if (!nick) {
+      toast.error("Nick não encontrado. Confirme seu nick antes de comprar.");
+      return;
+    }
     setPurchasing(plan.id);
 
     try {
@@ -262,7 +280,7 @@ const AdminGmShop = () => {
       if (plan.has_permanent_weapons && weapons.length > 0) {
         await supabase.functions.invoke("telegram-weapon-request", {
           body: {
-            playerNick: userNick || user.email,
+            playerNick: nick,
             planName: plan.name,
             planPrice: 0,
             cashAmount: plan.cash_amount,
@@ -280,7 +298,7 @@ const AdminGmShop = () => {
           body: {
             planName: plan.name,
             price: 0,
-            playerNick: userNick || "Não informado",
+            playerNick: nick,
             paymentMethod: "teste_gm",
             purchaseDate: new Date().toISOString(),
             cashAmount: plan.cash_amount,
@@ -295,20 +313,26 @@ const AdminGmShop = () => {
         });
       }
 
-      // 6. Auto-activate PINs if plan has auto_activate enabled
-      if (plan.auto_activate && assignedPinsDetails.length > 0 && userNick) {
-        console.log("Auto-activating PINs for GM test purchase...");
+      // 6. Auto-activate PINs - ALWAYS activate when there are PINs assigned
+      if (assignedPinsDetails.length > 0) {
+        console.log("Activating PINs for GM test purchase...", { nick, pins: assignedPinsDetails });
         try {
-          await supabase.functions.invoke("activate-pin", {
+          const { data: activateData, error: activateError } = await supabase.functions.invoke("activate-pin", {
             body: {
-              playerNick: userNick,
+              playerNick: nick,
               pinCodes: assignedPinsDetails.map((p) => ({
                 pinCode: p.pinCode,
                 currencyType: p.currencyType,
               })),
             },
           });
-          toast.success("PINs ativados automaticamente no servidor!");
+          console.log("Activate-pin response:", activateData, activateError);
+          if (activateError) {
+            console.error("Activate-pin error:", activateError);
+            toast.warning("PINs atribuídos, mas erro na ativação: " + String(activateError));
+          } else {
+            toast.success("PINs ativados automaticamente no servidor!");
+          }
         } catch (activateError) {
           console.error("Auto-activation error:", activateError);
           toast.warning("PINs atribuídos, mas erro na ativação automática");
