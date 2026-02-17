@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.generate-telegram-session]
 verify_jwt = false
+
+[functions.gm-test-purchase]
+verify_jwt = false
