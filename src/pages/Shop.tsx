@@ -80,6 +80,7 @@ const Shop = () => {
   const [showWeaponSelection, setShowWeaponSelection] = useState(false);
   const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
   const [pendingPaymentMethod, setPendingPaymentMethod] = useState<'pix' | 'card' | 'test' | null>(null);
+  const [pendingTestPurchase, setPendingTestPurchase] = useState(false);
   
   // Coupon states
   const [couponCode, setCouponCode] = useState("");
@@ -503,19 +504,13 @@ const Shop = () => {
     await executeGmTestPurchase(plan, weapons);
   };
 
-  // Admin test purchase function
-  const handleTestPurchase = async (plan: ShopPlan) => {
+  // Admin test purchase function - shows nick verification first
+  const handleTestPurchase = (plan: ShopPlan) => {
     if (!user || !isAdmin) return;
-    
-    // If plan has permanent weapons, show weapon selection first
-    if (plan.has_permanent_weapons && selectedWeapons.length === 0) {
-      setSelectedPlan(plan);
-      setPendingPaymentMethod('test');
-      setShowWeaponSelection(true);
-      return;
-    }
-    
-    await executeGmTestPurchase(plan, selectedWeapons);
+    setSelectedPlan(plan);
+    setSelectedWeapons([]);
+    setPendingTestPurchase(true);
+    setShowNickVerification(true);
   };
 
   // Shared GM test purchase - calls the gm-test-purchase edge function (same flow as real purchase)
@@ -1331,14 +1326,39 @@ const Shop = () => {
       {/* Nick Verification Modal */}
       <NickVerificationModal
         open={showNickVerification}
-        onClose={() => {
+        onClose={async () => {
           setShowNickVerification(false);
           setNickConfirmed(true);
-          fetchUserProfile();
-          // After nick confirmed, open payment method dialog
-          if (selectedPlan) {
-            setPaymentMethodDialog(true);
+          
+          // Refresh nick from DB
+          if (user) {
+            const { data } = await supabase
+              .from("profiles")
+              .select("nick, nick_confirmed")
+              .eq("id", user.id)
+              .maybeSingle();
+            if (data?.nick) {
+              setUserNick(data.nick);
+              setNickConfirmed(data.nick_confirmed || false);
+            }
           }
+
+          if (!selectedPlan) return;
+
+          // If this is a test purchase (admin), go straight to edge function
+          if (pendingTestPurchase) {
+            setPendingTestPurchase(false);
+            if (selectedPlan.has_permanent_weapons) {
+              setPendingPaymentMethod('test');
+              setShowWeaponSelection(true);
+            } else {
+              executeGmTestPurchase(selectedPlan, []);
+            }
+            return;
+          }
+
+          // Regular purchase: open payment method dialog
+          setPaymentMethodDialog(true);
         }}
         currentNick={userNick}
         userId={user?.id || ""}
