@@ -19,6 +19,11 @@ import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 import WeaponShopSection from "@/components/shop/WeaponShopSection";
 import { PlanCard } from "@/components/shop/PlanCard";
 import { SponsorPlanCard } from "@/components/shop/SponsorPlanCard";
+import { ShopLayoutType } from "@/components/shop/ShopLayoutTypes";
+import ShowcaseLayout from "@/components/shop/layouts/ShowcaseLayout";
+import CompactLayout from "@/components/shop/layouts/CompactLayout";
+import CatalogLayout from "@/components/shop/layouts/CatalogLayout";
+import GamingLayout from "@/components/shop/layouts/GamingLayout";
 
 interface ShopPlan {
   id: string;
@@ -96,6 +101,9 @@ const Shop = () => {
   // Weapon shop enabled state
   const [weaponShopEnabled, setWeaponShopEnabled] = useState(true);
   
+  // Shop layout state
+  const [shopLayout, setShopLayout] = useState<ShopLayoutType>("classic");
+  
   const { theme } = useTheme();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -109,6 +117,7 @@ const Shop = () => {
     fetchCreditCardSetting();
     fetchWeaponShopSetting();
     fetchShowPinSetting();
+    fetchShopLayout();
     if (user) {
       fetchUserProfile();
     }
@@ -260,6 +269,15 @@ const Shop = () => {
       }
     } catch (error) {
       console.error("Error fetching show pin setting:", error);
+    }
+  };
+
+  const fetchShopLayout = async () => {
+    try {
+      const { data } = await supabase.from("site_settings").select("value").eq("key", "shop_layout").maybeSingle();
+      if (data?.value) setShopLayout(data.value as ShopLayoutType);
+    } catch (error) {
+      console.error("Error fetching shop layout:", error);
     }
   };
 
@@ -777,89 +795,111 @@ const Shop = () => {
                     Volte em breve para conferir novas ofertas
                   </p>
                 </div> : <>
-                  {/* Cash Packages First - Most important */}
-                  {plans.length > 0 && (
+                  {/* Render based on selected shop layout */}
+                  {shopLayout !== "classic" ? (
+                    (() => {
+                      const gridProps = {
+                        plans,
+                        sponsorPlan,
+                        bestValuePlanId: bestValuePlan?.id || null,
+                        availablePins,
+                        purchasing,
+                        isAdmin,
+                        onPurchase: handlePurchase,
+                        onTestPurchase: handleTestPurchase,
+                      };
+                      switch (shopLayout) {
+                        case "showcase": return <ShowcaseLayout {...gridProps} />;
+                        case "compact": return <CompactLayout {...gridProps} />;
+                        case "catalog": return <CatalogLayout {...gridProps} />;
+                        case "gaming": return <GamingLayout {...gridProps} />;
+                        default: return null;
+                      }
+                    })()
+                  ) : (
                     <>
-                      <div className="flex items-center justify-center gap-3 mb-8">
-                        <div className="h-px flex-1 max-w-[80px] bg-gradient-to-r from-transparent to-primary/50" />
-                        <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
-                          <Coins className="w-5 h-5 text-primary" />
-                          <h2 className="text-lg font-black font-orbitron tracking-wider">PACOTES DE CASH</h2>
-                        </div>
-                        <div className="h-px flex-1 max-w-[80px] bg-gradient-to-l from-transparent to-primary/50" />
-                      </div>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
-                        {plans.map((plan, index) => {
-                          const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
-                          const available = availablePins[plan.id] || 0;
-                          const isOutOfStock = available === 0;
-                          
-                          return (
-                            <div key={plan.id} className="relative">
-                              <PlanCard
-                                plan={plan}
-                                index={index}
-                                isBestValue={isBestValue}
-                                isOutOfStock={isOutOfStock}
-                                purchasing={purchasing === plan.id}
-                                isAdmin={isAdmin}
-                                onPurchase={() => handlePurchase(plan)}
-                                onTestPurchase={() => handleTestPurchase(plan)}
-                              />
-                              
-                              {/* Stock indicator for admins */}
-                              {isAdmin && (
-                                <div className="mt-2 flex items-center justify-center gap-2">
-                                  <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
-                                  <span className="text-xs text-muted-foreground">
-                                    {available > 0 ? `${available} em estoque` : "Sem estoque"}
-                                  </span>
-                                </div>
-                              )}
+                      {/* Classic Layout - Original */}
+                      {plans.length > 0 && (
+                        <>
+                          <div className="flex items-center justify-center gap-3 mb-8">
+                            <div className="h-px flex-1 max-w-[80px] bg-gradient-to-r from-transparent to-primary/50" />
+                            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
+                              <Coins className="w-5 h-5 text-primary" />
+                              <h2 className="text-lg font-black font-orbitron tracking-wider">PACOTES DE CASH</h2>
                             </div>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
+                            <div className="h-px flex-1 max-w-[80px] bg-gradient-to-l from-transparent to-primary/50" />
+                          </div>
+                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
+                            {plans.map((plan, index) => {
+                              const isBestValue = bestValuePlan?.id === plan.id && plans.length > 1;
+                              const available = availablePins[plan.id] || 0;
+                              const isOutOfStock = available === 0;
+                              
+                              return (
+                                <div key={plan.id} className="relative">
+                                  <PlanCard
+                                    plan={plan}
+                                    index={index}
+                                    isBestValue={isBestValue}
+                                    isOutOfStock={isOutOfStock}
+                                    purchasing={purchasing === plan.id}
+                                    isAdmin={isAdmin}
+                                    onPurchase={() => handlePurchase(plan)}
+                                    onTestPurchase={() => handleTestPurchase(plan)}
+                                  />
+                                  
+                                  {isAdmin && (
+                                    <div className="mt-2 flex items-center justify-center gap-2">
+                                      <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
+                                      <span className="text-xs text-muted-foreground">
+                                        {available > 0 ? `${available} em estoque` : "Sem estoque"}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
 
-                  {/* Separator */}
-                  {sponsorPlan && plans.length > 0 && (
-                    <div className="my-12 flex items-center gap-4">
-                      <div className="flex-1 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
-                      <div className="flex items-center gap-2 text-amber-500/50">
-                        <Star className="w-4 h-4" />
-                        <span className="text-xs font-orbitron tracking-widest uppercase">Exclusivo</span>
-                        <Star className="w-4 h-4" />
-                      </div>
-                      <div className="flex-1 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
-                    </div>
-                  )}
-
-                  {/* Sponsor Plan - Below cash packages */}
-                  {sponsorPlan && (
-                    <div className="mb-8">
-                      <div className="flex items-center justify-center gap-3 mb-6">
-                        <div className="h-px flex-1 max-w-[80px] bg-gradient-to-r from-transparent to-amber-500/50" />
-                        <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20">
-                          <Crown className="w-5 h-5 text-amber-500" />
-                          <h2 className="text-lg font-black font-orbitron tracking-wider text-amber-400">
-                            PLANO PATROCINADOR VIP
-                          </h2>
+                      {sponsorPlan && plans.length > 0 && (
+                        <div className="my-12 flex items-center gap-4">
+                          <div className="flex-1 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
+                          <div className="flex items-center gap-2 text-amber-500/50">
+                            <Star className="w-4 h-4" />
+                            <span className="text-xs font-orbitron tracking-widest uppercase">Exclusivo</span>
+                            <Star className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
                         </div>
-                        <div className="h-px flex-1 max-w-[80px] bg-gradient-to-l from-transparent to-amber-500/50" />
-                      </div>
-                      <div className="max-w-2xl mx-auto">
-                        <SponsorPlanCard
-                          plan={sponsorPlan}
-                          isOutOfStock={false}
-                          purchasing={purchasing === sponsorPlan.id}
-                          isAdmin={isAdmin}
-                          onPurchase={() => handlePurchase(sponsorPlan)}
-                          onTestPurchase={() => handleTestPurchase(sponsorPlan)}
-                        />
-                      </div>
-                    </div>
+                      )}
+
+                      {sponsorPlan && (
+                        <div className="mb-8">
+                          <div className="flex items-center justify-center gap-3 mb-6">
+                            <div className="h-px flex-1 max-w-[80px] bg-gradient-to-r from-transparent to-amber-500/50" />
+                            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20">
+                              <Crown className="w-5 h-5 text-amber-500" />
+                              <h2 className="text-lg font-black font-orbitron tracking-wider text-amber-400">
+                                PLANO PATROCINADOR VIP
+                              </h2>
+                            </div>
+                            <div className="h-px flex-1 max-w-[80px] bg-gradient-to-l from-transparent to-amber-500/50" />
+                          </div>
+                          <div className="max-w-2xl mx-auto">
+                            <SponsorPlanCard
+                              plan={sponsorPlan}
+                              isOutOfStock={false}
+                              purchasing={purchasing === sponsorPlan.id}
+                              isAdmin={isAdmin}
+                              onPurchase={() => handlePurchase(sponsorPlan)}
+                              onTestPurchase={() => handleTestPurchase(sponsorPlan)}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </>}
 

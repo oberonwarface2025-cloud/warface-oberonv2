@@ -9,8 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2 } from "lucide-react";
 import { toast } from "sonner";
+import { ShopLayoutType } from "@/components/shop/ShopLayoutTypes";
 
 interface ShopPlan {
   id: string;
@@ -83,12 +84,43 @@ const AdminShop = () => {
   const [weaponShopEnabled, setWeaponShopEnabled] = useState(true);
   const [togglingWeaponShop, setTogglingWeaponShop] = useState(false);
 
+  // Shop layout state
+  const [shopLayout, setShopLayout] = useState<ShopLayoutType>("classic");
+  const [savingLayout, setSavingLayout] = useState(false);
+
   useEffect(() => {
     fetchPlans();
     fetchWeaponPlans();
     fetchCoupons();
     fetchWeaponShopSetting();
+    fetchShopLayout();
   }, []);
+
+  const fetchShopLayout = async () => {
+    try {
+      const { data } = await supabase.from("site_settings").select("value").eq("key", "shop_layout").maybeSingle();
+      if (data?.value) setShopLayout(data.value as ShopLayoutType);
+    } catch (error) {
+      console.error("Error fetching shop layout:", error);
+    }
+  };
+
+  const handleSaveShopLayout = async (layout: ShopLayoutType) => {
+    setShopLayout(layout);
+    setSavingLayout(true);
+    try {
+      const { error } = await supabase
+        .from("site_settings")
+        .upsert({ key: "shop_layout", value: layout, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      if (error) throw error;
+      toast.success("Layout da loja atualizado!");
+    } catch (error) {
+      console.error("Error saving shop layout:", error);
+      toast.error("Erro ao salvar layout");
+    } finally {
+      setSavingLayout(false);
+    }
+  };
 
   const fetchWeaponShopSetting = async () => {
     try {
@@ -436,8 +468,53 @@ const AdminShop = () => {
     }
   };
 
+  const shopLayouts: { id: ShopLayoutType; name: string; icon: React.ElementType; description: string }[] = [
+    { id: "classic", name: "Clássico", icon: LayoutGrid, description: "Grid de cards com efeitos de hover (padrão)" },
+    { id: "showcase", name: "Vitrine", icon: Layout, description: "Destaque hero para o melhor pacote, cards abaixo" },
+    { id: "compact", name: "Compacto", icon: LayoutList, description: "Lista compacta estilo tabela, visual limpo" },
+    { id: "catalog", name: "Catálogo", icon: Columns3, description: "Cards com imagem de fundo, estilo magazine" },
+    { id: "gaming", name: "Battle Pass", icon: Gamepad2, description: "Visual gaming com tiers (Bronze, Prata, Ouro...)" },
+  ];
+
   return (
     <div className="space-y-6">
+      {/* Shop Layout Selector */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Layout className="w-5 h-5 text-primary" />
+            <CardTitle>Layout da Loja</CardTitle>
+          </div>
+          <CardDescription>Escolha o estilo visual da loja de cash para os usuários.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            {shopLayouts.map((layout) => {
+              const Icon = layout.icon;
+              return (
+                <button
+                  key={layout.id}
+                  onClick={() => handleSaveShopLayout(layout.id)}
+                  disabled={savingLayout}
+                  className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
+                    shopLayout === layout.id
+                      ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+                      : "border-border hover:border-primary/50"
+                  } cursor-pointer`}
+                >
+                  <Icon className={`w-6 h-6 ${shopLayout === layout.id ? "text-primary" : "text-muted-foreground"}`} />
+                  <span className="text-sm font-bold">{layout.name}</span>
+                  <span className="text-[10px] text-muted-foreground text-center leading-tight">{layout.description}</span>
+                  {shopLayout === layout.id && (
+                    <Badge className="bg-primary text-primary-foreground text-[10px]">Ativo</Badge>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Weapon Shop Master Toggle */}
       <Card>
         <CardHeader>
