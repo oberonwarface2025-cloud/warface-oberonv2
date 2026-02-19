@@ -19,7 +19,7 @@ export interface ShopPlan {
   renewal_weapon_count?: number;
 }
 
-export type ShopLayoutType = "classic" | "showcase" | "compact" | "catalog" | "gaming";
+export type ShopLayoutType = "classic" | "showcase" | "compact" | "catalog" | "gaming" | "neon" | "military" | "luxury" | "futuristic";
 
 export interface ShopPlansGridProps {
   plans: ShopPlan[];

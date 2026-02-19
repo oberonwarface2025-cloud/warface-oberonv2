@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2 } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2, Zap, Shield, Gem, Hexagon, Image, Video, Palette, Save } from "lucide-react";
 import { toast } from "sonner";
 import { ShopLayoutType } from "@/components/shop/ShopLayoutTypes";
 
@@ -88,12 +88,18 @@ const AdminShop = () => {
   const [shopLayout, setShopLayout] = useState<ShopLayoutType>("classic");
   const [savingLayout, setSavingLayout] = useState(false);
 
+  // Shop background state
+  const [shopBgType, setShopBgType] = useState("none");
+  const [shopBgUrl, setShopBgUrl] = useState("");
+  const [savingBg, setSavingBg] = useState(false);
+
   useEffect(() => {
     fetchPlans();
     fetchWeaponPlans();
     fetchCoupons();
     fetchWeaponShopSetting();
     fetchShopLayout();
+    fetchShopBackground();
   }, []);
 
   const fetchShopLayout = async () => {
@@ -102,6 +108,40 @@ const AdminShop = () => {
       if (data?.value) setShopLayout(data.value as ShopLayoutType);
     } catch (error) {
       console.error("Error fetching shop layout:", error);
+    }
+  };
+
+  const fetchShopBackground = async () => {
+    try {
+      const { data } = await supabase.from("site_settings").select("key, value").in("key", ["shop_bg_type", "shop_bg_url"]);
+      if (data) {
+        data.forEach(s => {
+          if (s.key === "shop_bg_type") setShopBgType(s.value);
+          if (s.key === "shop_bg_url") setShopBgUrl(s.value);
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching shop background:", error);
+    }
+  };
+
+  const handleSaveShopBackground = async () => {
+    setSavingBg(true);
+    try {
+      await supabase.from("site_settings").upsert(
+        { key: "shop_bg_type", value: shopBgType, updated_at: new Date().toISOString() },
+        { onConflict: "key" }
+      );
+      await supabase.from("site_settings").upsert(
+        { key: "shop_bg_url", value: shopBgUrl, updated_at: new Date().toISOString() },
+        { onConflict: "key" }
+      );
+      toast.success("Fundo da loja salvo!");
+    } catch (error) {
+      console.error("Error saving shop background:", error);
+      toast.error("Erro ao salvar fundo");
+    } finally {
+      setSavingBg(false);
     }
   };
 
@@ -470,10 +510,14 @@ const AdminShop = () => {
 
   const shopLayouts: { id: ShopLayoutType; name: string; icon: React.ElementType; description: string }[] = [
     { id: "classic", name: "Clássico", icon: LayoutGrid, description: "Grid de cards com efeitos de hover (padrão)" },
-    { id: "showcase", name: "Vitrine", icon: Layout, description: "Destaque hero para o melhor pacote, cards abaixo" },
-    { id: "compact", name: "Compacto", icon: LayoutList, description: "Lista compacta estilo tabela, visual limpo" },
-    { id: "catalog", name: "Catálogo", icon: Columns3, description: "Cards com imagem de fundo, estilo magazine" },
-    { id: "gaming", name: "Battle Pass", icon: Gamepad2, description: "Visual gaming com tiers (Bronze, Prata, Ouro...)" },
+    { id: "showcase", name: "Vitrine", icon: Layout, description: "Destaque hero para o melhor pacote" },
+    { id: "compact", name: "Compacto", icon: LayoutList, description: "Lista compacta estilo tabela" },
+    { id: "catalog", name: "Catálogo", icon: Columns3, description: "Cards com efeitos visuais" },
+    { id: "gaming", name: "Battle Pass", icon: Gamepad2, description: "Tiers ranqueados gaming" },
+    { id: "neon", name: "Cyberpunk", icon: Zap, description: "Neon, glassmorphism, glitch" },
+    { id: "military", name: "Militar", icon: Shield, description: "Tático com ranks militares" },
+    { id: "luxury", name: "Luxo", icon: Gem, description: "Elegante dourado premium" },
+    { id: "futuristic", name: "Futurista", icon: Hexagon, description: "Holográfico sci-fi" },
   ];
 
   return (
@@ -512,6 +556,60 @@ const AdminShop = () => {
               );
             })}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Shop Background Config */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Image className="w-5 h-5 text-primary" />
+            <CardTitle>Fundo da Loja</CardTitle>
+          </div>
+          <CardDescription>Configure o fundo visual da página da loja (vídeo, imagem ou gradiente).</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { id: "none", name: "Nenhum", icon: Layout, desc: "Fundo padrão do tema" },
+              { id: "video", name: "Vídeo", icon: Video, desc: "Vídeo MP4/WebM de fundo" },
+              { id: "image", name: "Imagem", icon: Image, desc: "Wallpaper de fundo" },
+              { id: "gradient", name: "Gradiente", icon: Palette, desc: "Gradiente animado" },
+            ].map((bg) => {
+              const Icon = bg.icon;
+              return (
+                <button
+                  key={bg.id}
+                  onClick={() => setShopBgType(bg.id)}
+                  className={`p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-1.5 cursor-pointer ${
+                    shopBgType === bg.id
+                      ? "border-primary bg-primary/10"
+                      : "border-border hover:border-primary/50"
+                  }`}
+                >
+                  <Icon className={`w-5 h-5 ${shopBgType === bg.id ? "text-primary" : "text-muted-foreground"}`} />
+                  <span className="text-xs font-bold">{bg.name}</span>
+                  <span className="text-[9px] text-muted-foreground text-center">{bg.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {(shopBgType === "video" || shopBgType === "image") && (
+            <div className="space-y-2">
+              <Label>{shopBgType === "video" ? "URL do Vídeo (MP4/WebM)" : "URL da Imagem"}</Label>
+              <Input
+                placeholder={shopBgType === "video" ? "https://exemplo.com/video.mp4" : "https://exemplo.com/wallpaper.jpg"}
+                value={shopBgUrl}
+                onChange={(e) => setShopBgUrl(e.target.value)}
+              />
+            </div>
+          )}
+
+          <Button onClick={handleSaveShopBackground} disabled={savingBg} className="gap-2">
+            <Save className="w-4 h-4" />
+            {savingBg ? "Salvando..." : "Salvar Fundo"}
+          </Button>
         </CardContent>
       </Card>
 
