@@ -24,6 +24,10 @@ import ShowcaseLayout from "@/components/shop/layouts/ShowcaseLayout";
 import CompactLayout from "@/components/shop/layouts/CompactLayout";
 import CatalogLayout from "@/components/shop/layouts/CatalogLayout";
 import GamingLayout from "@/components/shop/layouts/GamingLayout";
+import NeonLayout from "@/components/shop/layouts/NeonLayout";
+import MilitaryLayout from "@/components/shop/layouts/MilitaryLayout";
+import LuxuryLayout from "@/components/shop/layouts/LuxuryLayout";
+import FuturisticLayout from "@/components/shop/layouts/FuturisticLayout";
 
 interface ShopPlan {
   id: string;
@@ -103,6 +107,10 @@ const Shop = () => {
   
   // Shop layout state
   const [shopLayout, setShopLayout] = useState<ShopLayoutType>("classic");
+  
+  // Shop background state
+  const [shopBgType, setShopBgType] = useState<string>("none");
+  const [shopBgUrl, setShopBgUrl] = useState<string>("");
   
   const { theme } = useTheme();
   const { user, isAdmin } = useAuth();
@@ -274,8 +282,14 @@ const Shop = () => {
 
   const fetchShopLayout = async () => {
     try {
-      const { data } = await supabase.from("site_settings").select("value").eq("key", "shop_layout").maybeSingle();
-      if (data?.value) setShopLayout(data.value as ShopLayoutType);
+      const { data } = await supabase.from("site_settings").select("key, value").in("key", ["shop_layout", "shop_bg_type", "shop_bg_url"]);
+      if (data) {
+        data.forEach(s => {
+          if (s.key === "shop_layout") setShopLayout(s.value as ShopLayoutType);
+          if (s.key === "shop_bg_type") setShopBgType(s.value);
+          if (s.key === "shop_bg_url") setShopBgUrl(s.value);
+        });
+      }
     } catch (error) {
       console.error("Error fetching shop layout:", error);
     }
@@ -617,6 +631,33 @@ const Shop = () => {
     <div
       className={`relative min-h-screen w-full overflow-x-hidden bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}
     >
+      {/* Shop Background - Video/Image/Gradient */}
+      {shopBgType === "video" && shopBgUrl && (
+        <div className="fixed inset-0 -z-10 pointer-events-none">
+          <video
+            src={shopBgUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-background/70 backdrop-blur-[2px]" />
+        </div>
+      )}
+      {shopBgType === "image" && shopBgUrl && (
+        <div className="fixed inset-0 -z-10 pointer-events-none">
+          <img src={shopBgUrl} alt="" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-background/75 backdrop-blur-[2px]" />
+        </div>
+      )}
+      {shopBgType === "gradient" && (
+        <div className="fixed inset-0 -z-10 pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-background to-secondary/20 animate-pulse" style={{ animationDuration: "8s" }} />
+        </div>
+      )}
+
       {/* Full-screen background layer (fix: avoid centered/partial glow on E-sports shop) */}
       {isEsports && (
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -813,6 +854,10 @@ const Shop = () => {
                         case "compact": return <CompactLayout {...gridProps} />;
                         case "catalog": return <CatalogLayout {...gridProps} />;
                         case "gaming": return <GamingLayout {...gridProps} />;
+                        case "neon": return <NeonLayout {...gridProps} />;
+                        case "military": return <MilitaryLayout {...gridProps} />;
+                        case "luxury": return <LuxuryLayout {...gridProps} />;
+                        case "futuristic": return <FuturisticLayout {...gridProps} />;
                         default: return null;
                       }
                     })()
