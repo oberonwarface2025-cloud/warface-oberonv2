@@ -50,6 +50,7 @@ interface Participant {
   user_id: string;
   discord_username: string;
   discord_verified: boolean;
+  is_hidden: boolean;
   profile?: {
     nick: string | null;
     email: string;
@@ -374,10 +375,10 @@ const Raffles = () => {
         setRafflePackages([]);
       }
 
-      // Fetch participants
+      // Fetch participants (include is_hidden for admin draw logic)
       const { data: participantsData, count } = await supabase
         .from("raffle_participants")
-        .select("id, user_id, discord_username, discord_verified", { count: "exact" })
+        .select("id, user_id, discord_username, discord_verified, is_hidden", { count: "exact" })
         .eq("raffle_id", raffle.id);
 
       if (participantsData && participantsData.length > 0) {
@@ -389,6 +390,7 @@ const Raffles = () => {
 
         const participantsWithProfiles = participantsData.map(p => ({
           ...p,
+          is_hidden: p.is_hidden ?? false,
           profile: profilesData?.find(pr => pr.id === p.user_id)
         }));
         setParticipants(participantsWithProfiles);
@@ -490,7 +492,7 @@ const Raffles = () => {
 
     const eligibleParticipants = participants.filter(p => {
       const isAlreadyWinner = rafflePackages.some(pkg => pkg.winner_user_id === p.user_id);
-      return !isAlreadyWinner;
+      return !isAlreadyWinner && !p.is_hidden;
     });
 
     if (eligibleParticipants.length === 0) {

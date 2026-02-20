@@ -939,6 +939,7 @@ export type Database = {
           discord_username: string
           discord_verified: boolean
           id: string
+          is_hidden: boolean
           participated_at: string
           raffle_id: string
           user_id: string
@@ -947,6 +948,7 @@ export type Database = {
           discord_username: string
           discord_verified?: boolean
           id?: string
+          is_hidden?: boolean
           participated_at?: string
           raffle_id: string
           user_id: string
@@ -955,6 +957,7 @@ export type Database = {
           discord_username?: string
           discord_verified?: boolean
           id?: string
+          is_hidden?: boolean
           participated_at?: string
           raffle_id?: string
           user_id?: string

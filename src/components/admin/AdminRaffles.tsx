@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck, Image as ImageIcon, Pencil } from "lucide-react";
+import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck, Image as ImageIcon, Pencil, EyeOff, AlertTriangle } from "lucide-react";
 import { format } from "date-fns";
 import ImageUpload from "./ImageUpload";
 import { ptBR } from "date-fns/locale";
@@ -62,6 +62,7 @@ interface Participant {
   user_id: string;
   discord_username: string;
   discord_verified: boolean;
+  is_hidden: boolean;
   participated_at: string;
   profile?: {
     nick: string | null;
@@ -424,10 +425,10 @@ const AdminRaffles = () => {
 
       setRafflePackages(packagesWithPlans);
 
-      // Fetch participants with profiles
+      // Fetch participants with profiles (ALL including hidden for admin)
       const { data: participantsData, error: participantsError } = await supabase
         .from("raffle_participants")
-        .select("*")
+        .select("id, raffle_id, user_id, discord_username, discord_verified, is_hidden, participated_at")
         .eq("raffle_id", raffle.id);
 
       if (participantsError) throw participantsError;
@@ -442,6 +443,7 @@ const AdminRaffles = () => {
 
         const participantsWithProfiles = (participantsData || []).map((p) => ({
           ...p,
+          is_hidden: p.is_hidden ?? false,
           profile: profilesData?.find((pr) => pr.id === p.user_id),
         }));
 
@@ -485,6 +487,54 @@ const AdminRaffles = () => {
     }
   };
 
+  const handleHideParticipant = async (participantId: string, hidden: boolean) => {
+    try {
+      const { error } = await supabase
+        .from("raffle_participants")
+        .update({ is_hidden: hidden })
+        .eq("id", participantId);
+
+      if (error) throw error;
+
+      setParticipants((prev) =>
+        prev.map((p) =>
+          p.id === participantId ? { ...p, is_hidden: hidden } : p
+        )
+      );
+
+      toast({ 
+        title: hidden ? "Participante ocultado do sorteio" : "Participante reativado no sorteio",
+        description: hidden ? "Este usuário não será sorteado, mas ainda aparece como participante para ele." : "Este usuário voltará a participar do sorteio.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao atualizar participante",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRemoveParticipant = async (participantId: string) => {
+    try {
+      const { error } = await supabase
+        .from("raffle_participants")
+        .delete()
+        .eq("id", participantId);
+
+      if (error) throw error;
+
+      setParticipants((prev) => prev.filter((p) => p.id !== participantId));
+      toast({ title: "Participante removido" });
+    } catch (error: any) {
+      toast({
+        title: "Erro ao remover participante",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   const openDrawDialog = (raffle: Raffle) => {
     handleViewRaffle(raffle).then(() => {
       setIsDrawDialogOpen(true);
@@ -494,11 +544,12 @@ const AdminRaffles = () => {
   const executeRaffle = async () => {
     if (!selectedRaffle) return;
 
-    const verifiedParticipants = participants.filter((p) => p.discord_verified);
+    // Exclude hidden participants from draw
+    const verifiedParticipants = participants.filter((p) => p.discord_verified && !p.is_hidden);
 
     if (verifiedParticipants.length === 0) {
       toast({
-        title: "Nenhum participante verificado",
+        title: "Nenhum participante verificado elegível",
         description: "Verifique pelo menos um participante no Discord antes de sortear",
         variant: "destructive",
       });
@@ -734,7 +785,7 @@ const AdminRaffles = () => {
     const pkg = rafflePackages.find((p) => p.id === packageId);
     if (!pkg) return;
 
-    const verifiedParticipants = participants.filter((p) => p.discord_verified);
+    const verifiedParticipants = participants.filter((p) => p.discord_verified && !p.is_hidden);
     const alreadyWonUserIds = rafflePackages
       .filter((p) => p.winner_user_id && p.id !== packageId)
       .map((p) => p.winner_user_id);
@@ -1311,6 +1362,9 @@ const AdminRaffles = () => {
               <h4 className="font-semibold mb-3 flex items-center gap-2">
                 <Users className="w-4 h-4" />
                 Participantes ({participants.length})
+                <span className="text-xs font-normal text-muted-foreground ml-1">
+                  ({participants.filter(p => !p.is_hidden).length} elegíveis, {participants.filter(p => p.is_hidden).length} ocultos)
+                </span>
               </h4>
               {participants.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum participante ainda</p>
@@ -1321,38 +1375,69 @@ const AdminRaffles = () => {
                       <TableHead>Nick</TableHead>
                       <TableHead>E-mail</TableHead>
                       <TableHead>Discord</TableHead>
-                      <TableHead>Verificado</TableHead>
-                      {selectedRaffle?.status === "active" && (
-                        <TableHead className="text-right">Ação</TableHead>
-                      )}
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {participants.map((p) => (
-                      <TableRow key={p.id}>
-                        <TableCell>{p.profile?.nick || "-"}</TableCell>
+                      <TableRow key={p.id} className={p.is_hidden ? "opacity-50" : ""}>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            {p.profile?.nick || "-"}
+                            {p.is_hidden && (
+                              <span title="Oculto do sorteio">
+                                <EyeOff className="w-3 h-3 text-muted-foreground" />
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell className="text-sm">{p.profile?.email}</TableCell>
                         <TableCell>{p.discord_username}</TableCell>
                         <TableCell>
-                          {p.discord_verified ? (
-                            <CheckCircle2 className="w-5 h-5 text-green-500" />
-                          ) : (
-                            <XCircle className="w-5 h-5 text-muted-foreground" />
-                          )}
+                          <div className="flex items-center gap-1">
+                            {p.discord_verified ? (
+                              <CheckCircle2 className="w-4 h-4 text-green-500" />
+                            ) : (
+                              <XCircle className="w-4 h-4 text-muted-foreground" />
+                            )}
+                            {p.is_hidden && (
+                              <AlertTriangle className="w-4 h-4 text-yellow-500" />
+                            )}
+                          </div>
                         </TableCell>
-                        {selectedRaffle?.status === "active" && (
-                          <TableCell className="text-right">
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            {selectedRaffle?.status === "active" && (
+                              <Button
+                                variant={p.discord_verified ? "outline" : "default"}
+                                size="sm"
+                                onClick={() => handleVerifyParticipant(p.id, !p.discord_verified)}
+                                className="h-7 px-2 text-xs"
+                              >
+                                {p.discord_verified ? "Des-verificar" : "Verificar"}
+                              </Button>
+                            )}
                             <Button
-                              variant={p.discord_verified ? "destructive" : "default"}
+                              variant="ghost"
                               size="sm"
-                              onClick={() =>
-                                handleVerifyParticipant(p.id, !p.discord_verified)
-                              }
+                              title={p.is_hidden ? "Reativar no sorteio" : "Ocultar do sorteio (silencioso)"}
+                              onClick={() => handleHideParticipant(p.id, !p.is_hidden)}
+                              className={`h-7 px-2 ${p.is_hidden ? "text-green-600 hover:text-green-700" : "text-yellow-600 hover:text-yellow-700"}`}
                             >
-                              {p.discord_verified ? "Remover" : "Verificar"}
+                              {p.is_hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                             </Button>
-                          </TableCell>
-                        )}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Remover participante"
+                              onClick={() => handleRemoveParticipant(p.id)}
+                              className="h-7 px-2 text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -1452,20 +1537,28 @@ const AdminRaffles = () => {
             </DialogTitle>
             <DialogDescription>
               Você está prestes a sortear {rafflePackages.filter((p) => !p.winner_user_id).length}{" "}
-              pacote(s) entre {participants.filter((p) => p.discord_verified).length}{" "}
-              participante(s) verificado(s).
+              pacote(s) entre{" "}
+              <strong>{participants.filter((p) => p.discord_verified && !p.is_hidden).length}</strong>{" "}
+              participante(s) elegível(is).
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-4">
-            <p className="text-sm text-muted-foreground mb-4">
+          <div className="py-4 space-y-3">
+            <p className="text-sm text-muted-foreground">
               Apenas participantes verificados no Discord serão considerados. Cada participante
               pode ganhar apenas um pacote.
             </p>
-
-            {participants.filter((p) => p.discord_verified).length === 0 && (
+            {participants.filter(p => p.is_hidden).length > 0 && (
+              <div className="bg-yellow-500/10 border border-yellow-500/30 p-3 rounded-lg text-sm flex items-center gap-2">
+                <EyeOff className="w-4 h-4 text-yellow-600 flex-shrink-0" />
+                <span className="text-yellow-700 dark:text-yellow-400">
+                  <strong>{participants.filter(p => p.is_hidden).length}</strong> participante(s) estão ocultos e não serão sorteados.
+                </span>
+              </div>
+            )}
+            {participants.filter((p) => p.discord_verified && !p.is_hidden).length === 0 && (
               <div className="bg-destructive/10 text-destructive p-3 rounded-lg text-sm">
-                Nenhum participante foi verificado ainda. Verifique os participantes que estão
+                Nenhum participante verificado elegível. Verifique os participantes que estão
                 online no Discord antes de sortear.
               </div>
             )}
@@ -1478,7 +1571,7 @@ const AdminRaffles = () => {
             <Button
               onClick={executeRaffle}
               disabled={
-                drawing || participants.filter((p) => p.discord_verified).length === 0
+                drawing || participants.filter((p) => p.discord_verified && !p.is_hidden).length === 0
               }
               className="gap-2"
             >
