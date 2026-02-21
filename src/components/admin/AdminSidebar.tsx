@@ -45,6 +45,7 @@ interface MenuItem {
   category: string;
   requiresFinancial?: boolean;
   requiresExpenseAccess?: boolean;
+  requiresRaffleAccess?: boolean;
 }
 
 const menuItems: MenuItem[] = [
@@ -61,7 +62,7 @@ const menuItems: MenuItem[] = [
   { id: "sponsor", label: "Patrocinador", icon: Crown, category: "Financeiro", requiresFinancial: true },
   { id: "pins", label: "PINs", icon: Key, category: "Financeiro", requiresFinancial: true },
   { id: "history", label: "Histórico", icon: History, category: "Financeiro", requiresFinancial: true },
-  { id: "raffles", label: "Sorteios", icon: Gift, category: "Financeiro", requiresFinancial: true },
+  { id: "raffles", label: "Sorteios", icon: Gift, category: "Financeiro", requiresRaffleAccess: true },
   { id: "notifications", label: "Notificações", icon: Bell, category: "Financeiro", requiresFinancial: true },
   
   // Despesas (requer expense_access)
@@ -100,6 +101,7 @@ interface AdminSidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   hasFinancialAccess: boolean;
+  hasRaffleAccess: boolean;
   hasExpenseAccess: boolean;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
@@ -111,6 +113,7 @@ export function AdminSidebar({
   activeTab,
   onTabChange,
   hasFinancialAccess,
+  hasRaffleAccess,
   hasExpenseAccess,
   collapsed,
   onCollapsedChange,
@@ -120,6 +123,7 @@ export function AdminSidebar({
   const filteredItems = menuItems.filter(
     (item) => {
       if (item.requiresFinancial && !hasFinancialAccess) return false;
+      if (item.requiresRaffleAccess && !hasRaffleAccess) return false;
       if (item.requiresExpenseAccess && !hasExpenseAccess) return false;
       return true;
     }

@@ -68,7 +68,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
 };
 
 const Admin = () => {
-  const { isAdmin, hasFinancialAccess, loading } = useAuth();
+  const { isAdmin, hasFinancialAccess, hasRaffleAccess, loading } = useAuth();
   const { hasExpenseAccess } = useExpenseAccess();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("settings");
@@ -121,7 +121,7 @@ const Admin = () => {
       case "history":
         return hasFinancialAccess ? <AdminHistory /> : null;
       case "raffles":
-        return hasFinancialAccess ? <AdminRaffles /> : null;
+        return hasRaffleAccess ? <AdminRaffles /> : null;
       case "notifications":
         return hasFinancialAccess ? <AdminNotificationLogs /> : null;
       case "expenses":
@@ -179,6 +179,7 @@ const Admin = () => {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           hasFinancialAccess={hasFinancialAccess}
+          hasRaffleAccess={hasRaffleAccess}
           hasExpenseAccess={hasExpenseAccess}
           collapsed={sidebarCollapsed}
           onCollapsedChange={setSidebarCollapsed}
@@ -199,6 +200,7 @@ const Admin = () => {
             setMobileSidebarOpen(false);
           }}
           hasFinancialAccess={hasFinancialAccess}
+          hasRaffleAccess={hasRaffleAccess}
           hasExpenseAccess={hasExpenseAccess}
           collapsed={false}
           onCollapsedChange={() => {}}
