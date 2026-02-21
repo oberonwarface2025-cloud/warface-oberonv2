@@ -202,6 +202,22 @@ const RaffleSection = () => {
       return;
     }
 
+    // Check if user is banned from raffles (blocked type)
+    const { data: banData } = await supabase
+      .from("raffle_bans")
+      .select("ban_type")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (banData?.ban_type === "blocked") {
+      toast({
+        title: "Participação bloqueada",
+        description: "Você está impedido de participar dos sorteios",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!userProfile?.nick) {
       toast({
         title: "Nick obrigatório",
