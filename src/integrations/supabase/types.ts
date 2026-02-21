@@ -1582,6 +1582,7 @@ export type Database = {
           created_at: string
           financial_access: boolean
           id: string
+          raffle_access: boolean
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
@@ -1589,6 +1590,7 @@ export type Database = {
           created_at?: string
           financial_access?: boolean
           id?: string
+          raffle_access?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
@@ -1596,6 +1598,7 @@ export type Database = {
           created_at?: string
           financial_access?: boolean
           id?: string
+          raffle_access?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }

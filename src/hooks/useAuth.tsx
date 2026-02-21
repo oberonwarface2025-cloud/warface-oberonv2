@@ -8,6 +8,7 @@ interface AuthContextType {
   session: Session | null;
   isAdmin: boolean;
   hasFinancialAccess: boolean;
+  hasRaffleAccess: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string) => Promise<{ error: any }>;
@@ -21,6 +22,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [hasFinancialAccess, setHasFinancialAccess] = useState(false);
+  const [hasRaffleAccess, setHasRaffleAccess] = useState(false);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -33,6 +35,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setUser(null);
           setIsAdmin(false);
           setHasFinancialAccess(false);
+          setHasRaffleAccess(false);
         } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
           setSession(session);
           setUser(session?.user ?? null);
@@ -62,13 +65,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const checkAdminStatus = async (userId: string) => {
     const { data } = await supabase
       .from("user_roles")
-      .select("role, financial_access")
+      .select("role, financial_access, raffle_access")
       .eq("user_id", userId)
       .eq("role", "admin")
       .maybeSingle();
 
     setIsAdmin(!!data);
     setHasFinancialAccess(data?.financial_access === true);
+    setHasRaffleAccess(data?.raffle_access === true || data?.financial_access === true);
   };
 
   const signIn = async (email: string, password: string) => {
@@ -132,6 +136,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setSession(null);
     setIsAdmin(false);
     setHasFinancialAccess(false);
+    setHasRaffleAccess(false);
     
     toast({
       title: "Logout realizado",
@@ -141,7 +146,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, session, isAdmin, hasFinancialAccess, loading, signIn, signUp, signOut }}
+      value={{ user, session, isAdmin, hasFinancialAccess, hasRaffleAccess, loading, signIn, signUp, signOut }}
     >
       {children}
     </AuthContext.Provider>
