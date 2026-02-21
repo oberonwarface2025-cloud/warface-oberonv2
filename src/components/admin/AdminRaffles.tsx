@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck, Image as ImageIcon, Pencil, EyeOff, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Play, Users, Gift, Eye, CheckCircle2, XCircle, Trophy, Calendar, RotateCcw, ShieldCheck, Image as ImageIcon, Pencil, EyeOff, AlertTriangle, Ban, ShieldOff } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import ImageUpload from "./ImageUpload";
 import { ptBR } from "date-fns/locale";
@@ -75,6 +76,18 @@ interface AvailablePinsCount {
   count: number;
 }
 
+interface RaffleBan {
+  id: string;
+  user_id: string;
+  ban_type: string;
+  reason: string | null;
+  created_at: string;
+  profile?: {
+    nick: string | null;
+    email: string;
+  };
+}
+
 const AdminRaffles = () => {
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [shopPlans, setShopPlans] = useState<ShopPlan[]>([]);
@@ -89,6 +102,12 @@ const AdminRaffles = () => {
   const [rafflePackages, setRafflePackages] = useState<RafflePackage[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [drawing, setDrawing] = useState(false);
+  const [raffleBans, setRaffleBans] = useState<RaffleBan[]>([]);
+  const [isBanDialogOpen, setIsBanDialogOpen] = useState(false);
+  const [banTargetUser, setBanTargetUser] = useState<{ user_id: string; nick: string; email: string } | null>(null);
+  const [banType, setBanType] = useState<string>("silent");
+  const [banReason, setBanReason] = useState("");
+  const [isBanListDialogOpen, setIsBanListDialogOpen] = useState(false);
 
   // Form state
   const [formTitle, setFormTitle] = useState("");
@@ -107,6 +126,7 @@ const AdminRaffles = () => {
 
   useEffect(() => {
     fetchData();
+    fetchRaffleBans();
   }, []);
 
   const fetchData = async () => {
@@ -535,6 +555,96 @@ const AdminRaffles = () => {
     }
   };
 
+  const fetchRaffleBans = async () => {
+    const { data: bansData } = await supabase
+      .from("raffle_bans")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (bansData && bansData.length > 0) {
+      const userIds = bansData.map((b: any) => b.user_id);
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("id, nick, email")
+        .in("id", userIds);
+
+      setRaffleBans(
+        bansData.map((b: any) => ({
+          ...b,
+          profile: profilesData?.find((p: any) => p.id === b.user_id),
+        }))
+      );
+    } else {
+      setRaffleBans([]);
+    }
+  };
+
+  const openBanDialog = (participant: Participant) => {
+    setBanTargetUser({
+      user_id: participant.user_id,
+      nick: participant.profile?.nick || "Desconhecido",
+      email: participant.profile?.email || "",
+    });
+    setBanType("silent");
+    setBanReason("");
+    setIsBanDialogOpen(true);
+  };
+
+  const handleBanUser = async () => {
+    if (!banTargetUser) return;
+
+    try {
+      const { error } = await supabase.from("raffle_bans").insert({
+        user_id: banTargetUser.user_id,
+        ban_type: banType,
+        reason: banReason || null,
+      });
+
+      if (error) {
+        if (error.code === "23505") {
+          toast({ title: "Usuário já está banido dos sorteios", variant: "destructive" });
+        } else {
+          throw error;
+        }
+      } else {
+        toast({
+          title: "Usuário banido dos sorteios",
+          description: banType === "silent"
+            ? "Ele poderá se inscrever mas nunca será sorteado"
+            : "Ele será impedido de se inscrever em qualquer sorteio",
+        });
+
+        // If silent ban, also hide in current raffle
+        if (banType === "silent" && selectedRaffle) {
+          const participant = participants.find((p) => p.user_id === banTargetUser.user_id);
+          if (participant && !participant.is_hidden) {
+            await handleHideParticipant(participant.id, true);
+          }
+        }
+      }
+
+      setIsBanDialogOpen(false);
+      fetchRaffleBans();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao banir usuário",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUnbanUser = async (banId: string) => {
+    try {
+      const { error } = await supabase.from("raffle_bans").delete().eq("id", banId);
+      if (error) throw error;
+      toast({ title: "Ban removido com sucesso" });
+      fetchRaffleBans();
+    } catch (error: any) {
+      toast({ title: "Erro ao remover ban", description: error.message, variant: "destructive" });
+    }
+  };
+
   const openDrawDialog = (raffle: Raffle) => {
     handleViewRaffle(raffle).then(() => {
       setIsDrawDialogOpen(true);
@@ -544,8 +654,9 @@ const AdminRaffles = () => {
   const executeRaffle = async () => {
     if (!selectedRaffle) return;
 
-    // Exclude hidden participants from draw
-    const verifiedParticipants = participants.filter((p) => p.discord_verified && !p.is_hidden);
+    // Exclude hidden participants and banned users from draw
+    const bannedUserIds = new Set(raffleBans.map((b) => b.user_id));
+    const verifiedParticipants = participants.filter((p) => p.discord_verified && !p.is_hidden && !bannedUserIds.has(p.user_id));
 
     if (verifiedParticipants.length === 0) {
       toast({
@@ -785,7 +896,8 @@ const AdminRaffles = () => {
     const pkg = rafflePackages.find((p) => p.id === packageId);
     if (!pkg) return;
 
-    const verifiedParticipants = participants.filter((p) => p.discord_verified && !p.is_hidden);
+    const bannedUserIdsRedraw = new Set(raffleBans.map((b) => b.user_id));
+    const verifiedParticipants = participants.filter((p) => p.discord_verified && !p.is_hidden && !bannedUserIdsRedraw.has(p.user_id));
     const alreadyWonUserIds = rafflePackages
       .filter((p) => p.winner_user_id && p.id !== packageId)
       .map((p) => p.winner_user_id);
@@ -922,10 +1034,16 @@ const AdminRaffles = () => {
             <Gift className="w-5 h-5" />
             Gerenciar Sorteios
           </CardTitle>
-          <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Novo Sorteio
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => { fetchRaffleBans(); setIsBanListDialogOpen(true); }} className="gap-2">
+              <Ban className="w-4 h-4" />
+              Banidos ({raffleBans.length})
+            </Button>
+            <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Novo Sorteio
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {raffles.length === 0 ? (
@@ -1436,6 +1554,23 @@ const AdminRaffles = () => {
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
+                            {!raffleBans.find((b) => b.user_id === p.user_id) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                title="Banir permanentemente dos sorteios"
+                                onClick={() => openBanDialog(p)}
+                                className="h-7 px-2 text-red-700 hover:text-red-800 hover:bg-red-100"
+                              >
+                                <Ban className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                            {raffleBans.find((b) => b.user_id === p.user_id) && (
+                              <Badge variant="destructive" className="text-xs h-7 flex items-center gap-1">
+                                <Ban className="w-3 h-3" />
+                                Banido
+                              </Badge>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
@@ -1588,6 +1723,109 @@ const AdminRaffles = () => {
               )}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Ban User Dialog */}
+      <Dialog open={isBanDialogOpen} onOpenChange={setIsBanDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Ban className="w-5 h-5" />
+              Banir dos Sorteios
+            </DialogTitle>
+            <DialogDescription>
+              Banir <strong>{banTargetUser?.nick}</strong> ({banTargetUser?.email}) permanentemente dos sorteios.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Tipo de Banimento</Label>
+              <Select value={banType} onValueChange={setBanType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="silent">
+                    Silencioso — pode se inscrever, nunca será sorteado
+                  </SelectItem>
+                  <SelectItem value="blocked">
+                    Bloqueado — impedido de se inscrever nos sorteios
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Motivo (opcional)</Label>
+              <Input
+                value={banReason}
+                onChange={(e) => setBanReason(e.target.value)}
+                placeholder="Motivo do banimento"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBanDialogOpen(false)}>Cancelar</Button>
+            <Button variant="destructive" onClick={handleBanUser} className="gap-2">
+              <Ban className="w-4 h-4" />
+              Confirmar Banimento
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Ban List Dialog */}
+      <Dialog open={isBanListDialogOpen} onOpenChange={setIsBanListDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Ban className="w-5 h-5" />
+              Usuários Banidos dos Sorteios ({raffleBans.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            {raffleBans.length === 0 ? (
+              <p className="text-center text-muted-foreground">Nenhum usuário banido</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nick</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Motivo</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {raffleBans.map((ban) => (
+                    <TableRow key={ban.id}>
+                      <TableCell>{ban.profile?.nick || "-"}</TableCell>
+                      <TableCell className="text-sm">{ban.profile?.email || "-"}</TableCell>
+                      <TableCell>
+                        <Badge variant={ban.ban_type === "blocked" ? "destructive" : "secondary"}>
+                          {ban.ban_type === "blocked" ? "Bloqueado" : "Silencioso"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{ban.reason || "-"}</TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleUnbanUser(ban.id)}
+                          className="h-7 px-2 text-green-600 hover:text-green-700"
+                          title="Remover ban"
+                        >
+                          <ShieldOff className="w-3.5 h-3.5 mr-1" />
+                          Desbanir
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>
