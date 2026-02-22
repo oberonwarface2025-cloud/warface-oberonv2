@@ -10,6 +10,7 @@ interface NewsItem {
   title: string;
   excerpt: string;
   category: string;
+  image_url: string | null;
   published_at: string;
 }
 
@@ -23,7 +24,7 @@ const NewsSection = () => {
     const fetchNews = async () => {
       const { data } = await supabase
         .from("news")
-        .select("id, title, excerpt, category, published_at")
+        .select("id, title, excerpt, category, image_url, published_at")
         .order("published_at", { ascending: false })
         .limit(6);
 
@@ -73,6 +74,16 @@ const NewsSection = () => {
               }`}
               style={{ animationDelay: `${index * 0.1}s` }}
             >
+              {item.image_url && (
+                <div className="overflow-hidden">
+                  <img
+                    src={item.image_url}
+                    alt={item.title}
+                    className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
+                    loading="lazy"
+                  />
+                </div>
+              )}
               <CardHeader>
                 <Badge 
                   variant="secondary" 
