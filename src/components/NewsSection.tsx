@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Calendar, Radio, FileText } from "lucide-react";
+import { Calendar, Radio, FileText, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -9,6 +11,7 @@ interface NewsItem {
   id: string;
   title: string;
   excerpt: string;
+  content: string;
   category: string;
   image_url: string | null;
   published_at: string;
@@ -16,6 +19,7 @@ interface NewsItem {
 
 const NewsSection = () => {
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
+  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const { theme } = useTheme();
   const isCombat = theme === "combat";
   const isEsports = theme === "esports";
@@ -24,7 +28,7 @@ const NewsSection = () => {
     const fetchNews = async () => {
       const { data } = await supabase
         .from("news")
-        .select("id, title, excerpt, category, image_url, published_at")
+        .select("id, title, excerpt, content, category, image_url, published_at")
         .order("published_at", { ascending: false })
         .limit(6);
 
@@ -69,6 +73,7 @@ const NewsSection = () => {
           {newsItems.map((item, index) => (
             <Card
               key={item.id}
+              onClick={() => setSelectedNews(item)}
               className={`border-border/50 hover:border-primary/50 transition-all cursor-pointer group hover:scale-105 animate-slide-up ${
                 isCombat ? "corner-cut bg-card/80 backdrop-blur-sm" : ""
               }`}
@@ -111,6 +116,41 @@ const NewsSection = () => {
           ))}
         </div>
       </div>
+
+      <Dialog open={!!selectedNews} onOpenChange={(open) => !open && setSelectedNews(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] p-0 overflow-hidden">
+          {selectedNews && (
+            <>
+              {selectedNews.image_url && (
+                <div className="w-full h-64 overflow-hidden">
+                  <img
+                    src={selectedNews.image_url}
+                    alt={selectedNews.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="p-6">
+                <DialogHeader>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Badge variant="secondary">{selectedNews.category}</Badge>
+                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {new Date(selectedNews.published_at).toLocaleDateString("pt-BR")}
+                    </span>
+                  </div>
+                  <DialogTitle className="text-xl">{selectedNews.title}</DialogTitle>
+                </DialogHeader>
+                <ScrollArea className="mt-4 max-h-[40vh]">
+                  <div className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed pr-4">
+                    {selectedNews.content}
+                  </div>
+                </ScrollArea>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };
