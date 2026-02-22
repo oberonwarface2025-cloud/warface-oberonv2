@@ -670,7 +670,7 @@ const Shop = () => {
       
       <main className={`pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
         {/* Hero Section */}
-        <div className="relative overflow-hidden mb-12">
+        <div className="relative overflow-hidden mb-12 -mt-24 pt-24">
           {/* Gradients only for non-esports themes (esports uses full-page bg) */}
           {!isEsports && (
             <>
