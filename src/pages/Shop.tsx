@@ -629,11 +629,11 @@ const Shop = () => {
 
   return (
     <div
-      className={`relative min-h-screen w-full overflow-x-hidden bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}
+      className={`relative min-h-screen w-full overflow-x-hidden ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""}`}
     >
       {/* Shop Background - Video/Image/Gradient */}
       {shopBgType === "video" && shopBgUrl && (
-        <div className="fixed inset-0 -z-10 pointer-events-none">
+        <div className="fixed inset-0 z-0 pointer-events-none">
           <video
             src={shopBgUrl}
             autoPlay
@@ -647,13 +647,13 @@ const Shop = () => {
         </div>
       )}
       {shopBgType === "image" && shopBgUrl && (
-        <div className="fixed inset-0 -z-10 pointer-events-none">
+        <div className="fixed inset-0 z-0 pointer-events-none">
           <img src={shopBgUrl} alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-background/75 backdrop-blur-[2px]" />
         </div>
       )}
       {shopBgType === "gradient" && (
-        <div className="fixed inset-0 -z-10 pointer-events-none">
+        <div className="fixed inset-0 z-0 pointer-events-none">
           <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-background to-secondary/20 animate-pulse" style={{ animationDuration: "8s" }} />
         </div>
       )}
