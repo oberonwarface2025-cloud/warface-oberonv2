@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,9 +9,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2, Zap, Shield, Gem, Hexagon, Image, Video, Palette, Save } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2, Zap, Shield, Gem, Hexagon, Image, Video, Palette, Save, Upload, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ShopLayoutType } from "@/components/shop/ShopLayoutTypes";
+import ImageUpload from "@/components/admin/ImageUpload";
 
 interface ShopPlan {
   id: string;
@@ -47,6 +48,49 @@ interface WeaponPlan {
   plan_type: string;
   weapon_count: number;
 }
+
+const VideoUpload = ({ value, onChange }: { value: string; onChange: (url: string) => void }) => {
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      toast.error("Selecione um vídeo válido (MP4/WebM)");
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("O vídeo deve ter no máximo 50MB");
+      return;
+    }
+    setUploading(true);
+    try {
+      const fileExt = file.name.split(".").pop();
+      const fileName = `shop-backgrounds/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const { data, error } = await supabase.storage.from("site-assets").upload(fileName, file, { cacheControl: "3600", upsert: true });
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from("site-assets").getPublicUrl(data.path);
+      onChange(urlData.publicUrl);
+      toast.success("Vídeo enviado com sucesso!");
+    } catch (error: any) {
+      toast.error("Erro ao enviar vídeo: " + (error.message || "Erro desconhecido"));
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div className="flex gap-2">
+      <input ref={fileInputRef} type="file" accept="video/*" onChange={handleFileChange} className="hidden" />
+      <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading} className="gap-2">
+        {uploading ? <><Loader2 className="h-4 w-4 animate-spin" />Enviando...</> : <><Upload className="h-4 w-4" />Upload</>}
+      </Button>
+      <Input placeholder="Ou cole a URL do vídeo" value={value} onChange={(e) => onChange(e.target.value)} className="flex-1" />
+    </div>
+  );
+};
 
 const AdminShop = () => {
   const [plans, setPlans] = useState<ShopPlan[]>([]);
@@ -595,14 +639,26 @@ const AdminShop = () => {
             })}
           </div>
 
-          {(shopBgType === "video" || shopBgType === "image") && (
+          {shopBgType === "image" && (
             <div className="space-y-2">
-              <Label>{shopBgType === "video" ? "URL do Vídeo (MP4/WebM)" : "URL da Imagem"}</Label>
-              <Input
-                placeholder={shopBgType === "video" ? "https://exemplo.com/video.mp4" : "https://exemplo.com/wallpaper.jpg"}
+              <Label>Imagem de Fundo</Label>
+              <ImageUpload
                 value={shopBgUrl}
-                onChange={(e) => setShopBgUrl(e.target.value)}
+                onChange={(url) => setShopBgUrl(url)}
+                folder="shop-backgrounds"
               />
+            </div>
+          )}
+
+          {shopBgType === "video" && (
+            <div className="space-y-2">
+              <Label>URL do Vídeo (MP4/WebM)</Label>
+              <div className="space-y-3">
+                <VideoUpload
+                  value={shopBgUrl}
+                  onChange={(url) => setShopBgUrl(url)}
+                />
+              </div>
             </div>
           )}
 
