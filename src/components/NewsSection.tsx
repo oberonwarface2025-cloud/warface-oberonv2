@@ -104,7 +104,7 @@ const NewsSection = () => {
                   {isCombat && <span className="text-primary">&gt; </span>}
                   {item.title}
                 </CardTitle>
-                <CardDescription className={isCombat ? "font-mono text-xs" : ""}>
+                <CardDescription className={`whitespace-pre-wrap ${isCombat ? "font-mono text-xs" : ""}`}>
                   {item.excerpt}
                 </CardDescription>
               </CardHeader>
