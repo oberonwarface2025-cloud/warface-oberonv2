@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, Plus, X } from "lucide-react";
 import ImageUpload from "./ImageUpload";
 
 interface News {
@@ -15,6 +15,7 @@ interface News {
   excerpt: string;
   category: string;
   image_url: string | null;
+  gallery_images: string[] | null;
   content: string;
   published_at: string;
 }
@@ -26,6 +27,7 @@ const AdminNews = () => {
     excerpt: "",
     category: "",
     image_url: "",
+    gallery_images: [] as string[],
     content: "",
   });
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -65,7 +67,7 @@ const AdminNews = () => {
       }
     }
 
-    setFormData({ title: "", excerpt: "", category: "", image_url: "", content: "" });
+    setFormData({ title: "", excerpt: "", category: "", image_url: "", gallery_images: [], content: "" });
     fetchNews();
   };
 
@@ -75,6 +77,7 @@ const AdminNews = () => {
       excerpt: news.excerpt,
       category: news.category,
       image_url: news.image_url || "",
+      gallery_images: news.gallery_images || [],
       content: news.content,
     });
     setEditingId(news.id);
@@ -134,6 +137,37 @@ const AdminNews = () => {
               />
             </div>
             <div className="space-y-2">
+              <Label>Galeria de Imagens</Label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {formData.gallery_images.map((img, idx) => (
+                  <div key={idx} className="relative group">
+                    <img src={img} alt={`Galeria ${idx + 1}`} className="h-24 w-full rounded-lg border border-border object-cover" />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => {
+                        const updated = formData.gallery_images.filter((_, i) => i !== idx);
+                        setFormData({ ...formData, gallery_images: updated });
+                      }}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <ImageUpload
+                value=""
+                onChange={(url) => {
+                  if (url) {
+                    setFormData({ ...formData, gallery_images: [...formData.gallery_images, url] });
+                  }
+                }}
+                folder="news-gallery"
+              />
+            </div>
+            <div className="space-y-2">
               <Label>Conteúdo</Label>
               <Textarea
                 value={formData.content}
@@ -152,7 +186,7 @@ const AdminNews = () => {
                   variant="outline"
                   onClick={() => {
                     setEditingId(null);
-                    setFormData({ title: "", excerpt: "", category: "", image_url: "", content: "" });
+                    setFormData({ title: "", excerpt: "", category: "", image_url: "", gallery_images: [], content: "" });
                   }}
                 >
                   Cancelar

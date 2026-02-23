@@ -654,6 +654,7 @@ export type Database = {
           content: string
           created_at: string
           excerpt: string
+          gallery_images: string[] | null
           id: string
           image_url: string | null
           published_at: string
@@ -665,6 +666,7 @@ export type Database = {
           content: string
           created_at?: string
           excerpt: string
+          gallery_images?: string[] | null
           id?: string
           image_url?: string | null
           published_at?: string
@@ -676,6 +678,7 @@ export type Database = {
           content?: string
           created_at?: string
           excerpt?: string
+          gallery_images?: string[] | null
           id?: string
           image_url?: string | null
           published_at?: string

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Calendar, Radio, FileText, X } from "lucide-react";
+import { Calendar, Radio, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -14,12 +15,14 @@ interface NewsItem {
   content: string;
   category: string;
   image_url: string | null;
+  gallery_images: string[] | null;
   published_at: string;
 }
 
 const NewsSection = () => {
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [galleryIndex, setGalleryIndex] = useState(0);
   const { theme } = useTheme();
   const isCombat = theme === "combat";
   const isEsports = theme === "esports";
@@ -28,7 +31,7 @@ const NewsSection = () => {
     const fetchNews = async () => {
       const { data } = await supabase
         .from("news")
-        .select("id, title, excerpt, content, category, image_url, published_at")
+        .select("id, title, excerpt, content, category, image_url, gallery_images, published_at")
         .order("published_at", { ascending: false })
         .limit(6);
 
@@ -117,38 +120,73 @@ const NewsSection = () => {
         </div>
       </div>
 
-      <Dialog open={!!selectedNews} onOpenChange={(open) => !open && setSelectedNews(null)}>
+      <Dialog open={!!selectedNews} onOpenChange={(open) => { if (!open) { setSelectedNews(null); setGalleryIndex(0); } }}>
         <DialogContent className="max-w-2xl max-h-[90vh] p-0 overflow-hidden">
-          {selectedNews && (
-            <>
-              {selectedNews.image_url && (
-                <div className="w-full h-64 overflow-hidden">
-                  <img
-                    src={selectedNews.image_url}
-                    alt={selectedNews.title}
-                    className="w-full h-full object-cover"
-                  />
+          {selectedNews && (() => {
+            const allImages = [
+              ...(selectedNews.image_url ? [selectedNews.image_url] : []),
+              ...(selectedNews.gallery_images || []),
+            ];
+            return (
+              <>
+                {allImages.length > 0 && (
+                  <div className="relative w-full h-64 overflow-hidden">
+                    <img
+                      src={allImages[galleryIndex]}
+                      alt={selectedNews.title}
+                      className="w-full h-full object-cover"
+                    />
+                    {allImages.length > 1 && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full h-8 w-8"
+                          onClick={() => setGalleryIndex((prev) => (prev - 1 + allImages.length) % allImages.length)}
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full h-8 w-8"
+                          onClick={() => setGalleryIndex((prev) => (prev + 1) % allImages.length)}
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </Button>
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
+                          {allImages.map((_, i) => (
+                            <button
+                              key={i}
+                              onClick={() => setGalleryIndex(i)}
+                              className={`w-2 h-2 rounded-full transition-colors ${i === galleryIndex ? "bg-white" : "bg-white/50"}`}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+                <div className="p-6">
+                  <DialogHeader>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge variant="secondary">{selectedNews.category}</Badge>
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(selectedNews.published_at).toLocaleDateString("pt-BR")}
+                      </span>
+                    </div>
+                    <DialogTitle className="text-xl">{selectedNews.title}</DialogTitle>
+                  </DialogHeader>
+                  <ScrollArea className="mt-4 max-h-[40vh]">
+                    <div className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed pr-4">
+                      {selectedNews.content}
+                    </div>
+                  </ScrollArea>
                 </div>
-              )}
-              <div className="p-6">
-                <DialogHeader>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge variant="secondary">{selectedNews.category}</Badge>
-                    <span className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      {new Date(selectedNews.published_at).toLocaleDateString("pt-BR")}
-                    </span>
-                  </div>
-                  <DialogTitle className="text-xl">{selectedNews.title}</DialogTitle>
-                </DialogHeader>
-                <ScrollArea className="mt-4 max-h-[40vh]">
-                  <div className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed pr-4">
-                    {selectedNews.content}
-                  </div>
-                </ScrollArea>
-              </div>
-            </>
-          )}
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </section>
