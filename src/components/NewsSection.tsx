@@ -130,11 +130,11 @@ const NewsSection = () => {
             return (
               <>
                 {allImages.length > 0 && (
-                  <div className="relative w-full h-64 overflow-hidden">
+                  <div className="relative w-full overflow-hidden">
                     <img
                       src={allImages[galleryIndex]}
                       alt={selectedNews.title}
-                      className="w-full h-full object-cover"
+                      className="w-full max-h-[50vh] object-contain bg-black/20"
                     />
                     {allImages.length > 1 && (
                       <>
