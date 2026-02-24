@@ -24,6 +24,7 @@ export type ShopLayoutType = "classic" | "showcase" | "compact" | "catalog" | "g
 export interface ShopPlansGridProps {
   plans: ShopPlan[];
   sponsorPlan: ShopPlan | null;
+  vipPlan: ShopPlan | null;
   bestValuePlanId: string | null;
   availablePins: Record<string, number>;
   purchasing: string | null;

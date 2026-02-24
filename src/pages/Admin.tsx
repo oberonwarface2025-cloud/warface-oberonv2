@@ -32,6 +32,7 @@ import AdminWeaponVoting from "@/components/admin/AdminWeaponVoting";
 import AdminExpenses from "@/components/admin/AdminExpenses";
 import AdminExpenseAccess from "@/components/admin/AdminExpenseAccess";
 import AdminSponsor from "@/components/admin/AdminSponsor";
+import AdminVipPlan from "@/components/admin/AdminVipPlan";
 import AdminChatbot from "@/components/admin/AdminChatbot";
 import AdminRegistrationBonus from "@/components/admin/AdminRegistrationBonus";
 import AdminSecurityBonus from "@/components/admin/AdminSecurityBonus";
@@ -43,6 +44,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   financial: { title: "Financeiro", description: "Relatórios e métricas financeiras" },
   shop: { title: "Loja", description: "Gerencie planos e produtos" },
   sponsor: { title: "Patrocinador", description: "Configure o plano de assinatura mensal" },
+  "vip-plan": { title: "Plano VIP", description: "Configure o plano VIP lite mensal" },
   pins: { title: "PINs de Cash", description: "Gerencie códigos de ativação" },
   history: { title: "Histórico", description: "Histórico de transações e atividades" },
   raffles: { title: "Sorteios", description: "Gerencie sorteios e prêmios" },
@@ -116,6 +118,8 @@ const Admin = () => {
         return hasFinancialAccess ? <AdminShop /> : null;
       case "sponsor":
         return hasFinancialAccess ? <AdminSponsor /> : null;
+      case "vip-plan":
+        return hasFinancialAccess ? <AdminVipPlan /> : null;
       case "pins":
         return hasFinancialAccess ? <AdminPins /> : null;
       case "history":
