@@ -666,9 +666,9 @@ const Shop = () => {
         </div>
       )}
 
-      {isEsports ? <EsportsNavigation /> : <Header />}
+      <div className="relative z-20">{isEsports ? <EsportsNavigation /> : <Header />}</div>
       
-      <main className={`pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
+      <main className={`relative z-10 pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
         {/* Hero Section */}
         <div className="relative overflow-hidden mb-12 -mt-24 pt-24">
           {/* Gradients only for non-esports themes (esports uses full-page bg) */}
