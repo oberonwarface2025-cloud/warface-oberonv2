@@ -19,6 +19,7 @@ import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 import WeaponShopSection from "@/components/shop/WeaponShopSection";
 import { PlanCard } from "@/components/shop/PlanCard";
 import { SponsorPlanCard } from "@/components/shop/SponsorPlanCard";
+import { VipPlanCard } from "@/components/shop/VipPlanCard";
 import { ShopLayoutType } from "@/components/shop/ShopLayoutTypes";
 import ShowcaseLayout from "@/components/shop/layouts/ShowcaseLayout";
 import CompactLayout from "@/components/shop/layouts/CompactLayout";
@@ -58,6 +59,7 @@ const Shop = () => {
   const [activeShop, setActiveShop] = useState<'cash' | 'weapons'>('cash');
   const [plans, setPlans] = useState<ShopPlan[]>([]);
   const [sponsorPlan, setSponsorPlan] = useState<ShopPlan | null>(null);
+  const [vipPlan, setVipPlan] = useState<ShopPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [pixDialog, setPixDialog] = useState(false);
@@ -186,21 +188,23 @@ const Shop = () => {
 
   const fetchPlans = async () => {
     try {
-      // Fetch cash plans and sponsor plans (exclude weapon-only plans)
+      // Fetch cash plans, sponsor plans, and vip plans (exclude weapon-only plans)
       const { data, error } = await supabase
         .from("shop_plans")
         .select("*")
         .eq("is_active", true)
-        .or("plan_type.eq.cash,plan_type.eq.sponsor,plan_type.is.null")
+        .or("plan_type.eq.cash,plan_type.eq.sponsor,plan_type.eq.vip,plan_type.is.null")
         .order("order_index", { ascending: true });
       if (error) throw error;
       
-      // Separate sponsor plans from regular plans
-      const regularPlans = (data || []).filter(p => p.plan_type !== 'sponsor');
+      // Separate sponsor and vip plans from regular plans
+      const regularPlans = (data || []).filter(p => p.plan_type !== 'sponsor' && p.plan_type !== 'vip');
       const sponsor = (data || []).find(p => p.plan_type === 'sponsor');
+      const vip = (data || []).find(p => p.plan_type === 'vip');
       
       setPlans(regularPlans);
       setSponsorPlan(sponsor || null);
+      setVipPlan(vip || null);
     } catch (error) {
       console.error("Error fetching plans:", error);
     } finally {
@@ -404,22 +408,22 @@ const Shop = () => {
   // Get the effective price for the selected plan (activation vs renewal vs loyalty)
   const getEffectivePrice = () => {
     if (!selectedPlan) return 0;
-    if (selectedPlan.plan_type === 'sponsor' && loyaltyMode) {
+    if ((selectedPlan.plan_type === 'sponsor' || selectedPlan.plan_type === 'vip') && loyaltyMode) {
       const activationPrice = Number(selectedPlan.activation_price || selectedPlan.price);
       const renewalPrice = Number(selectedPlan.price);
-      const months = (selectedPlan.loyalty_months || 12) - 1; // subtract 1 for activation month
+      const months = (selectedPlan.loyalty_months || 12) - 1;
       const totalBeforeDiscount = activationPrice + (renewalPrice * months);
       const loyaltyDiscount = Number(selectedPlan.loyalty_discount_percent || 0);
       return totalBeforeDiscount - (totalBeforeDiscount * loyaltyDiscount / 100);
     }
-    if (selectedPlan.plan_type === 'sponsor') {
+    if (selectedPlan.plan_type === 'sponsor' || selectedPlan.plan_type === 'vip') {
       return Number(selectedPlan.activation_price || selectedPlan.price);
     }
     return Number(selectedPlan.price);
   };
 
   const getTotalPrice = (price: number) => {
-    if (selectedPlan?.plan_type === 'sponsor') {
+    if (selectedPlan?.plan_type === 'sponsor' || selectedPlan?.plan_type === 'vip') {
       const effective = getEffectivePrice();
       return getDiscountedPrice(effective);
     }
@@ -827,7 +831,7 @@ const Shop = () => {
                       <span className="text-muted-foreground">Carregando ofertas...</span>
                     </div>
                   </div>
-                </div> : plans.length === 0 && !sponsorPlan ? <div className="text-center py-20">
+                </div> : plans.length === 0 && !sponsorPlan && !vipPlan ? <div className="text-center py-20">
                   <div className="inline-flex p-6 bg-card rounded-2xl border border-border mb-6">
                     <Coins className="w-16 h-16 text-muted-foreground" />
                   </div>
@@ -842,6 +846,7 @@ const Shop = () => {
                       const gridProps = {
                         plans,
                         sponsorPlan,
+                        vipPlan,
                         bestValuePlanId: bestValuePlan?.id || null,
                         availablePins,
                         purchasing,
@@ -908,7 +913,7 @@ const Shop = () => {
                         </>
                       )}
 
-                      {sponsorPlan && plans.length > 0 && (
+                      {(sponsorPlan || vipPlan) && plans.length > 0 && (
                         <div className="my-12 flex items-center gap-4">
                           <div className="flex-1 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
                           <div className="flex items-center gap-2 text-amber-500/50">
@@ -920,27 +925,40 @@ const Shop = () => {
                         </div>
                       )}
 
-                      {sponsorPlan && (
+                      {/* Sponsor + VIP Plans Side by Side */}
+                      {(sponsorPlan || vipPlan) && (
                         <div className="mb-8">
                           <div className="flex items-center justify-center gap-3 mb-6">
                             <div className="h-px flex-1 max-w-[80px] bg-gradient-to-r from-transparent to-amber-500/50" />
                             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20">
                               <Crown className="w-5 h-5 text-amber-500" />
                               <h2 className="text-lg font-black font-orbitron tracking-wider text-amber-400">
-                                PLANO PATROCINADOR VIP
+                                PLANOS ASSINATURA
                               </h2>
                             </div>
                             <div className="h-px flex-1 max-w-[80px] bg-gradient-to-l from-transparent to-amber-500/50" />
                           </div>
-                          <div className="max-w-2xl mx-auto">
-                            <SponsorPlanCard
-                              plan={sponsorPlan}
-                              isOutOfStock={false}
-                              purchasing={purchasing === sponsorPlan.id}
-                              isAdmin={isAdmin}
-                              onPurchase={() => handlePurchase(sponsorPlan)}
-                              onTestPurchase={() => handleTestPurchase(sponsorPlan)}
-                            />
+                          <div className={`grid gap-6 ${sponsorPlan && vipPlan ? 'grid-cols-1 lg:grid-cols-2 max-w-5xl' : 'max-w-2xl'} mx-auto`}>
+                            {vipPlan && (
+                              <VipPlanCard
+                                plan={vipPlan}
+                                isOutOfStock={false}
+                                purchasing={purchasing === vipPlan.id}
+                                isAdmin={isAdmin}
+                                onPurchase={() => handlePurchase(vipPlan)}
+                                onTestPurchase={() => handleTestPurchase(vipPlan)}
+                              />
+                            )}
+                            {sponsorPlan && (
+                              <SponsorPlanCard
+                                plan={sponsorPlan}
+                                isOutOfStock={false}
+                                purchasing={purchasing === sponsorPlan.id}
+                                isAdmin={isAdmin}
+                                onPurchase={() => handlePurchase(sponsorPlan)}
+                                onTestPurchase={() => handleTestPurchase(sponsorPlan)}
+                              />
+                            )}
                           </div>
                         </div>
                       )}

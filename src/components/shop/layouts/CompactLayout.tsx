@@ -4,10 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { Coins, Crown, Sword, QrCode, AlertTriangle, Star, ShoppingBag } from "lucide-react";
 import { GpIcon } from "@/components/icons/GpIcon";
 import { SponsorPlanCard } from "../SponsorPlanCard";
+import { VipPlanCard } from "../VipPlanCard";
 
 const CompactLayout = ({
   plans,
   sponsorPlan,
+  vipPlan,
   bestValuePlanId,
   availablePins,
   purchasing,
@@ -126,8 +128,8 @@ const CompactLayout = ({
         </>
       )}
 
-      {/* Sponsor */}
-      {sponsorPlan && (
+      {/* Sponsor & VIP */}
+      {(sponsorPlan || vipPlan) && (
         <>
           <div className="flex items-center gap-4">
             <div className="flex-1 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
@@ -136,8 +138,13 @@ const CompactLayout = ({
             </span>
             <div className="flex-1 h-px bg-gradient-to-r from-transparent via-amber-500/30 to-transparent" />
           </div>
-          <div className="max-w-2xl mx-auto">
-            <SponsorPlanCard plan={sponsorPlan} isOutOfStock={false} purchasing={purchasing === sponsorPlan.id} isAdmin={isAdmin} onPurchase={() => onPurchase(sponsorPlan)} onTestPurchase={() => onTestPurchase(sponsorPlan)} />
+          <div className={`grid gap-6 ${sponsorPlan && vipPlan ? 'grid-cols-1 lg:grid-cols-2 max-w-5xl' : 'max-w-2xl'} mx-auto`}>
+            {vipPlan && (
+              <VipPlanCard plan={vipPlan} isOutOfStock={false} purchasing={purchasing === vipPlan.id} isAdmin={isAdmin} onPurchase={() => onPurchase(vipPlan)} onTestPurchase={() => onTestPurchase(vipPlan)} />
+            )}
+            {sponsorPlan && (
+              <SponsorPlanCard plan={sponsorPlan} isOutOfStock={false} purchasing={purchasing === sponsorPlan.id} isAdmin={isAdmin} onPurchase={() => onPurchase(sponsorPlan)} onTestPurchase={() => onTestPurchase(sponsorPlan)} />
+            )}
           </div>
         </>
       )}
