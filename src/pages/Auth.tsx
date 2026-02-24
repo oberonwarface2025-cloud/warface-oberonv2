@@ -6,36 +6,8 @@ import { Label } from "@/components/ui/label";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 
-// Simple device fingerprint generator
-const generateFingerprint = (): string => {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.textBaseline = "top";
-    ctx.font = "14px Arial";
-    ctx.fillText("fingerprint", 2, 2);
-  }
-  const canvasHash = canvas.toDataURL().slice(-50);
-  
-  const components = [
-    navigator.userAgent,
-    navigator.language,
-    screen.width + "x" + screen.height,
-    screen.colorDepth,
-    new Date().getTimezoneOffset(),
-    navigator.hardwareConcurrency || 0,
-    canvasHash,
-  ].join("|");
-  
-  // Simple hash
-  let hash = 0;
-  for (let i = 0; i < components.length; i++) {
-    const char = components.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash;
-  }
-  return Math.abs(hash).toString(36);
-};
+
+
 import { 
   Crosshair, Shield, Target, Zap, User, Lock, Mail, Eye, EyeOff, 
   Gamepad2, Users, Trophy, Swords, Star, ArrowLeft, Sparkles,
@@ -153,24 +125,6 @@ const Auth = () => {
         });
         if (error) throw error;
         
-        // IP/fingerprint anti-fraud handles account restrictions
-        
-        // Register IP/fingerprint for existing users on login
-        try {
-          const fingerprint = generateFingerprint();
-          if (loginData?.user?.id) {
-            await supabase.functions.invoke("check-registration-security", {
-              body: { 
-                user_id: loginData.user.id, 
-                device_fingerprint: fingerprint,
-                mode: "login"
-              },
-            });
-          }
-        } catch (secError) {
-          console.error("Security check on login error:", secError);
-        }
-        
         toast.success("Login realizado com sucesso!");
       } else {
         if (!validateEmail(email)) {
@@ -185,25 +139,6 @@ const Auth = () => {
           return;
         }
         
-        // PRE-CHECK: verify IP/fingerprint BEFORE creating account
-        const fingerprint = generateFingerprint();
-        const { data: securityCheck, error: secError } = await supabase.functions.invoke("check-registration-security", {
-          body: { 
-            device_fingerprint: fingerprint,
-            mode: "pre-check"
-          },
-        });
-
-        if (secError) {
-          console.error("Security pre-check error:", secError);
-        }
-
-        if (securityCheck && securityCheck.allowed === false) {
-          toast.error("Não foi possível criar a conta. Seu IP ou dispositivo já está associado a outra conta. Entre em contato com o suporte.");
-          setLoading(false);
-          return;
-        }
-
         const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
@@ -215,20 +150,6 @@ const Auth = () => {
           }
         });
         if (error) throw error;
-        
-        // Save security record after account creation
-        if (signUpData?.user?.id) {
-          try {
-            await supabase.functions.invoke("check-registration-security", {
-              body: { 
-                user_id: signUpData.user.id, 
-                device_fingerprint: fingerprint 
-              },
-            });
-          } catch (regSecError) {
-            console.error("Security registration error:", regSecError);
-          }
-        }
         
         toast.success("Conta criada com sucesso! Você já pode fazer login.");
       }
