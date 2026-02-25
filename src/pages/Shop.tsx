@@ -1008,7 +1008,7 @@ const Shop = () => {
         setCardCheckoutDialog(open);
         if (!open) setCardCheckoutUrl(null);
       }}>
-        <DialogContent className="sm:max-w-2xl h-[85vh] flex flex-col p-0">
+        <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-2xl h-[90vh] max-h-[90vh] flex flex-col p-0 overflow-hidden">
           <DialogHeader className="p-6 pb-2">
             <DialogTitle className="flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-primary" />
@@ -1018,13 +1018,14 @@ const Shop = () => {
               Complete o pagamento abaixo. Após finalizar, feche esta janela.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 px-2 pb-2">
+          <div className="flex-1 px-2 pb-2 min-h-0 overflow-hidden">
             {cardCheckoutUrl && (
               <iframe
                 src={cardCheckoutUrl}
                 className="w-full h-full rounded-lg border-0"
                 title="Checkout Mercado Pago"
                 allow="payment"
+                style={{ overflow: 'hidden' }}
               />
             )}
           </div>
