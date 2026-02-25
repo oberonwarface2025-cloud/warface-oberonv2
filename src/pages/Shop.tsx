@@ -114,6 +114,10 @@ const Shop = () => {
   const [shopBgType, setShopBgType] = useState<string>("none");
   const [shopBgUrl, setShopBgUrl] = useState<string>("");
   
+  // Card checkout modal state
+  const [cardCheckoutUrl, setCardCheckoutUrl] = useState<string | null>(null);
+  const [cardCheckoutDialog, setCardCheckoutDialog] = useState(false);
+  
   const { theme } = useTheme();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -520,9 +524,9 @@ const Shop = () => {
       });
       if (error) throw error;
       if (data.checkoutUrl) {
-        // Redirect to Mercado Pago checkout
-        window.open(data.checkoutUrl, "_blank");
-        toast.success("Redirecionando para o checkout do Mercado Pago...");
+        setCardCheckoutUrl(data.checkoutUrl);
+        setCardCheckoutDialog(true);
+        toast.success("Checkout aberto! Complete o pagamento abaixo.");
       } else {
         toast.error("Erro ao gerar link de pagamento");
       }
@@ -998,6 +1002,45 @@ const Shop = () => {
           )}
         </div>
       </main>
+
+      {/* Card Checkout Modal */}
+      <Dialog open={cardCheckoutDialog} onOpenChange={(open) => {
+        setCardCheckoutDialog(open);
+        if (!open) setCardCheckoutUrl(null);
+      }}>
+        <DialogContent className="sm:max-w-2xl h-[85vh] flex flex-col p-0">
+          <DialogHeader className="p-6 pb-2">
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-primary" />
+              Pagamento com Cartão
+            </DialogTitle>
+            <DialogDescription>
+              Complete o pagamento abaixo. Após finalizar, feche esta janela.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 px-2 pb-2">
+            {cardCheckoutUrl && (
+              <iframe
+                src={cardCheckoutUrl}
+                className="w-full h-full rounded-lg border-0"
+                title="Checkout Mercado Pago"
+                allow="payment"
+              />
+            )}
+          </div>
+          <div className="p-4 pt-2 border-t flex justify-between items-center">
+            <span className="text-xs text-muted-foreground">Ambiente seguro do Mercado Pago</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => cardCheckoutUrl && window.open(cardCheckoutUrl, '_blank')}
+            >
+              <ExternalLink className="w-4 h-4 mr-1" />
+              Abrir em nova aba
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* PIX Payment Dialog */}
       <Dialog open={pixDialog} onOpenChange={setPixDialog}>
