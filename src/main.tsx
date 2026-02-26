@@ -49,12 +49,12 @@ if (window.location.hostname === "warface-oberonv2.lovable.app" ||
   clearPWACache().then(() => {
     createRoot(document.getElementById("root")!).render(<App />);
   });
-} else if (isVercel) {
-  // On Vercel: check for updates, clear old caches, then render
-  clearPWACache().then(() => {
-    checkForUpdates();
-    createRoot(document.getElementById("root")!).render(<App />);
-  });
 } else {
+  // Always render immediately, then clean up caches in background
   createRoot(document.getElementById("root")!).render(<App />);
+  
+  if (isVercel) {
+    clearPWACache().catch(() => {});
+    checkForUpdates();
+  }
 }
