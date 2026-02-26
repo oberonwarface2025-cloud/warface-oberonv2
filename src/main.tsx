@@ -54,7 +54,7 @@ if (window.location.hostname === "warface-oberonv2.lovable.app" ||
   createRoot(document.getElementById("root")!).render(<App />);
   
   if (isVercel) {
-    clearPWACache().catch(() => {});
+    // Keep service worker/cache intact on production host to improve resilience on intermittent network
     checkForUpdates();
   }
 }
