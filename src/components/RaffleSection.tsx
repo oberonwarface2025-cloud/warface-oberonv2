@@ -43,6 +43,7 @@ interface Winner {
 
 const RaffleSection = () => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRaffle, setSelectedRaffle] = useState<Raffle | null>(null);
