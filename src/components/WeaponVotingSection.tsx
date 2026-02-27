@@ -440,7 +440,7 @@ const WeaponVotingSection = () => {
                     <div>
                       <h4 className="font-medium">{session.title}</h4>
                       <p className="text-sm text-muted-foreground">
-                        Encerrada em: {session.closed_at ? new Date(session.closed_at).toLocaleDateString("pt-BR") : "-"}
+                        {t("voting.closed_at")} {session.closed_at ? new Date(session.closed_at).toLocaleDateString("pt-BR") : "-"}
                       </p>
                     </div>
                     <Button
