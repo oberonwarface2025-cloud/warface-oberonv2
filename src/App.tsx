@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import { TermsNotice } from "@/components/TermsNotice";
 import RafflePopup from "@/components/RafflePopup";
 import WinnerNotification from "@/components/WinnerNotification";
