@@ -361,7 +361,7 @@ const WeaponVotingSection = () => {
                         <ScrollArea className="h-[400px]">
                           {categoryWeapons.length === 0 ? (
                             <p className="text-center text-muted-foreground py-8">
-                              Nenhuma arma encontrada nesta categoria
+                              {t("voting.no_weapons")}
                             </p>
                           ) : (
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
