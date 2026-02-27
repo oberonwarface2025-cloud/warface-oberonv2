@@ -326,7 +326,7 @@ const Header = () => {
               }`}
             >
               <Download className={`w-4 h-4 mr-1 ${isFuturista ? "animate-bounce-subtle" : ""}`} />
-              BAIXAR
+              {t("nav.download_btn")}
             </Button>
             
             {user ? (
