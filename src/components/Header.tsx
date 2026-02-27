@@ -431,7 +431,7 @@ const Header = () => {
 
             {/* More links in mobile */}
             <div className={`border-t pt-2 mt-2 ${isFuturista ? "border-primary/20" : "border-border/20"}`}>
-              <span className="block px-3 py-1 text-xs text-muted-foreground/60 uppercase tracking-wider">Mais</span>
+              <span className="block px-3 py-1 text-xs text-muted-foreground/60 uppercase tracking-wider">{t("nav.more")}</span>
               {moreLinks.map((link, index) => (
                 <button
                   key={link.id}
