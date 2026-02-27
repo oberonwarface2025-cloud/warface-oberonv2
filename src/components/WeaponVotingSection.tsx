@@ -283,7 +283,7 @@ const WeaponVotingSection = () => {
                   <div>
                     <h3 className="text-xl font-semibold flex items-center gap-2">
                       {activeSession.title}
-                      <Badge className="bg-green-500">Aberta</Badge>
+                      <Badge className="bg-green-500">{t("voting.open")}</Badge>
                     </h3>
                     {activeSession.description && (
                       <p className="text-sm text-muted-foreground mt-1">
