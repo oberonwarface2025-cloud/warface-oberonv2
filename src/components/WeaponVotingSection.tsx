@@ -450,7 +450,7 @@ const WeaponVotingSection = () => {
                       className="gap-1"
                     >
                       <Trophy className="w-4 h-4" />
-                      {showResults === session.id ? "Ocultar" : "Ver Resultado"}
+                      {showResults === session.id ? t("voting.hide") : t("voting.see_result")}
                     </Button>
                   </div>
 
