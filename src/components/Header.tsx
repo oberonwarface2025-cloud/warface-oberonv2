@@ -161,9 +161,9 @@ const Header = () => {
                   : "bg-muted/50 border-border/50"
             }`}>
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
-              <span className="text-xs text-muted-foreground font-rajdhani">Servidor</span>
+              <span className="text-xs text-muted-foreground font-rajdhani">{t("nav.server")}</span>
               <span className={`text-xs font-medium font-rajdhani ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
-                {serverStatus === "online" ? "Online" : "Offline"}
+                {serverStatus === "online" ? t("nav.online") : t("nav.offline")}
               </span>
             </div>
             
