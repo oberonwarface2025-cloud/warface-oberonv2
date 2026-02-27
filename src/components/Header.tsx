@@ -494,7 +494,7 @@ const Header = () => {
                       className="w-full gap-2"
                     >
                       <Shield className="w-4 h-4" />
-                      Admin
+                      {t("nav.admin")}
                     </Button>
                   )}
                   <Button
