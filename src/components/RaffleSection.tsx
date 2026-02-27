@@ -381,7 +381,7 @@ const RaffleSection = () => {
                     onClick={() => openWinnersDialog(raffle)}
                   >
                     <Trophy className="w-4 h-4" />
-                    Ver Vencedores
+                    {t("raffle.see_winners")}
                   </Button>
                 )}
               </CardContent>
