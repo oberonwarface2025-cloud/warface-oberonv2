@@ -326,7 +326,7 @@ const WeaponVotingSection = () => {
                 {/* Search */}
                 <div className="mb-4">
                   <Input
-                    placeholder="Buscar arma..."
+                    placeholder={t("voting.search")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="max-w-sm"
