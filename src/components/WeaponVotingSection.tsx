@@ -467,7 +467,7 @@ const WeaponVotingSection = () => {
                         return (
                           <div key={cat.id} className="mb-4">
                             <h5 className="font-medium text-sm mb-2 flex items-center gap-1">
-                              <span>{cat.icon}</span> {cat.label}
+                              <span>{cat.icon}</span> {t(`cat.${cat.id}`) || cat.label}
                             </h5>
                             <div className="space-y-1">
                               {categoryResults.map((result, index) => (
