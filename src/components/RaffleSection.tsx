@@ -444,7 +444,7 @@ const RaffleSection = () => {
                   <ul className="text-muted-foreground space-y-1">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className={`w-4 h-4 ${userProfile?.nick ? "text-green-500" : "text-muted-foreground"}`} />
-                      Nick do jogo cadastrado {userProfile?.nick ? `(${userProfile.nick})` : ""}
+                      {t("raffle.nick_required")} {userProfile?.nick ? `(${userProfile.nick})` : ""}
                     </li>
                     <li className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-yellow-500" />
