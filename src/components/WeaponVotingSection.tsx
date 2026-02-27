@@ -293,7 +293,7 @@ const WeaponVotingSection = () => {
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-sm">
-                      Votos: <span className="font-bold text-primary">{getVotedCount()}/{VOTING_CATEGORIES.length}</span>
+                      {t("voting.votes")}: <span className="font-bold text-primary">{getVotedCount()}/{VOTING_CATEGORIES.length}</span>
                     </div>
                   </div>
                 </div>
