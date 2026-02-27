@@ -186,7 +186,7 @@ const WeaponVotingSection = () => {
       }
     } catch (error) {
       console.error("Error voting:", error);
-      toast.error("Erro ao registrar voto");
+      toast.error(t("voting.vote_error"));
     } finally {
       setVotingWeaponId(null);
     }
