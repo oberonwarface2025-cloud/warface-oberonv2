@@ -122,7 +122,7 @@ const WeaponVotingSection = () => {
 
   const handleVote = async (weapon: Weapon) => {
     if (!user) {
-      toast.error("Você precisa estar logado para votar");
+      toast.error(t("voting.login_error"));
       return;
     }
 
