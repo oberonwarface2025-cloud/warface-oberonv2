@@ -238,7 +238,7 @@ const WeaponVotingSection = () => {
       setShowResults(session.id);
     } catch (error) {
       console.error("Error fetching results:", error);
-      toast.error("Erro ao carregar resultados");
+      toast.error(t("voting.results_error"));
     }
   };
 
