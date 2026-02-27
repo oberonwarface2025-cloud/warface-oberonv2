@@ -47,6 +47,7 @@ const VOTING_CATEGORIES = [
 ];
 
 const WeaponVotingSection = () => {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [sessions, setSessions] = useState<VotingSession[]>([]);
   const [weapons, setWeapons] = useState<Weapon[]>([]);
