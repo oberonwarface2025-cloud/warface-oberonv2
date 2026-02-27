@@ -431,7 +431,7 @@ const WeaponVotingSection = () => {
           <div className="space-y-4">
             <h3 className="text-xl font-semibold flex items-center gap-2">
               <Clock className="w-5 h-5" />
-              Votações Encerradas
+              {t("voting.closed_sessions")}
             </h3>
             {closedSessions.map((session) => (
               <Card key={session.id}>
