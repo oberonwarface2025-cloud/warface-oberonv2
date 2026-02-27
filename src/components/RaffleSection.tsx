@@ -406,7 +406,7 @@ const RaffleSection = () => {
           <div className="space-y-4 py-4">
             {/* Packages */}
             <div>
-              <h4 className="font-semibold mb-2">Prêmios:</h4>
+              <h4 className="font-semibold mb-2">{t("raffle.prizes")}</h4>
               <div className="space-y-2">
                 {rafflePackages.map((pkg) => (
                   <div
