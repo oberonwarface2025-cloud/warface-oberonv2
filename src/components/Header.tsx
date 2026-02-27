@@ -448,6 +448,9 @@ const Header = () => {
             </div>
             
             <div className="pt-2 space-y-2">
+              <div className="px-3 pb-2">
+                <LanguageSwitcher />
+              </div>
               <Button 
                 size="sm" 
                 onClick={() => {
