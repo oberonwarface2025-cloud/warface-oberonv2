@@ -313,6 +313,7 @@ const Header = () => {
 
           {/* Right Actions */}
           <div className="hidden lg:flex items-center gap-2">
+            <LanguageSwitcher />
             <Button 
               size="sm" 
               onClick={() => handleNavClick("download")}
