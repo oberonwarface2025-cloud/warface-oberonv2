@@ -472,7 +472,7 @@ const RaffleSection = () => {
             </Button>
             {!isParticipating && (
               <Button onClick={handleParticipate} disabled={submitting}>
-                {submitting ? "Participando..." : "Confirmar Participação"}
+                {submitting ? t("raffle.submitting") : t("raffle.confirm")}
               </Button>
             )}
           </DialogFooter>
