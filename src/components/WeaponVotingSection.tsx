@@ -316,7 +316,7 @@ const WeaponVotingSection = () => {
                         {votedWeapon ? (
                           <p className="text-xs text-primary truncate">{votedWeapon.name}</p>
                         ) : (
-                          <p className="text-xs text-muted-foreground">Não votou</p>
+                          <p className="text-xs text-muted-foreground">{t("voting.not_voted")}</p>
                         )}
                       </div>
                     );
