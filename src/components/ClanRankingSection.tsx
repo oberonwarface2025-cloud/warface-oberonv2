@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Trophy, Users, Crown, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Clan {
   id: string;
@@ -17,6 +18,7 @@ interface Clan {
 const ClanRankingSection = () => {
   const [clans, setClans] = useState<Clan[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const fetchClans = async () => {
@@ -39,15 +41,11 @@ const ClanRankingSection = () => {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "clans" },
-        () => {
-          fetchClans();
-        }
+        () => { fetchClans(); }
       )
       .subscribe();
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   const getMedalColor = (position: number) => {
@@ -63,49 +61,42 @@ const ClanRankingSection = () => {
     return (
       <section id="clans" className="py-16 bg-background">
         <div className="container mx-auto px-4 text-center">
-          <div className="animate-pulse text-muted-foreground">Carregando ranking...</div>
+          <div className="animate-pulse text-muted-foreground">{t("clans.loading")}</div>
         </div>
       </section>
     );
   }
 
-  if (clans.length === 0) {
-    return null;
-  }
+  if (clans.length === 0) return null;
 
   return (
     <section id="clans" className="py-16 bg-background relative overflow-hidden">
-      {/* Background effects */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary rounded-full blur-3xl" />
         <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-primary rounded-full blur-3xl" />
       </div>
 
       <div className="container mx-auto px-4 relative z-10">
-        {/* Section Header */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
             <Trophy className="w-8 h-8 text-primary" />
             <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-              RANKING <span className="text-primary">GLOBAL</span>
+              {t("clans.title_prefix")}<span className="text-primary">{t("clans.title_suffix")}</span>
             </h2>
           </div>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Os 10 melhores clãs do Oberon Project. Batalhe, vença e conquiste sua posição!
-          </p>
+          <p className="text-muted-foreground max-w-2xl mx-auto">{t("clans.desc")}</p>
         </div>
 
-        {/* Ranking Table */}
         <div className="max-w-4xl mx-auto">
           <div className="bg-card/50 backdrop-blur-sm rounded-lg border border-border/50 overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50 border-border/50">
-                  <TableHead className="w-24 text-center font-bold text-foreground">Posição</TableHead>
-                  <TableHead className="min-w-[180px] font-bold text-foreground">Clã</TableHead>
-                  <TableHead className="min-w-[140px] font-bold text-foreground">Líder</TableHead>
-                  <TableHead className="w-28 text-center font-bold text-foreground">Pontos</TableHead>
-                  <TableHead className="w-28 text-center font-bold text-foreground">Membros</TableHead>
+                  <TableHead className="w-24 text-center font-bold text-foreground">{t("clans.position")}</TableHead>
+                  <TableHead className="min-w-[180px] font-bold text-foreground">{t("clans.clan")}</TableHead>
+                  <TableHead className="min-w-[140px] font-bold text-foreground">{t("clans.leader")}</TableHead>
+                  <TableHead className="w-28 text-center font-bold text-foreground">{t("clans.points")}</TableHead>
+                  <TableHead className="w-28 text-center font-bold text-foreground">{t("clans.members")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -125,9 +116,7 @@ const ClanRankingSection = () => {
                         <Shield className="w-5 h-5 text-primary flex-shrink-0 hidden sm:block" />
                         <div className="flex items-center gap-2">
                           {clan.tag && (
-                            <span className="text-primary font-bold bg-primary/10 px-2 py-0.5 rounded text-sm">
-                              {clan.tag}
-                            </span>
+                            <span className="text-primary font-bold bg-primary/10 px-2 py-0.5 rounded text-sm">{clan.tag}</span>
                           )}
                           <span className="font-semibold text-foreground">{clan.name}</span>
                         </div>
@@ -155,11 +144,8 @@ const ClanRankingSection = () => {
           </div>
         </div>
 
-        {/* Bottom CTA */}
         <div className="text-center mt-10">
-          <p className="text-sm text-muted-foreground">
-            Crie seu clã e dispute o topo do ranking!
-          </p>
+          <p className="text-sm text-muted-foreground">{t("clans.cta")}</p>
         </div>
       </div>
     </section>

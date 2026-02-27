@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Vote, Check, Loader2, Trophy, Clock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -46,6 +47,7 @@ const VOTING_CATEGORIES = [
 ];
 
 const WeaponVotingSection = () => {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [sessions, setSessions] = useState<VotingSession[]>([]);
   const [weapons, setWeapons] = useState<Weapon[]>([]);
@@ -120,12 +122,12 @@ const WeaponVotingSection = () => {
 
   const handleVote = async (weapon: Weapon) => {
     if (!user) {
-      toast.error("Você precisa estar logado para votar");
+      toast.error(t("voting.login_error"));
       return;
     }
 
     if (!activeSession) {
-      toast.error("Nenhuma votação ativa no momento");
+      toast.error(t("voting.no_active"));
       return;
     }
 
@@ -150,7 +152,7 @@ const WeaponVotingSection = () => {
           newMap.delete(weapon.category);
           return newMap;
         });
-        toast.success("Voto removido");
+        toast.success(t("voting.vote_removed"));
       } else {
         // If already voted for another weapon in this category, remove that vote first
         if (currentVoteForCategory) {
@@ -180,11 +182,11 @@ const WeaponVotingSection = () => {
           newMap.set(weapon.category, weapon.id);
           return newMap;
         });
-        toast.success(`Voto para ${weapon.category} registrado!`);
+        toast.success(`${weapon.category} ${t("voting.vote_registered")}`);
       }
     } catch (error) {
       console.error("Error voting:", error);
-      toast.error("Erro ao registrar voto");
+      toast.error(t("voting.vote_error"));
     } finally {
       setVotingWeaponId(null);
     }
@@ -236,7 +238,7 @@ const WeaponVotingSection = () => {
       setShowResults(session.id);
     } catch (error) {
       console.error("Error fetching results:", error);
-      toast.error("Erro ao carregar resultados");
+      toast.error(t("voting.results_error"));
     }
   };
 
@@ -265,10 +267,10 @@ const WeaponVotingSection = () => {
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4 flex items-center justify-center gap-3">
             <Vote className="w-8 h-8 text-primary" />
-            Votação de Armas
+            {t("voting.title")}
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Vote em 1 arma por classe! As mais votadas serão adicionadas ao jogo.
+            {t("voting.desc")}
           </p>
         </div>
 
@@ -281,7 +283,7 @@ const WeaponVotingSection = () => {
                   <div>
                     <h3 className="text-xl font-semibold flex items-center gap-2">
                       {activeSession.title}
-                      <Badge className="bg-green-500">Aberta</Badge>
+                      <Badge className="bg-green-500">{t("voting.open")}</Badge>
                     </h3>
                     {activeSession.description && (
                       <p className="text-sm text-muted-foreground mt-1">
@@ -291,7 +293,7 @@ const WeaponVotingSection = () => {
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-sm">
-                      Votos: <span className="font-bold text-primary">{getVotedCount()}/{VOTING_CATEGORIES.length}</span>
+                      {t("voting.votes")}: <span className="font-bold text-primary">{getVotedCount()}/{VOTING_CATEGORIES.length}</span>
                     </div>
                   </div>
                 </div>
@@ -310,11 +312,11 @@ const WeaponVotingSection = () => {
                         }`}
                       >
                         <span className="text-lg">{cat.icon}</span>
-                        <p className="font-medium">{cat.label}</p>
+                        <p className="font-medium">{t(`cat.${cat.id}`) || cat.label}</p>
                         {votedWeapon ? (
                           <p className="text-xs text-primary truncate">{votedWeapon.name}</p>
                         ) : (
-                          <p className="text-xs text-muted-foreground">Não votou</p>
+                          <p className="text-xs text-muted-foreground">{t("voting.not_voted")}</p>
                         )}
                       </div>
                     );
@@ -324,7 +326,7 @@ const WeaponVotingSection = () => {
                 {/* Search */}
                 <div className="mb-4">
                   <Input
-                    placeholder="Buscar arma..."
+                    placeholder={t("voting.search")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="max-w-sm"
@@ -359,7 +361,7 @@ const WeaponVotingSection = () => {
                         <ScrollArea className="h-[400px]">
                           {categoryWeapons.length === 0 ? (
                             <p className="text-center text-muted-foreground py-8">
-                              Nenhuma arma encontrada nesta categoria
+                              {t("voting.no_weapons")}
                             </p>
                           ) : (
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -416,7 +418,7 @@ const WeaponVotingSection = () => {
 
                 {!user && (
                   <p className="text-center text-sm text-muted-foreground mt-4">
-                    Faça login para participar da votação
+                    {t("voting.login_required")}
                   </p>
                 )}
               </CardContent>
@@ -429,7 +431,7 @@ const WeaponVotingSection = () => {
           <div className="space-y-4">
             <h3 className="text-xl font-semibold flex items-center gap-2">
               <Clock className="w-5 h-5" />
-              Votações Encerradas
+              {t("voting.closed_sessions")}
             </h3>
             {closedSessions.map((session) => (
               <Card key={session.id}>
@@ -438,7 +440,7 @@ const WeaponVotingSection = () => {
                     <div>
                       <h4 className="font-medium">{session.title}</h4>
                       <p className="text-sm text-muted-foreground">
-                        Encerrada em: {session.closed_at ? new Date(session.closed_at).toLocaleDateString("pt-BR") : "-"}
+                        {t("voting.closed_at")} {session.closed_at ? new Date(session.closed_at).toLocaleDateString("pt-BR") : "-"}
                       </p>
                     </div>
                     <Button
@@ -448,7 +450,7 @@ const WeaponVotingSection = () => {
                       className="gap-1"
                     >
                       <Trophy className="w-4 h-4" />
-                      {showResults === session.id ? "Ocultar" : "Ver Resultado"}
+                      {showResults === session.id ? t("voting.hide") : t("voting.see_result")}
                     </Button>
                   </div>
 
@@ -465,7 +467,7 @@ const WeaponVotingSection = () => {
                         return (
                           <div key={cat.id} className="mb-4">
                             <h5 className="font-medium text-sm mb-2 flex items-center gap-1">
-                              <span>{cat.icon}</span> {cat.label}
+                              <span>{cat.icon}</span> {t(`cat.${cat.id}`) || cat.label}
                             </h5>
                             <div className="space-y-1">
                               {categoryResults.map((result, index) => (

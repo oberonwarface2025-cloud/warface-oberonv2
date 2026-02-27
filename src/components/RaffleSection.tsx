@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,6 +43,7 @@ interface Winner {
 
 const RaffleSection = () => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRaffle, setSelectedRaffle] = useState<Raffle | null>(null);
@@ -195,8 +197,8 @@ const RaffleSection = () => {
   const handleParticipate = async () => {
     if (!user) {
       toast({
-        title: "Faça login para participar",
-        description: "Você precisa estar logado para participar do sorteio",
+        title: t("raffle.login_required"),
+        description: t("raffle.login_desc"),
         variant: "destructive",
       });
       return;
@@ -300,10 +302,10 @@ const RaffleSection = () => {
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-4xl font-bold mb-4 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            Sorteios
+            {t("raffle.title")}
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Participe dos nossos sorteios e ganhe prêmios exclusivos!
+            {t("raffle.desc")}
           </p>
         </div>
 
@@ -327,12 +329,12 @@ const RaffleSection = () => {
               
               {raffle.status === "active" && (
                 <div className="absolute top-0 right-0 bg-green-500 text-white px-3 py-1 text-xs font-semibold">
-                  ATIVO
+                  {t("raffle.active")}
                 </div>
               )}
               {(raffle.status === "completed" || raffle.status === "finished") && (
                 <div className="absolute top-0 right-0 bg-blue-500 text-white px-3 py-1 text-xs font-semibold">
-                  ENCERRADO
+                  {t("raffle.ended")}
                 </div>
               )}
 
@@ -350,7 +352,7 @@ const RaffleSection = () => {
                 {raffle.scheduled_at && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="w-4 h-4" />
-                    Agendado: {format(new Date(raffle.scheduled_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                    {t("raffle.scheduled")} {format(new Date(raffle.scheduled_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                   </div>
                 )}
 
@@ -370,7 +372,7 @@ const RaffleSection = () => {
                     }}
                   >
                     <Users className="w-4 h-4" />
-                    Participar
+                    {t("raffle.participate")}
                   </Button>
                 ) : (
                   <Button
@@ -379,7 +381,7 @@ const RaffleSection = () => {
                     onClick={() => openWinnersDialog(raffle)}
                   >
                     <Trophy className="w-4 h-4" />
-                    Ver Vencedores
+                    {t("raffle.see_winners")}
                   </Button>
                 )}
               </CardContent>
@@ -404,7 +406,7 @@ const RaffleSection = () => {
           <div className="space-y-4 py-4">
             {/* Packages */}
             <div>
-              <h4 className="font-semibold mb-2">Prêmios:</h4>
+              <h4 className="font-semibold mb-2">{t("raffle.prizes")}</h4>
               <div className="space-y-2">
                 {rafflePackages.map((pkg) => (
                   <div
@@ -424,35 +426,35 @@ const RaffleSection = () => {
 
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="w-4 h-4" />
-              {participantCount} participante{participantCount !== 1 ? "s" : ""}
+              {participantCount} {participantCount !== 1 ? t("raffle.participants_plural") : t("raffle.participants")}
             </div>
 
             {isParticipating ? (
               <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-lg text-center">
                 <CheckCircle2 className="w-8 h-8 text-green-500 mx-auto mb-2" />
-                <p className="font-semibold text-green-600">Você já está participando!</p>
+                <p className="font-semibold text-green-600">{t("raffle.already_participating")}</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Fique online no Discord no dia do sorteio
+                  {t("raffle.stay_online")}
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="bg-muted/50 p-3 rounded-lg text-sm">
-                  <p className="font-medium mb-1">Requisitos:</p>
+                  <p className="font-medium mb-1">{t("raffle.requirements")}</p>
                   <ul className="text-muted-foreground space-y-1">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className={`w-4 h-4 ${userProfile?.nick ? "text-green-500" : "text-muted-foreground"}`} />
-                      Nick do jogo cadastrado {userProfile?.nick ? `(${userProfile.nick})` : ""}
+                      {t("raffle.nick_required")} {userProfile?.nick ? `(${userProfile.nick})` : ""}
                     </li>
                     <li className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-yellow-500" />
-                      Estar online no Discord no momento do sorteio
+                      {t("raffle.discord_online")}
                     </li>
                   </ul>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="discord">Seu Discord *</Label>
+                  <Label htmlFor="discord">{t("raffle.your_discord")}</Label>
                   <Input
                     id="discord"
                     value={discordUsername}
@@ -470,7 +472,7 @@ const RaffleSection = () => {
             </Button>
             {!isParticipating && (
               <Button onClick={handleParticipate} disabled={submitting}>
-                {submitting ? "Participando..." : "Confirmar Participação"}
+                {submitting ? t("raffle.submitting") : t("raffle.confirm")}
               </Button>
             )}
           </DialogFooter>
@@ -483,14 +485,14 @@ const RaffleSection = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-600">
               <Trophy className="w-5 h-5" />
-              Vencedores - {selectedRaffle?.title}
+              {t("raffle.winner")} - {selectedRaffle?.title}
             </DialogTitle>
           </DialogHeader>
 
           <div className="py-4">
             {winners.length === 0 ? (
               <p className="text-center text-muted-foreground">
-                Nenhum vencedor registrado
+                {t("raffle.no_winners")}
               </p>
             ) : (
               <div className="space-y-3">

@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface DownloadData {
   id: string;
@@ -20,6 +21,7 @@ const DownloadSection = () => {
   const [requirements, setRequirements] = useState<string[]>(["Windows 10 64-bit", "Intel Core i5-6600K", "8 GB RAM", "NVIDIA GTX 1060 6GB"]);
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const isCombat = theme === "combat";
 
   useEffect(() => {
@@ -60,7 +62,6 @@ const DownloadSection = () => {
   const handleDownload = async () => {
     if (!downloadData) return;
 
-    // Log the download
     const { data: profile } = user 
       ? await supabase.from("profiles").select("email, nick").eq("id", user.id).maybeSingle()
       : { data: null };
@@ -72,7 +73,6 @@ const DownloadSection = () => {
       user_nick: profile?.nick || null,
     });
 
-    // Open download URL
     window.open(downloadData.download_url, "_blank");
   };
 
@@ -93,20 +93,18 @@ const DownloadSection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
               <Terminal className="w-4 h-4" />
-              <span>// SISTEMA DE DOWNLOAD</span>
+              <span>{t("download.system")}</span>
             </div>
           )}
           <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
             {isCombat ? (
-              <span className="text-primary cyber-glow">BAIXAR CLIENTE</span>
+              <span className="text-primary cyber-glow">{t("download.title_combat")}</span>
             ) : (
-              <>Baixe <span className="text-primary">Oberon Project</span></>
+              <>{t("download.title_prefix")}<span className="text-primary">Oberon Project</span></>
             )}
           </h2>
           <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
-            {isCombat 
-              ? "> Iniciando download do cliente. Aguarde confirmação do servidor..." 
-              : "Comece sua jornada agora mesmo. Download gratuito e instalação simples."}
+            {isCombat ? t("download.desc_combat") : t("download.desc_default")}
           </p>
         </div>
 
@@ -118,7 +116,7 @@ const DownloadSection = () => {
                 {downloadData?.title || (isCombat ? "OBERON_PROJECT.exe" : "Oberon Project Client")}
               </CardTitle>
               <CardDescription className={isCombat ? "font-mono" : ""}>
-                {isCombat ? `// VERSÃO ${downloadData?.version || "2.1.5"}` : `Versão ${downloadData?.version || "2.1.5"}`}
+                {isCombat ? `// ${t("download.version").toUpperCase()} ${downloadData?.version || "2.1.5"}` : `${t("download.version")} ${downloadData?.version || "2.1.5"}`}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -126,7 +124,7 @@ const DownloadSection = () => {
                 <div>
                   <h4 className={`font-semibold mb-3 ${isCombat ? "font-mono text-primary flex items-center gap-2" : ""}`}>
                     {isCombat && <Check className="w-4 h-4" />}
-                    {isCombat ? "CONTEÚDO INCLUSO:" : "Recursos Inclusos"}
+                    {isCombat ? t("download.features_combat") : t("download.features_default")}
                   </h4>
                   <ul className="space-y-2">
                     {features.map((item, i) => (
@@ -141,7 +139,7 @@ const DownloadSection = () => {
                 <div>
                   <h4 className={`font-semibold mb-3 ${isCombat ? "font-mono text-primary flex items-center gap-2" : ""}`}>
                     {isCombat && <Cpu className="w-4 h-4" />}
-                    {isCombat ? "REQUISITOS MÍNIMOS:" : "Requisitos Mínimos"}
+                    {isCombat ? t("download.requirements_combat") : t("download.requirements_default")}
                   </h4>
                   <ul className={`space-y-2 text-sm ${isCombat ? "font-mono" : "text-muted-foreground"}`}>
                     {requirements.map((item, i) => (
@@ -164,8 +162,8 @@ const DownloadSection = () => {
                 >
                   <Download className="w-5 h-5 mr-2" />
                   {isCombat 
-                    ? `>> INICIAR DOWNLOAD [${downloadData?.file_size || "4.2 GB"}]` 
-                    : `Baixar Oberon Project (${downloadData?.file_size || "4.2 GB"})`}
+                    ? `${t("download.start_combat")} [${downloadData?.file_size || "4.2 GB"}]` 
+                    : `${t("download.start_default")} (${downloadData?.file_size || "4.2 GB"})`}
                 </Button>
               ) : (
                 <div className="space-y-3">
@@ -176,14 +174,10 @@ const DownloadSection = () => {
                     disabled
                   >
                     <Download className="w-5 h-5 mr-2" />
-                    {isCombat 
-                      ? `>> ACESSO RESTRITO` 
-                      : `Download Disponível para Membros`}
+                    {isCombat ? t("download.restricted_combat") : t("download.restricted_default")}
                   </Button>
                   <p className={`text-center text-sm text-muted-foreground ${isCombat ? "font-mono" : ""}`}>
-                    {isCombat 
-                      ? "> ERRO: Autenticação necessária. Faça login para continuar..." 
-                      : "Faça login ou crie uma conta para baixar o jogo."}
+                    {isCombat ? t("download.auth_combat") : t("download.auth_default")}
                   </p>
                   <Button
                     size="lg"
@@ -191,7 +185,7 @@ const DownloadSection = () => {
                     className={`w-full ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}
                     onClick={() => window.location.href = "/auth"}
                   >
-                    {isCombat ? ">> FAZER LOGIN" : "Fazer Login / Criar Conta"}
+                    {isCombat ? t("download.login_combat") : t("download.login_default")}
                   </Button>
                 </div>
               )}

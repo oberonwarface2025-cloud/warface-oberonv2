@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Update {
   id: string;
@@ -18,6 +19,7 @@ interface Update {
 const UpdatesSection = () => {
   const [updates, setUpdates] = useState<Update[]>([]);
   const { theme } = useTheme();
+  const { t, language } = useLanguage();
   const isCombat = theme === "combat";
 
   useEffect(() => {
@@ -59,20 +61,18 @@ const UpdatesSection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
               <GitBranch className="w-4 h-4" />
-              <span>// ATUALIZAÇÕES</span>
+              <span>{t("updates.section_title")}</span>
             </div>
           )}
           <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
             {isCombat ? (
-              <span className="text-primary cyber-glow">NOTAS DE PATCH</span>
+              <span className="text-primary cyber-glow">{t("updates.title_combat")}</span>
             ) : (
-              <><span className="text-primary">Atualizações</span> Recentes</>
+              <><span className="text-primary">{t("updates.title_prefix")}</span>{t("updates.title_suffix")}</>
             )}
           </h2>
           <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
-            {isCombat 
-              ? "> Registro de modificações do sistema. Todas as versões documentadas." 
-              : "Confira o histórico completo de patches e atualizações"}
+            {isCombat ? t("updates.desc_combat") : t("updates.desc_default")}
           </p>
         </div>
 
@@ -107,8 +107,8 @@ const UpdatesSection = () => {
                     </Badge>
                     <div className={`flex items-center gap-2 text-sm ${isCombat ? "font-mono text-primary/70" : "text-muted-foreground"}`}>
                       <Clock className="w-4 h-4" />
-                      {isCombat && "LANÇADO: "}
-                      {new Date(update.released_at).toLocaleDateString("pt-BR")}
+                      {isCombat && t("updates.released")}
+                      {new Date(update.released_at).toLocaleDateString(language === "en" ? "en-US" : "pt-BR")}
                     </div>
                   </div>
                   <p className={`text-base font-semibold ${isCombat ? "font-mono text-accent" : "text-primary"}`}>
