@@ -99,25 +99,25 @@ const Header = () => {
 
   // Links principais visíveis
   const mainNavLinks = [
-    { id: "home", label: "Início" },
-    { id: "download", label: "Download" },
-    { id: "news", label: "Notícias", isSection: true },
+    { id: "home", label: t("nav.home") },
+    { id: "download", label: t("nav.download") },
+    { id: "news", label: t("nav.news"), isSection: true },
   ];
 
   const mainPageLinks = [
-    { to: "/shop", label: "Loja VIP", icon: Crown },
-    { to: "/bans", label: "Banidos", icon: Ban },
-    { to: "/weapons", label: "Armas", icon: Sword },
+    { to: "/shop", label: t("nav.shop"), icon: Crown },
+    { to: "/bans", label: t("nav.bans"), icon: Ban },
+    { to: "/weapons", label: t("nav.weapons"), icon: Sword },
   ];
 
   // Link para sorteios (página dedicada)
-  const raffleLink = { to: "/sorteios", label: "Sorteios", icon: Gift };
+  const raffleLink = { to: "/sorteios", label: t("nav.raffles"), icon: Gift };
 
   // Links do submenu (3 pontinhos)
   const moreLinks = [
-    { id: "updates", label: "Atualizações", icon: Bell, isSection: true },
-    { id: "community", label: "Comunidade", icon: Users, isSection: true },
-    { id: "clans", label: "Ranking Clãs", icon: Trophy, isSection: true },
+    { id: "updates", label: t("nav.updates"), icon: Bell, isSection: true },
+    { id: "community", label: t("nav.community"), icon: Users, isSection: true },
+    { id: "clans", label: t("nav.clans"), icon: Trophy, isSection: true },
   ];
 
   return (
