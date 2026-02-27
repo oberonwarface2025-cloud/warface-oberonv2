@@ -182,7 +182,7 @@ const Header = () => {
               <span className="text-xs font-medium text-cyan-500 font-rajdhani">
                 {onlineCount}
               </span>
-              <span className="text-xs text-muted-foreground font-rajdhani">online</span>
+              <span className="text-xs text-muted-foreground font-rajdhani">{t("nav.online_suffix")}</span>
             </button>
             
             {/* Server Status - Mobile */}
