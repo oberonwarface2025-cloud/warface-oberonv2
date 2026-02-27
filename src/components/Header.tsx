@@ -366,7 +366,7 @@ const Header = () => {
                   className="gap-1 text-muted-foreground transition-all duration-200 hover:scale-105 font-rajdhani"
                 >
                   <LogOut className="w-4 h-4" />
-                  Sair
+                  {t("nav.logout")}
                 </Button>
               </>
             ) : (
