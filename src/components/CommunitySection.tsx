@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface CommunityLink {
   id: string;
@@ -17,6 +18,7 @@ interface CommunityLink {
 const CommunitySection = () => {
   const [communityLinks, setCommunityLinks] = useState<CommunityLink[]>([]);
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const isCombat = theme === "combat";
   const isEsports = theme === "esports";
 
@@ -52,20 +54,18 @@ const CommunitySection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
               <LucideIcons.Radio className="w-4 h-4 animate-pulse" />
-              <span>// COMUNIDADE</span>
+              <span>{t("community.section_title")}</span>
             </div>
           )}
           <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
             {isCombat ? (
-              <span className="text-primary cyber-glow">JUNTE-SE AO ESQUADRÃO</span>
+              <span className="text-primary cyber-glow">{t("community.title_combat")}</span>
             ) : (
-              <>Junte-se à <span className="text-primary">Comunidade</span></>
+              <>{t("community.title_prefix")}<span className="text-primary">{t("community.title_suffix")}</span></>
             )}
           </h2>
           <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
-            {isCombat 
-              ? "> Conecte-se com seu esquadrão. Comunicação é essencial para a vitória." 
-              : "Conecte-se com milhares de jogadores e participe de eventos"}
+            {isCombat ? t("community.desc_combat") : t("community.desc_default")}
           </p>
         </div>
 
@@ -105,19 +105,17 @@ const CommunitySection = () => {
             <CardContent className="p-8">
               <h3 className={`text-2xl font-bold mb-3 ${isCombat ? "font-mono" : ""}`}>
                 {isCombat ? (
-                  <span className="text-primary cyber-glow">// RECRUTAMENTO ABERTO</span>
+                  <span className="text-primary cyber-glow">{t("community.recruit_combat")}</span>
                 ) : (
-                  "Quer fazer parte da equipe?"
+                  t("community.recruit_default")
                 )}
               </h3>
               <p className={`mb-6 ${isCombat ? "font-mono text-sm" : ""} text-muted-foreground`}>
-                {isCombat 
-                  ? "> Estamos recrutando operadores de elite. Moderadores e criadores de conteúdo." 
-                  : "Estamos sempre procurando por moderadores e criadores de conteúdo."}
+                {isCombat ? t("community.recruit_desc_combat") : t("community.recruit_desc_default")}
               </p>
               <Button size="lg" className={`shadow-glow ${isCombat ? "corner-cut font-mono uppercase tracking-wider" : ""}`}>
                 <LucideIcons.Users className="w-5 h-5 mr-2" />
-                {isCombat ? ">> CANDIDATAR-SE" : "Candidate-se Agora"}
+                {isCombat ? t("community.apply_combat") : t("community.apply_default")}
               </Button>
             </CardContent>
           </Card>

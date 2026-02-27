@@ -11,6 +11,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface FeaturedWeapon {
   id: string;
@@ -23,6 +24,7 @@ interface FeaturedWeapon {
 const FeaturedWeaponsSection = () => {
   const [weapons, setWeapons] = useState<FeaturedWeapon[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const fetchFeaturedWeapons = async () => {
@@ -33,32 +35,17 @@ const FeaturedWeaponsSection = () => {
         .eq("is_featured", true)
         .order("featured_order", { ascending: true });
 
-      if (!error && data) {
-        setWeapons(data);
-      }
+      if (!error && data) setWeapons(data);
       setLoading(false);
     };
 
     fetchFeaturedWeapons();
   }, []);
 
-  if (loading || weapons.length === 0) {
-    return null;
-  }
+  if (loading || weapons.length === 0) return null;
 
   const getCategoryLabel = (category: string) => {
-    const categories: Record<string, string> = {
-      Assault: "Fuzileiro",
-      SMG: "SMG",
-      Sniper: "Sniper",
-      Shotgun: "Escopeta",
-      LMG: "Metralhadora",
-      Pistol: "Pistola",
-      Knife: "Faca",
-      Grenade: "Granada",
-      Other: "Outros",
-    };
-    return categories[category] || category;
+    return t(`featured.cat_${category}`) || category;
   };
 
   return (
@@ -67,34 +54,20 @@ const FeaturedWeaponsSection = () => {
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 mb-4">
             <Sparkles className="h-6 w-6 text-primary" />
-            <h2 className="text-3xl md:text-4xl font-bold">Novidades na Loja</h2>
+            <h2 className="text-3xl md:text-4xl font-bold">{t("featured.title")}</h2>
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Confira as armas mais recentes disponíveis na loja do jogo
-          </p>
+          <p className="text-muted-foreground max-w-2xl mx-auto">{t("featured.desc")}</p>
         </div>
 
         <Carousel
-          opts={{
-            align: "center",
-            loop: true,
-          }}
-          plugins={[
-            Autoplay({
-              delay: 4000,
-              stopOnInteraction: false,
-              stopOnMouseEnter: true,
-            }),
-          ]}
+          opts={{ align: "center", loop: true }}
+          plugins={[Autoplay({ delay: 4000, stopOnInteraction: false, stopOnMouseEnter: true })]}
           className="w-full max-w-6xl mx-auto"
         >
           <CarouselContent className="-ml-4 md:-ml-6">
             {weapons.map((weapon) => (
-              <CarouselItem
-                key={weapon.id}
-                className="pl-4 md:pl-6 basis-full md:basis-1/2 lg:basis-1/2"
-              >
+              <CarouselItem key={weapon.id} className="pl-4 md:pl-6 basis-full md:basis-1/2 lg:basis-1/2">
                 <Card className="overflow-hidden border-primary/20 hover:border-primary/50 transition-all duration-300 group">
                   <CardContent className="p-0">
                     <div className="relative aspect-[16/10] bg-gradient-to-br from-muted to-muted/50 overflow-hidden">
@@ -105,21 +78,14 @@ const FeaturedWeaponsSection = () => {
                           className="w-full h-full object-contain p-6 group-hover:scale-110 transition-transform duration-500"
                         />
                       ) : (
-                        <div className="flex items-center justify-center h-full text-muted-foreground">
-                          Sem imagem
-                        </div>
+                        <div className="flex items-center justify-center h-full text-muted-foreground">{t("featured.no_image")}</div>
                       )}
-                      <Badge
-                        variant="secondary"
-                        className="absolute top-3 right-3 bg-primary text-primary-foreground text-sm px-3 py-1"
-                      >
+                      <Badge variant="secondary" className="absolute top-3 right-3 bg-primary text-primary-foreground text-sm px-3 py-1">
                         {getCategoryLabel(weapon.category)}
                       </Badge>
                     </div>
                     <div className="p-5 text-center bg-card">
-                      <h3 className="font-semibold text-xl truncate">
-                        {weapon.name}
-                      </h3>
+                      <h3 className="font-semibold text-xl truncate">{weapon.name}</h3>
                     </div>
                   </CardContent>
                 </Card>

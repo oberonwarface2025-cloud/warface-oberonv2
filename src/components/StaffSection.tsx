@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Shield, Crown, Star, Users } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface StaffMember {
   id: string;
@@ -28,6 +29,7 @@ const roleColors: Record<string, string> = {
 const StaffSection = () => {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const fetchStaff = async () => {
@@ -48,7 +50,6 @@ const StaffSection = () => {
 
   return (
     <section className="py-20 bg-gradient-to-b from-background to-card relative overflow-hidden">
-      {/* Background decorations */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary rounded-full blur-3xl" />
         <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-primary rounded-full blur-3xl" />
@@ -59,13 +60,11 @@ const StaffSection = () => {
           <div className="flex items-center justify-center gap-3 mb-4">
             <Shield className="w-8 h-8 text-primary" />
             <h2 className="text-4xl font-black text-foreground tracking-tight">
-              NOSSA <span className="text-primary">EQUIPE</span>
+              {t("staff.title_prefix")}<span className="text-primary">{t("staff.title_suffix")}</span>
             </h2>
             <Shield className="w-8 h-8 text-primary" />
           </div>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            Conheça os responsáveis por manter o servidor funcionando
-          </p>
+          <p className="text-muted-foreground max-w-xl mx-auto">{t("staff.desc")}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -78,22 +77,16 @@ const StaffSection = () => {
                 key={member.id}
                 className="group relative bg-card/50 backdrop-blur-sm border border-border/50 rounded-xl p-6 hover:border-primary/50 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10"
               >
-                {/* Role badge */}
                 <div className={`absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r ${gradientColor} text-white text-xs font-bold uppercase tracking-wider shadow-lg`}>
                   {member.role}
                 </div>
 
                 <div className="flex flex-col items-center pt-4">
-                  {/* Avatar */}
                   <div className="relative mb-4">
                     <div className={`w-20 h-20 rounded-full bg-gradient-to-br ${gradientColor} p-0.5`}>
                       <div className="w-full h-full rounded-full bg-background flex items-center justify-center overflow-hidden">
                         {member.avatar_url ? (
-                          <img
-                            src={member.avatar_url}
-                            alt={member.name}
-                            className="w-full h-full object-cover"
-                          />
+                          <img src={member.avatar_url} alt={member.name} className="w-full h-full object-cover" />
                         ) : (
                           <IconComponent className="w-8 h-8 text-muted-foreground" />
                         )}
@@ -104,16 +97,12 @@ const StaffSection = () => {
                     </div>
                   </div>
 
-                  {/* Name */}
                   <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
                     {member.name}
                   </h3>
 
-                  {/* Description */}
                   {member.description && (
-                    <p className="text-sm text-muted-foreground text-center mt-2 line-clamp-2">
-                      {member.description}
-                    </p>
+                    <p className="text-sm text-muted-foreground text-center mt-2 line-clamp-2">{member.description}</p>
                   )}
                 </div>
               </div>

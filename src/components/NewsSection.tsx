@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface NewsItem {
   id: string;
@@ -24,6 +25,7 @@ const NewsSection = () => {
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const { theme } = useTheme();
+  const { t, language } = useLanguage();
   const isCombat = theme === "combat";
   const isEsports = theme === "esports";
 
@@ -55,20 +57,18 @@ const NewsSection = () => {
           {isCombat && (
             <div className="flex items-center justify-center gap-2 mb-4 text-primary font-mono text-sm">
               <Radio className="w-4 h-4 animate-pulse" />
-              <span>// NOTÍCIAS</span>
+              <span>{t("news.section_title")}</span>
             </div>
           )}
           <h2 className={`mb-4 ${isCombat ? "text-4xl md:text-5xl font-mono font-bold tracking-wider" : "text-4xl md:text-5xl font-bold"}`}>
             {isCombat ? (
-              <span className="text-primary cyber-glow">ÚLTIMAS NOTÍCIAS</span>
+              <span className="text-primary cyber-glow">{t("news.title_combat")}</span>
             ) : (
-              <>Últimas <span className="text-primary">Notícias</span></>
+              <>{t("news.title_prefix")}<span className="text-primary">{t("news.title_suffix")}</span></>
             )}
           </h2>
           <p className={`text-lg max-w-2xl mx-auto ${isCombat ? "font-mono text-muted-foreground" : "text-muted-foreground"}`}>
-            {isCombat 
-              ? "> Transmissões recentes do comando. Mantenha-se informado, soldado." 
-              : "Fique por dentro de todas as novidades e atualizações"}
+            {isCombat ? t("news.desc_combat") : t("news.desc_default")}
           </p>
         </div>
 
@@ -112,7 +112,7 @@ const NewsSection = () => {
                 <div className={`flex items-center gap-2 text-sm ${isCombat ? "font-mono text-primary/70" : "text-muted-foreground"}`}>
                   <Calendar className="w-4 h-4" />
                   {isCombat && "DATA: "}
-                  {new Date(item.published_at).toLocaleDateString("pt-BR")}
+                  {new Date(item.published_at).toLocaleDateString(language === "en" ? "en-US" : "pt-BR")}
                 </div>
               </CardContent>
             </Card>
@@ -173,7 +173,7 @@ const NewsSection = () => {
                       <Badge variant="secondary">{selectedNews.category}</Badge>
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
                         <Calendar className="w-3 h-3" />
-                        {new Date(selectedNews.published_at).toLocaleDateString("pt-BR")}
+                        {new Date(selectedNews.published_at).toLocaleDateString(language === "en" ? "en-US" : "pt-BR")}
                       </span>
                     </div>
                     <DialogTitle className="text-xl">{selectedNews.title}</DialogTitle>
