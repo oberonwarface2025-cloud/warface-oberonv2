@@ -334,7 +334,7 @@ const RaffleSection = () => {
               )}
               {(raffle.status === "completed" || raffle.status === "finished") && (
                 <div className="absolute top-0 right-0 bg-blue-500 text-white px-3 py-1 text-xs font-semibold">
-                  ENCERRADO
+                  {t("raffle.ended")}
                 </div>
               )}
 
