@@ -24,6 +24,7 @@ const Header = () => {
   const [isSponsor, setIsSponsor] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const onlineCount = useOnlinePresence();
