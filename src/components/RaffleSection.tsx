@@ -197,8 +197,8 @@ const RaffleSection = () => {
   const handleParticipate = async () => {
     if (!user) {
       toast({
-        title: "Faça login para participar",
-        description: "Você precisa estar logado para participar do sorteio",
+        title: t("raffle.login_required"),
+        description: t("raffle.login_desc"),
         variant: "destructive",
       });
       return;
