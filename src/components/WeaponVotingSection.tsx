@@ -152,7 +152,7 @@ const WeaponVotingSection = () => {
           newMap.delete(weapon.category);
           return newMap;
         });
-        toast.success("Voto removido");
+        toast.success(t("voting.vote_removed"));
       } else {
         // If already voted for another weapon in this category, remove that vote first
         if (currentVoteForCategory) {
