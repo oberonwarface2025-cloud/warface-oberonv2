@@ -448,7 +448,7 @@ const RaffleSection = () => {
                     </li>
                     <li className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-yellow-500" />
-                      Estar online no Discord no momento do sorteio
+                      {t("raffle.discord_online")}
                     </li>
                   </ul>
                 </div>
