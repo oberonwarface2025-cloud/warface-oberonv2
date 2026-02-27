@@ -267,10 +267,10 @@ const WeaponVotingSection = () => {
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4 flex items-center justify-center gap-3">
             <Vote className="w-8 h-8 text-primary" />
-            Votação de Armas
+            {t("voting.title")}
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Vote em 1 arma por classe! As mais votadas serão adicionadas ao jogo.
+            {t("voting.desc")}
           </p>
         </div>
 
