@@ -127,7 +127,7 @@ const WeaponVotingSection = () => {
     }
 
     if (!activeSession) {
-      toast.error("Nenhuma votação ativa no momento");
+      toast.error(t("voting.no_active"));
       return;
     }
 
