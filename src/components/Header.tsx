@@ -507,7 +507,7 @@ const Header = () => {
                     className="w-full gap-2"
                   >
                     <LogOut className="w-4 h-4" />
-                    Sair
+                    {t("nav.logout")}
                   </Button>
                 </>
               ) : (
