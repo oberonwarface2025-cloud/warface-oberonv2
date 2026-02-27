@@ -418,7 +418,7 @@ const WeaponVotingSection = () => {
 
                 {!user && (
                   <p className="text-center text-sm text-muted-foreground mt-4">
-                    Faça login para participar da votação
+                    {t("voting.login_required")}
                   </p>
                 )}
               </CardContent>
