@@ -492,7 +492,7 @@ const RaffleSection = () => {
           <div className="py-4">
             {winners.length === 0 ? (
               <p className="text-center text-muted-foreground">
-                Nenhum vencedor registrado
+                {t("raffle.no_winners")}
               </p>
             ) : (
               <div className="space-y-3">
