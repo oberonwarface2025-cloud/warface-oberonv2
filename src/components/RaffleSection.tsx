@@ -454,7 +454,7 @@ const RaffleSection = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="discord">Seu Discord *</Label>
+                  <Label htmlFor="discord">{t("raffle.your_discord")}</Label>
                   <Input
                     id="discord"
                     value={discordUsername}
