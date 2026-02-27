@@ -464,7 +464,7 @@ const Header = () => {
                 }`}
               >
                 <Download className="w-4 h-4 mr-2" />
-                BAIXAR
+                {t("nav.download_btn")}
               </Button>
               
               {user ? (
