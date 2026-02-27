@@ -352,7 +352,7 @@ const RaffleSection = () => {
                 {raffle.scheduled_at && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="w-4 h-4" />
-                    Agendado: {format(new Date(raffle.scheduled_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                    {t("raffle.scheduled")} {format(new Date(raffle.scheduled_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                   </div>
                 )}
 
