@@ -5,9 +5,11 @@ import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
 import OnlineUsersModal from "@/components/OnlineUsersModal";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +24,7 @@ const Header = () => {
   const [isSponsor, setIsSponsor] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
   const { theme } = useTheme();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const onlineCount = useOnlinePresence();
@@ -96,25 +99,25 @@ const Header = () => {
 
   // Links principais visíveis
   const mainNavLinks = [
-    { id: "home", label: "Início" },
-    { id: "download", label: "Download" },
-    { id: "news", label: "Notícias", isSection: true },
+    { id: "home", label: t("nav.home") },
+    { id: "download", label: t("nav.download") },
+    { id: "news", label: t("nav.news"), isSection: true },
   ];
 
   const mainPageLinks = [
-    { to: "/shop", label: "Loja VIP", icon: Crown },
-    { to: "/bans", label: "Banidos", icon: Ban },
-    { to: "/weapons", label: "Armas", icon: Sword },
+    { to: "/shop", label: t("nav.shop"), icon: Crown },
+    { to: "/bans", label: t("nav.bans"), icon: Ban },
+    { to: "/weapons", label: t("nav.weapons"), icon: Sword },
   ];
 
   // Link para sorteios (página dedicada)
-  const raffleLink = { to: "/sorteios", label: "Sorteios", icon: Gift };
+  const raffleLink = { to: "/sorteios", label: t("nav.raffles"), icon: Gift };
 
   // Links do submenu (3 pontinhos)
   const moreLinks = [
-    { id: "updates", label: "Atualizações", icon: Bell, isSection: true },
-    { id: "community", label: "Comunidade", icon: Users, isSection: true },
-    { id: "clans", label: "Ranking Clãs", icon: Trophy, isSection: true },
+    { id: "updates", label: t("nav.updates"), icon: Bell, isSection: true },
+    { id: "community", label: t("nav.community"), icon: Users, isSection: true },
+    { id: "clans", label: t("nav.clans"), icon: Trophy, isSection: true },
   ];
 
   return (
@@ -158,9 +161,9 @@ const Header = () => {
                   : "bg-muted/50 border-border/50"
             }`}>
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
-              <span className="text-xs text-muted-foreground font-rajdhani">Servidor</span>
+              <span className="text-xs text-muted-foreground font-rajdhani">{t("nav.server")}</span>
               <span className={`text-xs font-medium font-rajdhani ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
-                {serverStatus === "online" ? "Online" : "Offline"}
+                {serverStatus === "online" ? t("nav.online") : t("nav.offline")}
               </span>
             </div>
             
@@ -179,7 +182,7 @@ const Header = () => {
               <span className="text-xs font-medium text-cyan-500 font-rajdhani">
                 {onlineCount}
               </span>
-              <span className="text-xs text-muted-foreground font-rajdhani">online</span>
+              <span className="text-xs text-muted-foreground font-rajdhani">{t("nav.online_suffix")}</span>
             </button>
             
             {/* Server Status - Mobile */}
@@ -190,7 +193,7 @@ const Header = () => {
             }`}>
               <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
               <span className={`text-[10px] font-medium font-rajdhani ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
-                {serverStatus === "online" ? "Online" : "Offline"}
+                {serverStatus === "online" ? t("nav.online") : t("nav.offline")}
               </span>
             </div>
             
@@ -310,6 +313,7 @@ const Header = () => {
 
           {/* Right Actions */}
           <div className="hidden lg:flex items-center gap-2">
+            <LanguageSwitcher />
             <Button 
               size="sm" 
               onClick={() => handleNavClick("download")}
@@ -322,7 +326,7 @@ const Header = () => {
               }`}
             >
               <Download className={`w-4 h-4 mr-1 ${isFuturista ? "animate-bounce-subtle" : ""}`} />
-              BAIXAR
+              {t("nav.download_btn")}
             </Button>
             
             {user ? (
@@ -362,7 +366,7 @@ const Header = () => {
                   className="gap-1 text-muted-foreground transition-all duration-200 hover:scale-105 font-rajdhani"
                 >
                   <LogOut className="w-4 h-4" />
-                  Sair
+                  {t("nav.logout")}
                 </Button>
               </>
             ) : (
@@ -373,7 +377,7 @@ const Header = () => {
                 className="gap-1 text-muted-foreground transition-all duration-200 hover:scale-105 font-rajdhani"
               >
                 <User className="w-4 h-4" />
-                Entrar
+                {t("nav.login")}
               </Button>
             )}
           </div>
@@ -427,7 +431,7 @@ const Header = () => {
 
             {/* More links in mobile */}
             <div className={`border-t pt-2 mt-2 ${isFuturista ? "border-primary/20" : "border-border/20"}`}>
-              <span className="block px-3 py-1 text-xs text-muted-foreground/60 uppercase tracking-wider">Mais</span>
+              <span className="block px-3 py-1 text-xs text-muted-foreground/60 uppercase tracking-wider">{t("nav.more")}</span>
               {moreLinks.map((link, index) => (
                 <button
                   key={link.id}
@@ -444,6 +448,9 @@ const Header = () => {
             </div>
             
             <div className="pt-2 space-y-2">
+              <div className="px-3 pb-2">
+                <LanguageSwitcher />
+              </div>
               <Button 
                 size="sm" 
                 onClick={() => {
@@ -457,7 +464,7 @@ const Header = () => {
                 }`}
               >
                 <Download className="w-4 h-4 mr-2" />
-                BAIXAR
+                {t("nav.download_btn")}
               </Button>
               
               {user ? (
@@ -473,7 +480,7 @@ const Header = () => {
                       className="w-full gap-2 border-amber-500/50 hover:bg-amber-500/20 hover:border-amber-500 text-amber-400"
                     >
                       <Crown className="w-4 h-4" />
-                      Área VIP
+                      {t("nav.vip_area")}
                     </Button>
                   )}
                   {isAdmin && (
@@ -487,7 +494,7 @@ const Header = () => {
                       className="w-full gap-2"
                     >
                       <Shield className="w-4 h-4" />
-                      Admin
+                      {t("nav.admin")}
                     </Button>
                   )}
                   <Button
@@ -500,7 +507,7 @@ const Header = () => {
                     className="w-full gap-2"
                   >
                     <LogOut className="w-4 h-4" />
-                    Sair
+                    {t("nav.logout")}
                   </Button>
                 </>
               ) : (
@@ -514,7 +521,7 @@ const Header = () => {
                   className="w-full gap-2"
                 >
                   <User className="w-4 h-4" />
-                  Entrar
+                  {t("nav.login")}
                 </Button>
               )}
             </div>
