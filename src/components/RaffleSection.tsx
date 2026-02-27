@@ -440,7 +440,7 @@ const RaffleSection = () => {
             ) : (
               <div className="space-y-4">
                 <div className="bg-muted/50 p-3 rounded-lg text-sm">
-                  <p className="font-medium mb-1">Requisitos:</p>
+                  <p className="font-medium mb-1">{t("raffle.requirements")}</p>
                   <ul className="text-muted-foreground space-y-1">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className={`w-4 h-4 ${userProfile?.nick ? "text-green-500" : "text-muted-foreground"}`} />
