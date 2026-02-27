@@ -485,7 +485,7 @@ const RaffleSection = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-600">
               <Trophy className="w-5 h-5" />
-              Vencedores - {selectedRaffle?.title}
+              {t("raffle.winner")} - {selectedRaffle?.title}
             </DialogTitle>
           </DialogHeader>
 
