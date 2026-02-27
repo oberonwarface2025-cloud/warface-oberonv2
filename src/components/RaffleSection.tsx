@@ -432,9 +432,9 @@ const RaffleSection = () => {
             {isParticipating ? (
               <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-lg text-center">
                 <CheckCircle2 className="w-8 h-8 text-green-500 mx-auto mb-2" />
-                <p className="font-semibold text-green-600">Você já está participando!</p>
+                <p className="font-semibold text-green-600">{t("raffle.already_participating")}</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Fique online no Discord no dia do sorteio
+                  {t("raffle.stay_online")}
                 </p>
               </div>
             ) : (
