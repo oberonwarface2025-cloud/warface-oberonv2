@@ -521,7 +521,7 @@ const Header = () => {
                   className="w-full gap-2"
                 >
                   <User className="w-4 h-4" />
-                  Entrar
+                  {t("nav.login")}
                 </Button>
               )}
             </div>
