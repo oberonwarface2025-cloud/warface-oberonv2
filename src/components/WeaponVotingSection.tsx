@@ -312,7 +312,7 @@ const WeaponVotingSection = () => {
                         }`}
                       >
                         <span className="text-lg">{cat.icon}</span>
-                        <p className="font-medium">{cat.label}</p>
+                        <p className="font-medium">{t(`cat.${cat.id}`) || cat.label}</p>
                         {votedWeapon ? (
                           <p className="text-xs text-primary truncate">{votedWeapon.name}</p>
                         ) : (
