@@ -182,7 +182,7 @@ const WeaponVotingSection = () => {
           newMap.set(weapon.category, weapon.id);
           return newMap;
         });
-        toast.success(`Voto para ${weapon.category} registrado!`);
+        toast.success(`${weapon.category} ${t("voting.vote_registered")}`);
       }
     } catch (error) {
       console.error("Error voting:", error);
