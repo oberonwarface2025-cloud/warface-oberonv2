@@ -426,7 +426,7 @@ const RaffleSection = () => {
 
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="w-4 h-4" />
-              {participantCount} participante{participantCount !== 1 ? "s" : ""}
+              {participantCount} {participantCount !== 1 ? t("raffle.participants_plural") : t("raffle.participants")}
             </div>
 
             {isParticipating ? (
