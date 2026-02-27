@@ -372,7 +372,7 @@ const RaffleSection = () => {
                     }}
                   >
                     <Users className="w-4 h-4" />
-                    Participar
+                    {t("raffle.participate")}
                   </Button>
                 ) : (
                   <Button
