@@ -918,9 +918,6 @@ Deno.serve(async (req) => {
           }
         }
 
-        // === FIRST PURCHASE BONUS LOGIC ===
-        await processFirstPurchaseBonus(supabaseAdmin, purchase, userProfile, assignedPinsDetails)
-
         // Check for low stock after successful purchase
         await checkLowStockAlert(supabaseAdmin)
 
