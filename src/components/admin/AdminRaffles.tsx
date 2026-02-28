@@ -651,6 +651,91 @@ const AdminRaffles = () => {
     }
   };
 
+  const handleAddPackagesToRaffle = async () => {
+    if (!selectedRaffle) return;
+
+    const planIds = Object.keys(addPlanQty).filter((id) => (addPlanQty[id] ?? 0) > 0);
+
+    if (planIds.length === 0 && addManualPackages.length === 0) {
+      toast({ title: "Selecione pelo menos um pacote ou adicione um PIN manual", variant: "destructive" });
+      return;
+    }
+
+    // Check PIN availability
+    for (const planId of planIds) {
+      const qty = Math.max(1, Number(addPlanQty[planId] ?? 1));
+      const available = getAvailablePinsForPlan(planId);
+      if (available < qty) {
+        const plan = shopPlans.find((p) => p.id === planId);
+        toast({
+          title: "PIN insuficiente",
+          description: `O pacote "${plan?.name}" precisa de ${qty} PIN(s), mas há apenas ${available} disponível(is).`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    try {
+      const shopPackages = planIds.flatMap((planId) => {
+        const qty = Math.max(1, Number(addPlanQty[planId] ?? 1));
+        return Array.from({ length: qty }, () => ({
+          raffle_id: selectedRaffle.id,
+          shop_plan_id: planId,
+          is_manual: false,
+        }));
+      });
+
+      const manualPkgs = addManualPackages.map((mp) => ({
+        raffle_id: selectedRaffle.id,
+        shop_plan_id: null,
+        is_manual: true,
+        manual_pin: mp.pin,
+        manual_pin_currency: mp.currency,
+        manual_description: mp.description,
+      }));
+
+      const allPackages = [...shopPackages, ...manualPkgs];
+
+      if (allPackages.length > 0) {
+        const { error } = await supabase.from("raffle_packages").insert(allPackages);
+        if (error) throw error;
+      }
+
+      toast({ title: `${allPackages.length} pacote(s) adicionado(s) com sucesso!` });
+      setAddPlanQty({});
+      setAddManualPackages([]);
+      setAddManualDescription("");
+      setAddManualPin("");
+      setAddManualCurrency("CASH");
+      setIsAddPackageOpen(false);
+
+      // Refresh view
+      await handleViewRaffle(selectedRaffle);
+      await fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao adicionar pacotes",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const addManualPackageToActive = () => {
+    if (!addManualDescription.trim() || !addManualPin.trim()) {
+      toast({ title: "Preencha descrição e PIN", variant: "destructive" });
+      return;
+    }
+    setAddManualPackages((prev) => [
+      ...prev,
+      { description: addManualDescription, pin: addManualPin, currency: addManualCurrency },
+    ]);
+    setAddManualDescription("");
+    setAddManualPin("");
+    setAddManualCurrency("CASH");
+  };
+
   const openDrawDialog = (raffle: Raffle) => {
     handleViewRaffle(raffle).then(() => {
       setIsDrawDialogOpen(true);
