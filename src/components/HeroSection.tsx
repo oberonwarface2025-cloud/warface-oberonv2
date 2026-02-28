@@ -1,4 +1,4 @@
-import { Download, Play, Target, Crosshair, Map, Server } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server, ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useState, useEffect } from "react";
