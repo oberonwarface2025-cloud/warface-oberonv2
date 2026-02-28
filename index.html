@@ -13,6 +13,20 @@
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://oberonproject.com.br/" />
 
+    <!-- Block indexing on non-canonical domains -->
+    <script>
+      (function() {
+        var canonical = 'oberonproject.com.br';
+        var host = window.location.hostname;
+        if (host !== canonical && host !== 'www.' + canonical && host !== 'localhost' && host.indexOf('lovableproject.com') === -1 && host.indexOf('id-preview--') === -1) {
+          var meta = document.createElement('meta');
+          meta.name = 'robots';
+          meta.content = 'noindex, nofollow';
+          document.head.appendChild(meta);
+        }
+      })();
+    </script>
+
     <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#dc2626" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
