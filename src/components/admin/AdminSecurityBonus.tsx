@@ -49,6 +49,7 @@ const AdminSecurityBonus = () => {
   const [securityRecords, setSecurityRecords] = useState<SecurityRecord[]>([]);
   const [ipRecords, setIpRecords] = useState<IpRecord[]>([]);
   const [blockedBonuses, setBlockedBonuses] = useState<BlockedBonus[]>([]);
+  const [fraudLogs, setFraudLogs] = useState<Array<{ id: string; user_id: string; nick: string; purchase_id: string | null; details: string | null; created_at: string }>>([]);
   const [profilesMap, setProfilesMap] = useState<Map<string, { email: string; nick: string | null }>>(new Map());
   const [reviewDialog, setReviewDialog] = useState<{ open: boolean; record: IpRecord | null; action: string }>({ open: false, record: null, action: "" });
   const [adminNotes, setAdminNotes] = useState("");
