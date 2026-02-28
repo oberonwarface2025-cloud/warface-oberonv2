@@ -569,6 +569,7 @@ const Shop = () => {
         body: {
           shopPlanId: plan.id,
           selectedWeapons: plan.has_permanent_weapons ? weapons : null,
+          testWithBonus,
         },
       });
 
