@@ -400,14 +400,14 @@ const Migration = () => {
 };
 
 // Reusable components
-const ItemCounter = ({ icon, label, value, onChange, priceInfo }: { icon: React.ReactNode; label: string; value: number; onChange: (v: number) => void; priceInfo: string }) => (
+const ItemCounter = ({ icon, label, value, onChange, priceInfo, unitPrice }: { icon: React.ReactNode; label: string; value: number; onChange: (v: number) => void; priceInfo: string; unitPrice: number }) => (
   <div className="space-y-2">
     <Label className="flex items-center gap-2">{icon}{label}</Label>
     <div className="flex items-center gap-3">
       <Button variant="outline" size="icon" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0}>-</Button>
       <Input type="number" min={0} max={999} value={value} onChange={(e) => onChange(Math.max(0, Math.min(999, parseInt(e.target.value) || 0)))} className="w-24 text-center" />
       <Button variant="outline" size="icon" onClick={() => onChange(Math.min(999, value + 1))}>+</Button>
-      <span className="text-sm text-muted-foreground">{priceInfo} = <span className="text-foreground font-medium">R$ {(value * parseFloat(priceInfo.replace(/[^0-9.,]/g, "").replace(",", ".") || "0")).toFixed(2)}</span></span>
+      <span className="text-sm text-muted-foreground">{priceInfo} = <span className="text-foreground font-medium">R$ {(value * unitPrice).toFixed(2)}</span></span>
     </div>
   </div>
 );
