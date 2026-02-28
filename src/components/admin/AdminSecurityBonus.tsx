@@ -108,6 +108,7 @@ const AdminSecurityBonus = () => {
       const allUserIds = new Set<string>();
       (secRes.data || []).forEach(r => allUserIds.add(r.user_id));
       (blockedRes.data || []).forEach(r => allUserIds.add(r.user_id));
+      (fraudRes.data || []).forEach(r => allUserIds.add(r.user_id));
 
       if (allUserIds.size > 0) {
         const { data: profiles } = await supabase
