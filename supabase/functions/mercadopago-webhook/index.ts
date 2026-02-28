@@ -117,6 +117,17 @@ ${pinsList}
 `
     }
 
+    // Build bonus section
+    let bonusSection = ''
+    if (data.bonusGranted && data.bonusPinCode) {
+      bonusSection = `
+🎁 *Bônus 1ª Compra:* ✅ Concedido
+🔑 PIN Bônus: \`${data.bonusPinCode}\`
+`
+    } else if (data.bonusGranted === false) {
+      bonusSection = ''
+    }
+
     // Create message with emojis and formatting
     const message = `
 🎮 *NOVA VENDA APROVADA!* 🎮
@@ -126,7 +137,7 @@ ${pinsList}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${pinsSection}${weaponsSection}
+${pinsSection}${weaponsSection}${bonusSection}
 👤 *Nick:* ${data.playerNick}
 📧 *Email:* ${data.playerEmail}
 ${paymentMethodDisplay}
