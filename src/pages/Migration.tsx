@@ -332,11 +332,11 @@ const Migration = () => {
                 <ItemCounter icon={<PocketKnife className="w-4 h-4 text-primary" />} label="Facas" value={knifeCount} onChange={setKnifeCount} priceInfo={`× R$ ${knifeUnitPrice.toFixed(2)}`} unitPrice={knifeUnitPrice} />
                 <ItemCounter icon={<Award className="w-4 h-4 text-amber-500" />} label="Fitas" value={ribbonCount} onChange={setRibbonCount} priceInfo={`× R$ ${ribbonUnitPrice.toFixed(2)}`} unitPrice={ribbonUnitPrice} />
 
-                {discountTiers.length > 0 && totalWeaponsGeneral > 0 && (
+                {discountTiers.length > 0 && weaponCount > 0 && (
                   <Alert className="border-green-500/30 bg-green-500/5">
                     <Info className="w-4 h-4 text-green-500" />
                     <AlertDescription className="text-sm text-green-300">
-                      {totalWeaponsGeneral} itens (armas) → Preço unitário: <strong>R$ {weaponUnitPrice.toFixed(2)}</strong>
+                      {weaponCount} armas → Preço unitário: <strong>R$ {weaponUnitPrice.toFixed(2)}</strong>
                     </AlertDescription>
                   </Alert>
                 )}
