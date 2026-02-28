@@ -51,11 +51,11 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   // Sistema
-  { id: "settings", label: "Configurações", icon: Settings, category: "Sistema" },
-  { id: "theme", label: "Tema", icon: Palette, category: "Sistema" },
-  { id: "login-stats", label: "Login Stats", icon: LogIn, category: "Sistema" },
-  { id: "registration-bonus", label: "Bônus Registro", icon: PartyPopper, category: "Sistema" },
-  { id: "security-bonus", label: "Anti-Multiconta", icon: ShieldAlert, category: "Sistema" },
+  { id: "settings", label: "Configurações", icon: Settings, category: "Sistema", requiresFinancial: true },
+  { id: "theme", label: "Tema", icon: Palette, category: "Sistema", requiresFinancial: true },
+  { id: "login-stats", label: "Login Stats", icon: LogIn, category: "Sistema", requiresFinancial: true },
+  { id: "registration-bonus", label: "Bônus Registro", icon: PartyPopper, category: "Sistema", requiresFinancial: true },
+  { id: "security-bonus", label: "Anti-Multiconta", icon: ShieldAlert, category: "Sistema", requiresFinancial: true },
   
   // Financeiro
   { id: "financial", label: "Financeiro", icon: BarChart3, category: "Financeiro", requiresFinancial: true },
@@ -88,15 +88,15 @@ const menuItems: MenuItem[] = [
   { id: "clans", label: "Clãs", icon: Trophy, category: "Comunidade" },
   
   // Armas
-  { id: "weapons", label: "Armas", icon: Sword, category: "Arsenal" },
-  { id: "featured", label: "Destaques", icon: Sparkles, category: "Arsenal" },
-  { id: "weapon-voting", label: "Votação", icon: Vote, category: "Arsenal" },
+  { id: "weapons", label: "Armas", icon: Sword, category: "Arsenal", requiresFinancial: true },
+  { id: "featured", label: "Destaques", icon: Sparkles, category: "Arsenal", requiresFinancial: true },
+  { id: "weapon-voting", label: "Votação", icon: Vote, category: "Arsenal", requiresFinancial: true },
   
   // Suporte
-  { id: "chatbot", label: "Chatbot IA", icon: Bot, category: "Suporte" },
+  { id: "chatbot", label: "Chatbot IA", icon: Bot, category: "Suporte", requiresFinancial: true },
   
   // GM
-  { id: "gm-shop", label: "Loja dos GMs", icon: ShoppingCart, category: "GM" },
+  { id: "gm-shop", label: "Loja dos GMs", icon: ShoppingCart, category: "GM", requiresFinancial: true },
 ];
 
 interface AdminSidebarProps {
