@@ -308,12 +308,47 @@ const AdminRaffles = () => {
     setManualPackages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const openEditDialog = (raffle: Raffle) => {
+  const openEditDialog = async (raffle: Raffle) => {
     setEditingRaffle(raffle);
     setFormTitle(raffle.title);
     setFormDescription(raffle.description || "");
     setFormImageUrl(raffle.image_url || "");
     setFormScheduledAt(raffle.scheduled_at ? new Date(raffle.scheduled_at).toISOString().slice(0, 16) : "");
+    setAddPlanQty({});
+    setAddManualPackages([]);
+    setAddManualDescription("");
+    setAddManualPin("");
+    setAddManualCurrency("CASH");
+
+    // Load existing packages for this raffle
+    try {
+      const { data: packagesData } = await supabase
+        .from("raffle_packages")
+        .select("*, pin_confirmed, is_manual, manual_pin, manual_pin_currency, manual_description")
+        .eq("raffle_id", raffle.id);
+
+      if (packagesData && packagesData.length > 0) {
+        const planIds = packagesData.filter((p: any) => !p.is_manual && p.shop_plan_id).map((p: any) => p.shop_plan_id);
+        let plansData: ShopPlan[] = [];
+        if (planIds.length > 0) {
+          const { data } = await supabase
+            .from("shop_plans")
+            .select("id, name, cash_amount, gp_amount, crown_amount, price")
+            .in("id", planIds);
+          plansData = data || [];
+        }
+        setEditExistingPackages(packagesData.map((pkg: any) => ({
+          ...pkg,
+          shop_plan: pkg.is_manual ? undefined : plansData.find((p) => p.id === pkg.shop_plan_id),
+        })));
+      } else {
+        setEditExistingPackages([]);
+      }
+    } catch (error) {
+      console.error("Error loading packages:", error);
+      setEditExistingPackages([]);
+    }
+
     setIsEditDialogOpen(true);
   };
 
