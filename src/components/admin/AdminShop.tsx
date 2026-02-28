@@ -449,8 +449,6 @@ const AdminShop = () => {
       weapon_count: "1",
       auto_activate: false,
       admin_only: false,
-      weapon_count: "1",
-      auto_activate: false,
     });
   };
 
