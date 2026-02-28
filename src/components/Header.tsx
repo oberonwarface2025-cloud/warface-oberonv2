@@ -442,7 +442,11 @@ const Header = () => {
                 <button
                   key={link.id}
                   onClick={() => {
-                    handleNavClick(link.id);
+                    if ('to' in link && link.to) {
+                      navigate(link.to as string);
+                    } else {
+                      handleNavClick(link.id);
+                    }
                     setIsMenuOpen(false);
                   }}
                   className="flex items-center gap-2 w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-all duration-200"
