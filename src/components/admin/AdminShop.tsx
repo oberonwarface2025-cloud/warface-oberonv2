@@ -359,6 +359,7 @@ const AdminShop = () => {
         has_permanent_weapons: formData.has_permanent_weapons,
         weapon_count: formData.has_permanent_weapons ? parseInt(formData.weapon_count) || 1 : 0,
         auto_activate: formData.auto_activate,
+        admin_only: formData.admin_only,
       };
 
       if (editingPlan) {
