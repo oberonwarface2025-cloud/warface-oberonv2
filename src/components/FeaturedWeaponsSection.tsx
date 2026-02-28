@@ -45,7 +45,20 @@ const FeaturedWeaponsSection = () => {
   if (loading || weapons.length === 0) return null;
 
   const getCategoryLabel = (category: string) => {
-    return t(`featured.cat_${category}`) || category;
+    const categories: Record<string, string> = {
+      Assault: "Fuzileiro",
+      Medic: "Médico",
+      Engineer: "Engenheiro",
+      Sniper: "Sniper",
+      SMG: "SMG",
+      Shotgun: "Escopeta",
+      LMG: "Metralhadora",
+      Pistol: "Pistola",
+      Knife: "Faca",
+      Grenade: "Granada",
+      Other: "Outros",
+    };
+    return categories[category] || category;
   };
 
   return (
