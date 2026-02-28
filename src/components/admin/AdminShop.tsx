@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2, Zap, Shield, Gem, Hexagon, Image, Video, Palette, Save, Upload, Loader2 } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2, Zap, Shield, Gem, Hexagon, Image, Video, Palette, Save, Upload, Loader2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { ShopLayoutType } from "@/components/shop/ShopLayoutTypes";
 import ImageUpload from "@/components/admin/ImageUpload";
