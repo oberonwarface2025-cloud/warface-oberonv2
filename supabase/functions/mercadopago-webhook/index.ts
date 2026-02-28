@@ -337,27 +337,8 @@ async function processFirstPurchaseBonus(
       return { granted: false }
     }
 
-    // Check if this user already has approved purchases BEFORE this one
-    const { count: previousPurchases } = await supabaseAdmin
-      .from('purchases')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .eq('payment_status', 'approved')
-      .neq('id', purchase.id)
-
-    if (previousPurchases && previousPurchases > 0) {
-      console.log(`First purchase bonus: user already has ${previousPurchases} previous purchases, skipping`)
-      await supabaseAdmin.from('bonus_logs').insert({
-        user_id: userId,
-        nick: nick,
-        purchase_id: purchase.id,
-        action: 'blocked_not_first_purchase',
-        details: `Usuário já possui ${previousPurchases} compra(s) anterior(es)`
-      })
-      return { granted: false }
-    }
-
-    // Check if this nick already received a bonus (from ANY user)
+    // Check if this nick already received a bonus (from ANY user) - MUST be before first purchase check
+    // so fraud attempts are always logged regardless of purchase history
     const { data: existingBonusByNick } = await supabaseAdmin
       .from('user_registration_bonus')
       .select('id, user_id')
@@ -365,14 +346,14 @@ async function processFirstPurchaseBonus(
       .not('pin_id', 'is', null)
       .maybeSingle()
 
-    if (existingBonusByNick) {
-      console.log(`First purchase bonus: nick "${nick}" already received bonus from user ${existingBonusByNick.user_id}`)
+    if (existingBonusByNick && existingBonusByNick.user_id !== userId) {
+      console.log(`First purchase bonus: nick "${nick}" already received bonus from user ${existingBonusByNick.user_id} - FRAUD ATTEMPT by ${userId}`)
       await supabaseAdmin.from('bonus_logs').insert({
         user_id: userId,
         nick: nick,
         purchase_id: purchase.id,
         action: 'blocked_nick_used',
-        details: `Nick "${nick}" já recebeu bônus anteriormente (user: ${existingBonusByNick.user_id})`
+        details: `Tentativa de burla: nick "${nick}" já recebeu bônus em outra conta (user: ${existingBonusByNick.user_id})`
       })
 
       // Create a blocked record in user_registration_bonus so admins can see the fraud attempt
@@ -404,6 +385,26 @@ async function processFirstPurchaseBonus(
           })
       }
 
+      return { granted: false }
+    }
+
+    // Check if this user already has approved purchases BEFORE this one
+    const { count: previousPurchases } = await supabaseAdmin
+      .from('purchases')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('payment_status', 'approved')
+      .neq('id', purchase.id)
+
+    if (previousPurchases && previousPurchases > 0) {
+      console.log(`First purchase bonus: user already has ${previousPurchases} previous purchases, skipping`)
+      await supabaseAdmin.from('bonus_logs').insert({
+        user_id: userId,
+        nick: nick,
+        purchase_id: purchase.id,
+        action: 'blocked_not_first_purchase',
+        details: `Usuário já possui ${previousPurchases} compra(s) anterior(es)`
+      })
       return { granted: false }
     }
 
