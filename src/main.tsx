@@ -36,14 +36,15 @@ const clearPWACache = async () => {
 // Detect environment
 const isLovablePreview = window.location.hostname.includes("lovableproject.com") || 
                           window.location.hostname.includes("lovable.app");
-const isVercel = window.location.hostname.includes("vercel.app") ||
-                 window.location.hostname === "oberonproject.vercel.app";
+const PRIMARY_DOMAIN = "oberonproject.com.br";
 
-// Redirect from old domains to new domain
+// Redirect from old domains to new primary domain
 if (window.location.hostname === "warface-oberonv2.lovable.app" || 
     window.location.hostname === "warface-oberonv2.vercel.app" ||
-    window.location.hostname === "projectoberon.vercel.com.br") {
-  window.location.replace("https://oberonproject.vercel.app" + window.location.pathname + window.location.search + window.location.hash);
+    window.location.hostname === "projectoberon.vercel.com.br" ||
+    window.location.hostname === "oberonproject.vercel.app" ||
+    window.location.hostname.includes("vercel.app")) {
+  window.location.replace("https://" + PRIMARY_DOMAIN + window.location.pathname + window.location.search + window.location.hash);
 } else if (isLovablePreview) {
   // Clear cache then render on Lovable preview
   clearPWACache().then(() => {
@@ -52,9 +53,5 @@ if (window.location.hostname === "warface-oberonv2.lovable.app" ||
 } else {
   // Always render immediately, then clean up caches in background
   createRoot(document.getElementById("root")!).render(<App />);
-  
-  if (isVercel) {
-    // Keep service worker/cache intact on production host to improve resilience on intermittent network
-    checkForUpdates();
-  }
+  checkForUpdates();
 }
