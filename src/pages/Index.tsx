@@ -12,6 +12,7 @@ import VipSection from "@/components/VipSection";
 import Footer from "@/components/Footer";
 import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
+import MigrationBanner from "@/components/MigrationBanner";
 import { useTheme } from "@/contexts/ThemeContext";
 
 const Index = () => {
