@@ -55,6 +55,7 @@ const Index = () => {
       <Header />
       <main>
         <HeroSection />
+        <MigrationBanner />
         <DownloadSection />
         <FeaturedWeaponsSection />
         <WeaponVotingSection />
@@ -66,7 +67,6 @@ const Index = () => {
         <ClanRankingSection />
       </main>
       <Footer />
-      <MigrationBanner />
     </div>
   );
 };
