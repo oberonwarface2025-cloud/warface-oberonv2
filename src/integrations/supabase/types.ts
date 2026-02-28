@@ -775,7 +775,9 @@ export type Database = {
           general_plan_name: string | null
           id: string
           is_enabled: boolean
+          knife_price: number | null
           migration_days: number
+          pistol_price: number | null
           ribbon_price: number
           simple_knife_count: number | null
           simple_pistol_count: number | null
@@ -794,7 +796,9 @@ export type Database = {
           general_plan_name?: string | null
           id?: string
           is_enabled?: boolean
+          knife_price?: number | null
           migration_days?: number
+          pistol_price?: number | null
           ribbon_price?: number
           simple_knife_count?: number | null
           simple_pistol_count?: number | null
@@ -813,7 +817,9 @@ export type Database = {
           general_plan_name?: string | null
           id?: string
           is_enabled?: boolean
+          knife_price?: number | null
           migration_days?: number
+          pistol_price?: number | null
           ribbon_price?: number
           simple_knife_count?: number | null
           simple_pistol_count?: number | null

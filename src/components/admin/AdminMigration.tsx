@@ -23,6 +23,8 @@ interface DiscountTier {
 const AdminMigration = () => {
   // General settings
   const [weaponPrice, setWeaponPrice] = useState("0");
+  const [pistolPrice, setPistolPrice] = useState("0");
+  const [knifePrice, setKnifePrice] = useState("0");
   const [ribbonPrice, setRibbonPrice] = useState("0");
   const [migrationDays, setMigrationDays] = useState("7");
   const [discordNotice, setDiscordNotice] = useState("");
@@ -69,6 +71,8 @@ const AdminMigration = () => {
       if (data) {
         setSettingsId(data.id);
         setWeaponPrice(String(data.weapon_price));
+        setPistolPrice(String(data.pistol_price ?? 0));
+        setKnifePrice(String(data.knife_price ?? 0));
         setRibbonPrice(String(data.ribbon_price));
         setMigrationDays(String(data.migration_days));
         setDiscordNotice(data.discord_notice || "");
@@ -127,6 +131,8 @@ const AdminMigration = () => {
         .from("migration_settings")
         .update({
           weapon_price: parseFloat(weaponPrice) || 0,
+          pistol_price: parseFloat(pistolPrice) || 0,
+          knife_price: parseFloat(knifePrice) || 0,
           ribbon_price: parseFloat(ribbonPrice) || 0,
           migration_days: parseInt(migrationDays) || 7,
           discord_notice: discordNotice,
@@ -327,14 +333,22 @@ const AdminMigration = () => {
                 <Label>Plano Ativo</Label>
                 <Switch checked={generalPlanEnabled} onCheckedChange={setGeneralPlanEnabled} />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div className="space-y-2">
                   <Label>Nome do Plano</Label>
                   <Input value={generalPlanName} onChange={(e) => setGeneralPlanName(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Preço base por Arma (R$)</Label>
+                  <Label>Preço por Arma (R$)</Label>
                   <Input type="number" step="0.01" min="0" value={weaponPrice} onChange={(e) => setWeaponPrice(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Preço por Pistola (R$)</Label>
+                  <Input type="number" step="0.01" min="0" value={pistolPrice} onChange={(e) => setPistolPrice(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Preço por Faca (R$)</Label>
+                  <Input type="number" step="0.01" min="0" value={knifePrice} onChange={(e) => setKnifePrice(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label>Preço por Fita (R$)</Label>
