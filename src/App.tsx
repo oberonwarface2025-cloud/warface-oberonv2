@@ -25,6 +25,7 @@ import Vip from "./pages/Vip";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import Migration from "./pages/Migration";
 
 const queryClient = new QueryClient();
 
