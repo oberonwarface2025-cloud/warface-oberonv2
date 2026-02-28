@@ -51,6 +51,8 @@ async function sendTelegramNotification(
   selectedWeapons: Array<{ name: string; category: string; order_index?: number | null }> | null
   assignedPins: Array<{ pinCode: string; currencyType: string }> | null
   weaponRequestId?: string | null
+  bonusGranted?: boolean
+  bonusPinCode?: string | null
 }) {
   const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
   const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
