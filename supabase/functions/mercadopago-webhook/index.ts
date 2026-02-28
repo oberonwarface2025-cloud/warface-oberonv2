@@ -374,6 +374,36 @@ async function processFirstPurchaseBonus(
         action: 'blocked_nick_used',
         details: `Nick "${nick}" já recebeu bônus anteriormente (user: ${existingBonusByNick.user_id})`
       })
+
+      // Create a blocked record in user_registration_bonus so admins can see the fraud attempt
+      const { data: existingRecord } = await supabaseAdmin
+        .from('user_registration_bonus')
+        .select('id')
+        .eq('user_id', userId)
+        .maybeSingle()
+
+      if (existingRecord) {
+        await supabaseAdmin
+          .from('user_registration_bonus')
+          .update({ 
+            is_blocked: true, 
+            block_reason: `Tentativa de burla: nick "${nick}" já recebeu bônus em outra conta`,
+            nick: nick,
+            claimed_at: new Date().toISOString()
+          })
+          .eq('id', existingRecord.id)
+      } else {
+        await supabaseAdmin
+          .from('user_registration_bonus')
+          .insert({ 
+            user_id: userId, 
+            nick: nick, 
+            is_blocked: true, 
+            block_reason: `Tentativa de burla: nick "${nick}" já recebeu bônus em outra conta`,
+            claimed_at: new Date().toISOString()
+          })
+      }
+
       return { granted: false }
     }
 

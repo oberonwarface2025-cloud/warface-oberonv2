@@ -49,6 +49,7 @@ const AdminSecurityBonus = () => {
   const [securityRecords, setSecurityRecords] = useState<SecurityRecord[]>([]);
   const [ipRecords, setIpRecords] = useState<IpRecord[]>([]);
   const [blockedBonuses, setBlockedBonuses] = useState<BlockedBonus[]>([]);
+  const [fraudLogs, setFraudLogs] = useState<Array<{ id: string; user_id: string; nick: string; purchase_id: string | null; details: string | null; created_at: string }>>([]);
   const [profilesMap, setProfilesMap] = useState<Map<string, { email: string; nick: string | null }>>(new Map());
   const [reviewDialog, setReviewDialog] = useState<{ open: boolean; record: IpRecord | null; action: string }>({ open: false, record: null, action: "" });
   const [adminNotes, setAdminNotes] = useState("");
@@ -91,20 +92,23 @@ const AdminSecurityBonus = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [secRes, ipRes, blockedRes] = await Promise.all([
+      const [secRes, ipRes, blockedRes, fraudRes] = await Promise.all([
         supabase.from("registration_security").select("*").order("created_at", { ascending: false }),
         supabase.from("ip_allowlist").select("*").order("created_at", { ascending: false }),
         supabase.from("user_registration_bonus").select("*").eq("is_blocked", true).order("claimed_at", { ascending: false }),
+        supabase.from("bonus_logs").select("*").eq("action", "blocked_nick_used").order("created_at", { ascending: false }),
       ]);
 
       setSecurityRecords(secRes.data || []);
       setIpRecords(ipRes.data || []);
       setBlockedBonuses(blockedRes.data || []);
+      setFraudLogs(fraudRes.data || []);
 
       // Fetch profiles for all user_ids
       const allUserIds = new Set<string>();
       (secRes.data || []).forEach(r => allUserIds.add(r.user_id));
       (blockedRes.data || []).forEach(r => allUserIds.add(r.user_id));
+      (fraudRes.data || []).forEach(r => allUserIds.add(r.user_id));
 
       if (allUserIds.size > 0) {
         const { data: profiles } = await supabase
@@ -244,6 +248,14 @@ const AdminSecurityBonus = () => {
         <div className="flex items-center justify-between">
           <TabsList>
             <TabsTrigger value="blocked">Bloqueados</TabsTrigger>
+            <TabsTrigger value="fraud" className="relative">
+              Tentativas de Burla
+              {fraudLogs.length > 0 && (
+                <Badge variant="destructive" className="ml-1.5 px-1.5 py-0 text-[10px] min-w-[18px] h-[18px]">
+                  {fraudLogs.length}
+                </Badge>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="ips">Gerenciar IPs</TabsTrigger>
             <TabsTrigger value="logs">Logs de Registro</TabsTrigger>
             <TabsTrigger value="duplicates">IPs Duplicados</TabsTrigger>
@@ -317,7 +329,64 @@ const AdminSecurityBonus = () => {
           </Card>
         </TabsContent>
 
-        {/* IP Management Tab */}
+        {/* Fraud Attempts Tab */}
+        <TabsContent value="fraud">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-destructive" />
+                Tentativas de Burla de Bônus
+              </CardTitle>
+              <CardDescription>Usuários que tentaram obter bônus com nick já utilizado por outra conta</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {fraudLogs.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <ShieldCheck className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Nenhuma tentativa de burla registrada</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Nick Usado</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Detalhes</TableHead>
+                      <TableHead>Data</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {fraudLogs.map((log) => {
+                      const profile = profilesMap.get(log.user_id);
+                      return (
+                        <TableRow key={log.id}>
+                          <TableCell>
+                            <Badge variant="destructive" className="gap-1">
+                              <ShieldAlert className="w-3 h-3" />
+                              FRAUDE BLOQUEADA
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-bold">{log.nick}</TableCell>
+                          <TableCell>
+                            <div className="text-sm">{profile?.email || log.user_id.slice(0, 8)}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-xs text-muted-foreground max-w-[300px] truncate">
+                              {log.details}
+                            </div>
+                          </TableCell>
+                          <TableCell>{format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="ips">
           <Card>
             <CardHeader>
