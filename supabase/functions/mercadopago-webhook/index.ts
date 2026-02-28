@@ -302,12 +302,13 @@ ${lowStockAlerts.join('\n')}
 }
 
 // Process first-purchase bonus: assign a 30k bonus PIN on first valid purchase
+// Returns { granted: boolean, pinCode?: string }
 async function processFirstPurchaseBonus(
   supabaseAdmin: any,
   purchase: any,
   userProfile: any,
   assignedPinsDetails: Array<{ pinCode: string; currencyType: string }>
-) {
+): Promise<{ granted: boolean; pinCode?: string }> {
   try {
     const userId = purchase.user_id
     const nick = userProfile?.nick?.trim()
