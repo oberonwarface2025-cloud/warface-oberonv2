@@ -201,6 +201,15 @@ ${pinsList}
 `
     }
 
+    // Build bonus section
+    let bonusSection = ''
+    if (bonusPinCode) {
+      bonusSection = `
+🎁 *Bônus 1ª Compra:* ✅ Concedido
+🔑 PIN Bônus: \`${bonusPinCode}\`
+`
+    }
+
     const message = `
 🔄 *REENVIO DE NOTIFICAÇÃO* 🔄
 
@@ -209,7 +218,7 @@ ${pinsList}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${pinsSection}${weaponsSection}
+${pinsSection}${weaponsSection}${bonusSection}
 👤 *Nick:* ${userProfile?.nick || 'Não informado'}
 📧 *Email:* ${userProfile?.email || 'Não informado'}
 ${paymentMethodDisplay}
