@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2, Zap, Shield, Gem, Hexagon, Image, Video, Palette, Save, Upload, Loader2 } from "lucide-react";
+import { ShoppingCart, Plus, Pencil, Trash2, Coins, Ticket, Sword, Crown, Sparkles, Bot, Layout, LayoutGrid, LayoutList, Columns3, Gamepad2, Zap, Shield, Gem, Hexagon, Image, Video, Palette, Save, Upload, Loader2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { ShopLayoutType } from "@/components/shop/ShopLayoutTypes";
 import ImageUpload from "@/components/admin/ImageUpload";
@@ -27,6 +27,7 @@ interface ShopPlan {
   has_permanent_weapons: boolean;
   weapon_count: number;
   auto_activate: boolean;
+  admin_only: boolean;
 }
 
 interface DiscountCoupon {
@@ -110,6 +111,7 @@ const AdminShop = () => {
     has_permanent_weapons: false,
     weapon_count: "1",
     auto_activate: false,
+    admin_only: false,
   });
 
   // Coupon states
@@ -357,6 +359,7 @@ const AdminShop = () => {
         has_permanent_weapons: formData.has_permanent_weapons,
         weapon_count: formData.has_permanent_weapons ? parseInt(formData.weapon_count) || 1 : 0,
         auto_activate: formData.auto_activate,
+        admin_only: formData.admin_only,
       };
 
       if (editingPlan) {
@@ -410,6 +413,7 @@ const AdminShop = () => {
       has_permanent_weapons: plan.has_permanent_weapons || false,
       weapon_count: (plan.weapon_count || 1).toString(),
       auto_activate: plan.auto_activate || false,
+      admin_only: plan.admin_only || false,
     });
     setIsDialogOpen(true);
   };
@@ -444,6 +448,7 @@ const AdminShop = () => {
       has_permanent_weapons: false,
       weapon_count: "1",
       auto_activate: false,
+      admin_only: false,
     });
   };
 
@@ -887,6 +892,19 @@ const AdminShop = () => {
                     />
                     <Label htmlFor="is_active">Plano Ativo</Label>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="admin_only"
+                      checked={formData.admin_only}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, admin_only: checked })
+                      }
+                    />
+                    <Label htmlFor="admin_only" className="flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-yellow-500" />
+                      Visível apenas para Admin
+                    </Label>
+                  </div>
                   <div className="space-y-3 p-3 bg-orange-500/10 border border-orange-500/30 rounded-lg">
                     <div className="flex items-center gap-2">
                       <Switch
@@ -1015,9 +1033,17 @@ const AdminShop = () => {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={plan.is_active ? "default" : "secondary"}>
-                          {plan.is_active ? "Ativo" : "Inativo"}
-                        </Badge>
+                        <div className="flex items-center gap-1">
+                          <Badge variant={plan.is_active ? "default" : "secondary"}>
+                            {plan.is_active ? "Ativo" : "Inativo"}
+                          </Badge>
+                          {plan.admin_only && (
+                            <Badge variant="outline" className="border-yellow-500 text-yellow-500 gap-1">
+                              <Eye className="w-3 h-3" />
+                              Admin
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>{plan.order_index}</TableCell>
                       <TableCell>

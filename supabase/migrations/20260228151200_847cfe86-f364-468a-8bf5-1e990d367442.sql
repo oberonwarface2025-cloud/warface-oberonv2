@@ -1,0 +1,2 @@
+DROP POLICY "Anyone can view active shop plans" ON public.shop_plans;
+CREATE POLICY "Anyone can view active public shop plans" ON public.shop_plans FOR SELECT USING (is_active = true AND (admin_only = false OR has_role(auth.uid(), 'admin'::app_role)));
