@@ -66,6 +66,7 @@ const Index = () => {
         <ClanRankingSection />
       </main>
       <Footer />
+      <MigrationBanner />
     </div>
   );
 };
