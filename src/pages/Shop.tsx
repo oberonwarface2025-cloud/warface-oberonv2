@@ -121,7 +121,7 @@ const Shop = () => {
   const [cardCheckoutDialog, setCardCheckoutDialog] = useState(false);
   
   const { theme } = useTheme();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, hasFinancialAccess } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
@@ -542,13 +542,13 @@ const Shop = () => {
 
   // Execute test purchase using the gm-test-purchase edge function (same as GM Shop)
   const executeTestPurchaseWithWeapons = async (plan: ShopPlan, weapons: SelectedWeapon[]) => {
-    if (!user || !isAdmin) return;
+    if (!user || !isAdmin || !hasFinancialAccess) return;
     await executeGmTestPurchase(plan, weapons);
   };
 
   // Admin test purchase function - shows nick verification first
   const handleTestPurchase = (plan: ShopPlan) => {
-    if (!user || !isAdmin) return;
+    if (!user || !isAdmin || !hasFinancialAccess) return;
     setSelectedPlan(plan);
     setSelectedWeapons([]);
     setShowTestBonusChoice(true);
@@ -863,7 +863,7 @@ const Shop = () => {
                         bestValuePlanId: bestValuePlan?.id || null,
                         availablePins,
                         purchasing,
-                        isAdmin,
+                        isAdmin: isAdmin && hasFinancialAccess,
                         onPurchase: handlePurchase,
                         onTestPurchase: handleTestPurchase,
                       };
@@ -906,12 +906,12 @@ const Shop = () => {
                                     isBestValue={isBestValue}
                                     isOutOfStock={isOutOfStock}
                                     purchasing={purchasing === plan.id}
-                                    isAdmin={isAdmin}
+                                    isAdmin={isAdmin && hasFinancialAccess}
                                     onPurchase={() => handlePurchase(plan)}
                                     onTestPurchase={() => handleTestPurchase(plan)}
                                   />
                                   
-                                  {isAdmin && (
+                                  {isAdmin && hasFinancialAccess && (
                                     <div className="mt-2 flex items-center justify-center gap-2">
                                       <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
                                       <span className="text-xs text-muted-foreground">
@@ -957,7 +957,7 @@ const Shop = () => {
                                 plan={vipPlan}
                                 isOutOfStock={false}
                                 purchasing={purchasing === vipPlan.id}
-                                isAdmin={isAdmin}
+                                isAdmin={isAdmin && hasFinancialAccess}
                                 onPurchase={() => handlePurchase(vipPlan)}
                                 onTestPurchase={() => handleTestPurchase(vipPlan)}
                               />
@@ -967,7 +967,7 @@ const Shop = () => {
                                 plan={sponsorPlan}
                                 isOutOfStock={false}
                                 purchasing={purchasing === sponsorPlan.id}
-                                isAdmin={isAdmin}
+                                isAdmin={isAdmin && hasFinancialAccess}
                                 onPurchase={() => handlePurchase(sponsorPlan)}
                                 onTestPurchase={() => handleTestPurchase(sponsorPlan)}
                               />
