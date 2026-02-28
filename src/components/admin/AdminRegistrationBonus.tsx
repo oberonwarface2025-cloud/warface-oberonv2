@@ -57,6 +57,92 @@ interface UserBonus {
   };
 }
 
+const BonusLogsTab = () => {
+  const [logs, setLogs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLogs();
+  }, []);
+
+  const fetchLogs = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("bonus_logs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    setLogs(data || []);
+    setLoading(false);
+  };
+
+  const getActionBadge = (action: string) => {
+    switch (action) {
+      case "granted":
+        return <Badge className="bg-green-500/20 text-green-400 border-green-500/30">Concedido</Badge>;
+      case "blocked_nick_used":
+        return <Badge variant="destructive">Nick já usado</Badge>;
+      case "blocked_not_first_purchase":
+        return <Badge variant="secondary">Não é 1ª compra</Badge>;
+      case "blocked_no_pins":
+        return <Badge variant="destructive">Sem PINs</Badge>;
+      case "blocked_no_nick":
+        return <Badge variant="secondary">Sem nick</Badge>;
+      default:
+        return <Badge variant="outline">{action}</Badge>;
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-lg">Logs de Bônus</CardTitle>
+            <CardDescription>Histórico de concessões e tentativas de uso do bônus de primeira compra</CardDescription>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchLogs} disabled={loading}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Atualizar
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin" /></div>
+        ) : logs.length === 0 ? (
+          <p className="text-center text-muted-foreground py-8">Nenhum log encontrado</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Data</TableHead>
+                <TableHead>Nick</TableHead>
+                <TableHead>Ação</TableHead>
+                <TableHead>PIN</TableHead>
+                <TableHead>Detalhes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {logs.map((log) => (
+                <TableRow key={log.id}>
+                  <TableCell className="text-xs">
+                    {format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                  </TableCell>
+                  <TableCell className="font-medium">{log.nick}</TableCell>
+                  <TableCell>{getActionBadge(log.action)}</TableCell>
+                  <TableCell className="font-mono text-xs">{log.bonus_pin_code || "—"}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[300px] truncate">{log.details || "—"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
 const AdminRegistrationBonus = () => {
   const { user } = useAuth();
   const { toast } = useToast();
