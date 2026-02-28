@@ -221,6 +221,9 @@ Deno.serve(async (req) => {
         pinsSection = `\n🔑 *PINs Atribuídos:*\n${pinsList}\n`
       }
 
+      // Bonus section placeholder (will be filled after bonus processing below)
+      let bonusSection = ''
+
       const message = `
 🎮 *COMPRA DE TESTE (GM)* 🧪
 
