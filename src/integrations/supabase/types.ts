@@ -104,6 +104,42 @@ export type Database = {
         }
         Relationships: []
       }
+      bonus_logs: {
+        Row: {
+          action: string
+          bonus_pin_code: string | null
+          bonus_pin_id: string | null
+          created_at: string
+          details: string | null
+          id: string
+          nick: string
+          purchase_id: string | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          bonus_pin_code?: string | null
+          bonus_pin_id?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          nick: string
+          purchase_id?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          bonus_pin_code?: string | null
+          bonus_pin_id?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          nick?: string
+          purchase_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       bot_categories: {
         Row: {
           created_at: string
@@ -1568,6 +1604,7 @@ export type Database = {
           id: string
           ip_address: string | null
           is_blocked: boolean
+          nick: string | null
           phone_number: string | null
           phone_verified: boolean
           pin_id: string | null
@@ -1580,6 +1617,7 @@ export type Database = {
           id?: string
           ip_address?: string | null
           is_blocked?: boolean
+          nick?: string | null
           phone_number?: string | null
           phone_verified?: boolean
           pin_id?: string | null
@@ -1592,6 +1630,7 @@ export type Database = {
           id?: string
           ip_address?: string | null
           is_blocked?: boolean
+          nick?: string | null
           phone_number?: string | null
           phone_verified?: boolean
           pin_id?: string | null

@@ -288,6 +288,213 @@ ${lowStockAlerts.join('\n')}
   }
 }
 
+// Process first-purchase bonus: assign a 30k bonus PIN on first valid purchase
+async function processFirstPurchaseBonus(
+  supabaseAdmin: any,
+  purchase: any,
+  userProfile: any,
+  assignedPinsDetails: Array<{ pinCode: string; currencyType: string }>
+) {
+  try {
+    const userId = purchase.user_id
+    const nick = userProfile?.nick?.trim()
+
+    if (!nick) {
+      console.log('First purchase bonus: no nick set, skipping')
+      await supabaseAdmin.from('bonus_logs').insert({
+        user_id: userId,
+        nick: 'N/A',
+        purchase_id: purchase.id,
+        action: 'blocked_no_nick',
+        details: 'Usuário não informou nick do jogo'
+      })
+      return
+    }
+
+    // Check if registration bonus system is enabled
+    const { data: bonusSettings } = await supabaseAdmin
+      .from('registration_bonus_settings')
+      .select('is_enabled')
+      .eq('id', '00000000-0000-0000-0000-000000000001')
+      .maybeSingle()
+
+    if (!bonusSettings?.is_enabled) {
+      console.log('First purchase bonus: system disabled')
+      return
+    }
+
+    // Check if this user already has approved purchases BEFORE this one
+    const { count: previousPurchases } = await supabaseAdmin
+      .from('purchases')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('payment_status', 'approved')
+      .neq('id', purchase.id)
+
+    if (previousPurchases && previousPurchases > 0) {
+      console.log(`First purchase bonus: user already has ${previousPurchases} previous purchases, skipping`)
+      await supabaseAdmin.from('bonus_logs').insert({
+        user_id: userId,
+        nick: nick,
+        purchase_id: purchase.id,
+        action: 'blocked_not_first_purchase',
+        details: `Usuário já possui ${previousPurchases} compra(s) anterior(es)`
+      })
+      return
+    }
+
+    // Check if this nick already received a bonus (from ANY user)
+    const { data: existingBonusByNick } = await supabaseAdmin
+      .from('user_registration_bonus')
+      .select('id, user_id')
+      .eq('nick', nick)
+      .not('pin_id', 'is', null)
+      .maybeSingle()
+
+    if (existingBonusByNick) {
+      console.log(`First purchase bonus: nick "${nick}" already received bonus from user ${existingBonusByNick.user_id}`)
+      await supabaseAdmin.from('bonus_logs').insert({
+        user_id: userId,
+        nick: nick,
+        purchase_id: purchase.id,
+        action: 'blocked_nick_used',
+        details: `Nick "${nick}" já recebeu bônus anteriormente (user: ${existingBonusByNick.user_id})`
+      })
+      return
+    }
+
+    // Find an available bonus PIN (30k)
+    const { data: availablePin } = await supabaseAdmin
+      .from('registration_bonus_pins')
+      .select('*')
+      .eq('is_assigned', false)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+
+    if (!availablePin) {
+      console.log('First purchase bonus: no available bonus PINs')
+      await supabaseAdmin.from('bonus_logs').insert({
+        user_id: userId,
+        nick: nick,
+        purchase_id: purchase.id,
+        action: 'blocked_no_pins',
+        details: 'Sem PINs de bônus disponíveis no estoque'
+      })
+      return
+    }
+
+    // Assign the bonus PIN
+    await supabaseAdmin
+      .from('registration_bonus_pins')
+      .update({ is_assigned: true, assigned_to: userId, assigned_at: new Date().toISOString() })
+      .eq('id', availablePin.id)
+
+    // Create/update user_registration_bonus record with nick
+    const { data: existingRecord } = await supabaseAdmin
+      .from('user_registration_bonus')
+      .select('id')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (existingRecord) {
+      await supabaseAdmin
+        .from('user_registration_bonus')
+        .update({ pin_id: availablePin.id, nick: nick, claimed_at: new Date().toISOString() })
+        .eq('id', existingRecord.id)
+    } else {
+      await supabaseAdmin
+        .from('user_registration_bonus')
+        .insert({ user_id: userId, pin_id: availablePin.id, nick: nick, claimed_at: new Date().toISOString() })
+    }
+
+    // Log success
+    await supabaseAdmin.from('bonus_logs').insert({
+      user_id: userId,
+      nick: nick,
+      purchase_id: purchase.id,
+      bonus_pin_id: availablePin.id,
+      bonus_pin_code: availablePin.pin_code,
+      action: 'granted',
+      details: `Bônus de primeira compra concedido. PIN: ${availablePin.pin_code} (Cash: ${availablePin.cash_amount}, GP: ${availablePin.gp_amount}, Crown: ${availablePin.crown_amount})`
+    })
+
+    console.log(`First purchase bonus granted! PIN: ${availablePin.pin_code} to nick: ${nick}`)
+
+    // Auto-activate the bonus PIN if activation is configured
+    try {
+      const { data: activateSettings } = await supabaseAdmin
+        .from('site_settings')
+        .select('key, value')
+        .in('key', ['game_server_url', 'game_server_token', 'game_server_activation_enabled', 'telegram_activate_bot_token', 'telegram_activate_chat_id'])
+
+      let gameServerUrl = ''
+      let gameServerToken = ''
+      let gameServerEnabled = false
+      let activateBotToken = ''
+      let activateChatId = ''
+
+      activateSettings?.forEach((item: { key: string; value: string }) => {
+        if (item.key === 'game_server_url') gameServerUrl = item.value
+        if (item.key === 'game_server_token') gameServerToken = item.value
+        if (item.key === 'game_server_activation_enabled' && item.value === 'true') gameServerEnabled = true
+        if (item.key === 'telegram_activate_bot_token') activateBotToken = item.value
+        if (item.key === 'telegram_activate_chat_id') activateChatId = item.value
+      })
+
+      if (!activateBotToken) activateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
+      if (!activateChatId) activateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
+
+      const command = `/activatepin ${nick} ${availablePin.pin_code}`
+
+      if (gameServerEnabled && gameServerUrl) {
+        const httpResponse = await fetch(gameServerUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${gameServerToken}` },
+          body: JSON.stringify({ command, nick, pin: availablePin.pin_code }),
+        })
+        if (httpResponse.ok) {
+          console.log('Bonus PIN auto-activated via game server')
+        } else if (activateBotToken && activateChatId) {
+          await fetch(`https://api.telegram.org/bot${activateBotToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: activateChatId, text: command }),
+          })
+        }
+      } else if (activateBotToken && activateChatId) {
+        await fetch(`https://api.telegram.org/bot${activateBotToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: activateChatId, text: command }),
+        })
+        console.log('Bonus PIN auto-activated via Bot API')
+      }
+    } catch (activateErr) {
+      console.error('Error auto-activating bonus PIN:', activateErr)
+    }
+
+    // Send Telegram notification about bonus
+    try {
+      const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
+      const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
+      if (telegramBotToken && telegramChatId) {
+        const bonusMsg = `🎁 *BÔNUS DE PRIMEIRA COMPRA*\n\n👤 Nick: ${nick}\n📧 Email: ${userProfile?.email || 'N/A'}\n🔑 PIN Bônus: \`${availablePin.pin_code}\`\n💵 Cash: ${availablePin.cash_amount}\n👑 Crown: ${availablePin.crown_amount}\n🪙 GP: ${availablePin.gp_amount}\n\n✅ Ativado automaticamente!`
+        await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: telegramChatId, text: bonusMsg, parse_mode: 'Markdown' }),
+        })
+      }
+    } catch (notifyErr) {
+      console.error('Error sending bonus notification:', notifyErr)
+    }
+
+  } catch (error) {
+    console.error('Error processing first purchase bonus:', error)
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -704,6 +911,9 @@ Deno.serve(async (req) => {
             console.error('Error during auto-activation:', activateError)
           }
         }
+
+        // === FIRST PURCHASE BONUS LOGIC ===
+        await processFirstPurchaseBonus(supabaseAdmin, purchase, userProfile, assignedPinsDetails)
 
         // Check for low stock after successful purchase
         await checkLowStockAlert(supabaseAdmin)
