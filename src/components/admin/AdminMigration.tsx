@@ -131,6 +131,8 @@ const AdminMigration = () => {
         .from("migration_settings")
         .update({
           weapon_price: parseFloat(weaponPrice) || 0,
+          pistol_price: parseFloat(pistolPrice) || 0,
+          knife_price: parseFloat(knifePrice) || 0,
           ribbon_price: parseFloat(ribbonPrice) || 0,
           migration_days: parseInt(migrationDays) || 7,
           discord_notice: discordNotice,
