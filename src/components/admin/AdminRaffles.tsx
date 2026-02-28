@@ -108,6 +108,12 @@ const AdminRaffles = () => {
   const [banType, setBanType] = useState<string>("silent");
   const [banReason, setBanReason] = useState("");
   const [isBanListDialogOpen, setIsBanListDialogOpen] = useState(false);
+  const [isAddPackageOpen, setIsAddPackageOpen] = useState(false);
+  const [addPlanQty, setAddPlanQty] = useState<Record<string, number>>({});
+  const [addManualPackages, setAddManualPackages] = useState<ManualPackage[]>([]);
+  const [addManualDescription, setAddManualDescription] = useState("");
+  const [addManualPin, setAddManualPin] = useState("");
+  const [addManualCurrency, setAddManualCurrency] = useState("CASH");
 
   // Form state
   const [formTitle, setFormTitle] = useState("");
