@@ -322,7 +322,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_no_nick',
         details: 'Usuário não informou nick do jogo'
       })
-      return
+      return { granted: false }
     }
 
     // Check if registration bonus system is enabled
@@ -334,7 +334,7 @@ async function processFirstPurchaseBonus(
 
     if (!bonusSettings?.is_enabled) {
       console.log('First purchase bonus: system disabled')
-      return
+      return { granted: false }
     }
 
     // Check if this user already has approved purchases BEFORE this one
@@ -354,7 +354,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_not_first_purchase',
         details: `Usuário já possui ${previousPurchases} compra(s) anterior(es)`
       })
-      return
+      return { granted: false }
     }
 
     // Check if this nick already received a bonus (from ANY user)
@@ -374,7 +374,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_nick_used',
         details: `Nick "${nick}" já recebeu bônus anteriormente (user: ${existingBonusByNick.user_id})`
       })
-      return
+      return { granted: false }
     }
 
     // Find an available bonus PIN (30k)
@@ -395,7 +395,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_no_pins',
         details: 'Sem PINs de bônus disponíveis no estoque'
       })
-      return
+      return { granted: false }
     }
 
     // Assign the bonus PIN
@@ -488,24 +488,11 @@ async function processFirstPurchaseBonus(
       console.error('Error auto-activating bonus PIN:', activateErr)
     }
 
-    // Send Telegram notification about bonus
-    try {
-      const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
-      const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
-      if (telegramBotToken && telegramChatId) {
-        const bonusMsg = `🎁 *BÔNUS DE PRIMEIRA COMPRA*\n\n👤 Nick: ${nick}\n📧 Email: ${userProfile?.email || 'N/A'}\n🔑 PIN Bônus: \`${availablePin.pin_code}\`\n💵 Cash: ${availablePin.cash_amount}\n👑 Crown: ${availablePin.crown_amount}\n🪙 GP: ${availablePin.gp_amount}\n\n✅ Ativado automaticamente!`
-        await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: telegramChatId, text: bonusMsg, parse_mode: 'Markdown' }),
-        })
-      }
-    } catch (notifyErr) {
-      console.error('Error sending bonus notification:', notifyErr)
-    }
+    return { granted: true, pinCode: availablePin.pin_code }
 
   } catch (error) {
     console.error('Error processing first purchase bonus:', error)
+    return { granted: false }
   }
 }
 
