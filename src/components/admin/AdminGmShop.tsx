@@ -105,7 +105,14 @@ const AdminGmShop = () => {
   };
 
   const handleTestPurchase = (plan: ShopPlan) => {
-    setSelectedPlan(plan);
+    setPendingPlanForChoice(plan);
+    setShowBonusChoice(true);
+  };
+
+  const handleBonusChoiceConfirm = (withBonus: boolean) => {
+    setShowBonusChoice(false);
+    if (!pendingPlanForChoice) return;
+    setSelectedPlan({ ...pendingPlanForChoice, _testWithBonus: withBonus } as any);
     setSelectedWeapons([]);
     setShowNickVerification(true);
   };
