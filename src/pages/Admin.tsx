@@ -68,6 +68,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   chatbot: { title: "Chatbot IA", description: "Configure o assistente virtual de suporte" },
   "security-bonus": { title: "Segurança Anti-Multiconta", description: "Controle de IP e dispositivo para bonificação" },
   "gm-shop": { title: "Loja dos GMs", description: "Teste compras sem precisar pagar" },
+  migration: { title: "Migração de Contas", description: "Configure preços e gerencie pedidos de migração" },
 };
 
 const Admin = () => {
