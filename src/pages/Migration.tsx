@@ -312,7 +312,7 @@ const Migration = () => {
               {/* Ribbons */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
-                  <Ribbon className="w-4 h-4 text-amber-500" />
+                  <Award className="w-4 h-4 text-amber-500" />
                   Quantidade de Fitas
                 </Label>
                 <div className="flex items-center gap-3">
