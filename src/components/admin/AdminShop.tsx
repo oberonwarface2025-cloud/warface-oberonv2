@@ -27,6 +27,7 @@ interface ShopPlan {
   has_permanent_weapons: boolean;
   weapon_count: number;
   auto_activate: boolean;
+  admin_only: boolean;
 }
 
 interface DiscountCoupon {
