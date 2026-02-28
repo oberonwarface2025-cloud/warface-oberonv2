@@ -248,6 +248,14 @@ const AdminSecurityBonus = () => {
         <div className="flex items-center justify-between">
           <TabsList>
             <TabsTrigger value="blocked">Bloqueados</TabsTrigger>
+            <TabsTrigger value="fraud" className="relative">
+              Tentativas de Burla
+              {fraudLogs.length > 0 && (
+                <Badge variant="destructive" className="ml-1.5 px-1.5 py-0 text-[10px] min-w-[18px] h-[18px]">
+                  {fraudLogs.length}
+                </Badge>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="ips">Gerenciar IPs</TabsTrigger>
             <TabsTrigger value="logs">Logs de Registro</TabsTrigger>
             <TabsTrigger value="duplicates">IPs Duplicados</TabsTrigger>
