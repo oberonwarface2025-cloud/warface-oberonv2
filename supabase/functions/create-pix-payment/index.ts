@@ -30,7 +30,94 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { shopPlanId, couponCode, selectedWeapons, quantity = 1, loyaltyMode = false } = await req.json()
+    const body = await req.json()
+    
+    // Handle migration order
+    if (body.migrationOrder) {
+      const { nick, weaponCount, ribbonCount, totalPrice } = body
+      
+      if (!nick || totalPrice <= 0) {
+        return new Response(
+          JSON.stringify({ error: 'Dados inválidos para migração' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      const MERCADOPAGO_ACCESS_TOKEN = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+      if (!MERCADOPAGO_ACCESS_TOKEN) {
+        return new Response(
+          JSON.stringify({ error: 'Payment gateway not configured' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Create migration order
+      const { data: order, error: orderError } = await supabaseAdmin
+        .from('migration_orders')
+        .insert({
+          user_id: user.id,
+          nick,
+          weapon_count: weaponCount || 0,
+          ribbon_count: ribbonCount || 0,
+          total_price: totalPrice,
+        })
+        .select()
+        .single()
+
+      if (orderError) {
+        return new Response(
+          JSON.stringify({ error: 'Erro ao criar pedido: ' + orderError.message }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Create MercadoPago PIX payment
+      const mpResponse = await fetch('https://api.mercadopago.com/v1/payments', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${MERCADOPAGO_ACCESS_TOKEN}`,
+          'X-Idempotency-Key': order.id,
+        },
+        body: JSON.stringify({
+          transaction_amount: Number(totalPrice),
+          description: `Migração de Conta - ${nick} (${weaponCount} armas, ${ribbonCount} fitas)`,
+          payment_method_id: 'pix',
+          payer: { email: user.email || 'customer@email.com' },
+          external_reference: `migration_${order.id}`,
+        }),
+      })
+
+      const mpData = await mpResponse.json()
+
+      if (!mpResponse.ok) {
+        return new Response(
+          JSON.stringify({ error: 'Erro no gateway de pagamento' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Update order with payment info
+      await supabaseAdmin
+        .from('migration_orders')
+        .update({
+          payment_id: String(mpData.id),
+          qr_code: mpData.point_of_interaction?.transaction_data?.qr_code || '',
+          qr_code_base64: mpData.point_of_interaction?.transaction_data?.qr_code_base64 || '',
+        })
+        .eq('id', order.id)
+
+      return new Response(
+        JSON.stringify({
+          order_id: order.id,
+          qr_code: mpData.point_of_interaction?.transaction_data?.qr_code,
+          qr_code_base64: mpData.point_of_interaction?.transaction_data?.qr_code_base64,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { shopPlanId, couponCode, selectedWeapons, quantity = 1, loyaltyMode = false } = body
 
     if (!shopPlanId) {
       return new Response(
