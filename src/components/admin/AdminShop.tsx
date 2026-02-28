@@ -1033,9 +1033,17 @@ const AdminShop = () => {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={plan.is_active ? "default" : "secondary"}>
-                          {plan.is_active ? "Ativo" : "Inativo"}
-                        </Badge>
+                        <div className="flex items-center gap-1">
+                          <Badge variant={plan.is_active ? "default" : "secondary"}>
+                            {plan.is_active ? "Ativo" : "Inativo"}
+                          </Badge>
+                          {plan.admin_only && (
+                            <Badge variant="outline" className="border-yellow-500 text-yellow-500 gap-1">
+                              <Eye className="w-3 h-3" />
+                              Admin
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>{plan.order_index}</TableCell>
                       <TableCell>
