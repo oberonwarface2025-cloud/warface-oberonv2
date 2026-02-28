@@ -108,7 +108,7 @@ const Admin = () => {
 
   const renderContent = () => {
     // Financial-only tabs
-    const financialTabs = ["settings", "theme", "login-stats", "registration-bonus", "security-bonus", "financial", "shop", "sponsor", "vip-plan", "pins", "history", "notifications", "weapons", "featured", "weapon-voting", "chatbot", "gm-shop"];
+    const financialTabs = ["settings", "theme", "login-stats", "registration-bonus", "security-bonus", "financial", "shop", "sponsor", "vip-plan", "pins", "history", "notifications", "weapons", "featured", "weapon-voting", "chatbot", "gm-shop", "migration"];
     if (financialTabs.includes(activeTab) && !hasFinancialAccess) {
       return <div className="text-center text-muted-foreground py-12">Sem permissão para acessar esta seção.</div>;
     }
