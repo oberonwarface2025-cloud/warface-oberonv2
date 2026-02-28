@@ -906,7 +906,7 @@ const Shop = () => {
                                     isBestValue={isBestValue}
                                     isOutOfStock={isOutOfStock}
                                     purchasing={purchasing === plan.id}
-                                    isAdmin={isAdmin}
+                                    isAdmin={isAdmin && hasFinancialAccess}
                                     onPurchase={() => handlePurchase(plan)}
                                     onTestPurchase={() => handleTestPurchase(plan)}
                                   />
