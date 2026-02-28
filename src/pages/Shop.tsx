@@ -542,7 +542,7 @@ const Shop = () => {
 
   // Execute test purchase using the gm-test-purchase edge function (same as GM Shop)
   const executeTestPurchaseWithWeapons = async (plan: ShopPlan, weapons: SelectedWeapon[]) => {
-    if (!user || !isAdmin) return;
+    if (!user || !isAdmin || !hasFinancialAccess) return;
     await executeGmTestPurchase(plan, weapons);
   };
 
