@@ -347,14 +347,59 @@ async function processFirstPurchaseBonus(
       .maybeSingle()
 
     if (existingBonusByNick && existingBonusByNick.user_id !== userId) {
-      console.log(`First purchase bonus: nick "${nick}" already received bonus from user ${existingBonusByNick.user_id} - FRAUD ATTEMPT by ${userId}`)
+      // Fetch emails of both users for the fraud report
+      const { data: originalProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('email, nick')
+        .eq('id', existingBonusByNick.user_id)
+        .maybeSingle()
+      
+      const { data: fraudProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('email, nick')
+        .eq('id', userId)
+        .maybeSingle()
+
+      const originalEmail = originalProfile?.email || existingBonusByNick.user_id
+      const fraudEmail = fraudProfile?.email || userId
+
+      console.log(`First purchase bonus: nick "${nick}" already received bonus from user ${existingBonusByNick.user_id} (${originalEmail}) - FRAUD ATTEMPT by ${userId} (${fraudEmail})`)
+      
+      const fraudDetails = `Tentativa de burla: nick "${nick}" já recebeu bônus pelo email ${originalEmail}. Tentativa feita pelo email ${fraudEmail}`
+      
       await supabaseAdmin.from('bonus_logs').insert({
         user_id: userId,
         nick: nick,
         purchase_id: purchase.id,
         action: 'blocked_nick_used',
-        details: `Tentativa de burla: nick "${nick}" já recebeu bônus em outra conta (user: ${existingBonusByNick.user_id})`
+        details: fraudDetails
       })
+
+      // Send Telegram fraud alert
+      try {
+        const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
+        const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
+        if (telegramBotToken && telegramChatId) {
+          const fraudMessage = `🚨 *TENTATIVA DE BURLA DETECTADA*\n\n` +
+            `🎮 *Nick:* \`${nick}\`\n` +
+            `✅ *Email que recebeu o bônus:* ${originalEmail}\n` +
+            `❌ *Email que tentou burlar:* ${fraudEmail}\n\n` +
+            `⚠️ O sistema bloqueou automaticamente a tentativa de receber o bônus de primeira compra novamente.`
+          
+          await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: telegramChatId,
+              text: fraudMessage,
+              parse_mode: 'Markdown'
+            })
+          })
+          console.log('Telegram fraud alert sent')
+        }
+      } catch (telegramError) {
+        console.error('Error sending Telegram fraud alert:', telegramError)
+      }
 
       // Create a blocked record in user_registration_bonus so admins can see the fraud attempt
       const { data: existingRecord } = await supabaseAdmin
@@ -368,7 +413,7 @@ async function processFirstPurchaseBonus(
           .from('user_registration_bonus')
           .update({ 
             is_blocked: true, 
-            block_reason: `Tentativa de burla: nick "${nick}" já recebeu bônus em outra conta`,
+            block_reason: fraudDetails,
             nick: nick,
             claimed_at: new Date().toISOString()
           })
@@ -380,7 +425,7 @@ async function processFirstPurchaseBonus(
             user_id: userId, 
             nick: nick, 
             is_blocked: true, 
-            block_reason: `Tentativa de burla: nick "${nick}" já recebeu bônus em outra conta`,
+            block_reason: fraudDetails,
             claimed_at: new Date().toISOString()
           })
       }
