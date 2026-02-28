@@ -329,7 +329,64 @@ const AdminSecurityBonus = () => {
           </Card>
         </TabsContent>
 
-        {/* IP Management Tab */}
+        {/* Fraud Attempts Tab */}
+        <TabsContent value="fraud">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-destructive" />
+                Tentativas de Burla de Bônus
+              </CardTitle>
+              <CardDescription>Usuários que tentaram obter bônus com nick já utilizado por outra conta</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {fraudLogs.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <ShieldCheck className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Nenhuma tentativa de burla registrada</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Nick Usado</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Detalhes</TableHead>
+                      <TableHead>Data</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {fraudLogs.map((log) => {
+                      const profile = profilesMap.get(log.user_id);
+                      return (
+                        <TableRow key={log.id}>
+                          <TableCell>
+                            <Badge variant="destructive" className="gap-1">
+                              <ShieldAlert className="w-3 h-3" />
+                              FRAUDE BLOQUEADA
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-bold">{log.nick}</TableCell>
+                          <TableCell>
+                            <div className="text-sm">{profile?.email || log.user_id.slice(0, 8)}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-xs text-muted-foreground max-w-[300px] truncate">
+                              {log.details}
+                            </div>
+                          </TableCell>
+                          <TableCell>{format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="ips">
           <Card>
             <CardHeader>
