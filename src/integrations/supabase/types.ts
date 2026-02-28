@@ -684,13 +684,43 @@ export type Database = {
         }
         Relationships: []
       }
+      migration_discount_tiers: {
+        Row: {
+          created_at: string | null
+          id: string
+          max_weapons: number | null
+          min_weapons: number
+          price_per_weapon: number
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          max_weapons?: number | null
+          min_weapons?: number
+          price_per_weapon?: number
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          max_weapons?: number | null
+          min_weapons?: number
+          price_per_weapon?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       migration_orders: {
         Row: {
           created_at: string
           id: string
+          knife_count: number | null
           nick: string
           payment_id: string | null
           payment_status: string
+          pistol_count: number | null
+          plan_type: string | null
           qr_code: string | null
           qr_code_base64: string | null
           ribbon_count: number
@@ -703,9 +733,12 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          knife_count?: number | null
           nick: string
           payment_id?: string | null
           payment_status?: string
+          pistol_count?: number | null
+          plan_type?: string | null
           qr_code?: string | null
           qr_code_base64?: string | null
           ribbon_count?: number
@@ -718,9 +751,12 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          knife_count?: number | null
           nick?: string
           payment_id?: string | null
           payment_status?: string
+          pistol_count?: number | null
+          plan_type?: string | null
           qr_code?: string | null
           qr_code_base64?: string | null
           ribbon_count?: number
@@ -735,30 +771,57 @@ export type Database = {
       migration_settings: {
         Row: {
           discord_notice: string | null
+          general_plan_enabled: boolean | null
+          general_plan_name: string | null
           id: string
           is_enabled: boolean
           migration_days: number
           ribbon_price: number
+          simple_knife_count: number | null
+          simple_pistol_count: number | null
+          simple_plan_enabled: boolean | null
+          simple_plan_name: string | null
+          simple_plan_price: number | null
+          simple_ribbon_count: number | null
+          simple_weapon_count: number | null
           updated_at: string
           updated_by: string | null
           weapon_price: number
         }
         Insert: {
           discord_notice?: string | null
+          general_plan_enabled?: boolean | null
+          general_plan_name?: string | null
           id?: string
           is_enabled?: boolean
           migration_days?: number
           ribbon_price?: number
+          simple_knife_count?: number | null
+          simple_pistol_count?: number | null
+          simple_plan_enabled?: boolean | null
+          simple_plan_name?: string | null
+          simple_plan_price?: number | null
+          simple_ribbon_count?: number | null
+          simple_weapon_count?: number | null
           updated_at?: string
           updated_by?: string | null
           weapon_price?: number
         }
         Update: {
           discord_notice?: string | null
+          general_plan_enabled?: boolean | null
+          general_plan_name?: string | null
           id?: string
           is_enabled?: boolean
           migration_days?: number
           ribbon_price?: number
+          simple_knife_count?: number | null
+          simple_pistol_count?: number | null
+          simple_plan_enabled?: boolean | null
+          simple_plan_name?: string | null
+          simple_plan_price?: number | null
+          simple_ribbon_count?: number | null
+          simple_weapon_count?: number | null
           updated_at?: string
           updated_by?: string | null
           weapon_price?: number
