@@ -114,6 +114,7 @@ const AdminRaffles = () => {
   const [addManualDescription, setAddManualDescription] = useState("");
   const [addManualPin, setAddManualPin] = useState("");
   const [addManualCurrency, setAddManualCurrency] = useState("CASH");
+  const [editExistingPackages, setEditExistingPackages] = useState<RafflePackage[]>([]);
 
   // Form state
   const [formTitle, setFormTitle] = useState("");
@@ -307,12 +308,47 @@ const AdminRaffles = () => {
     setManualPackages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const openEditDialog = (raffle: Raffle) => {
+  const openEditDialog = async (raffle: Raffle) => {
     setEditingRaffle(raffle);
     setFormTitle(raffle.title);
     setFormDescription(raffle.description || "");
     setFormImageUrl(raffle.image_url || "");
     setFormScheduledAt(raffle.scheduled_at ? new Date(raffle.scheduled_at).toISOString().slice(0, 16) : "");
+    setAddPlanQty({});
+    setAddManualPackages([]);
+    setAddManualDescription("");
+    setAddManualPin("");
+    setAddManualCurrency("CASH");
+
+    // Load existing packages for this raffle
+    try {
+      const { data: packagesData } = await supabase
+        .from("raffle_packages")
+        .select("*, pin_confirmed, is_manual, manual_pin, manual_pin_currency, manual_description")
+        .eq("raffle_id", raffle.id);
+
+      if (packagesData && packagesData.length > 0) {
+        const planIds = packagesData.filter((p: any) => !p.is_manual && p.shop_plan_id).map((p: any) => p.shop_plan_id);
+        let plansData: ShopPlan[] = [];
+        if (planIds.length > 0) {
+          const { data } = await supabase
+            .from("shop_plans")
+            .select("id, name, cash_amount, gp_amount, crown_amount, price")
+            .in("id", planIds);
+          plansData = data || [];
+        }
+        setEditExistingPackages(packagesData.map((pkg: any) => ({
+          ...pkg,
+          shop_plan: pkg.is_manual ? undefined : plansData.find((p) => p.id === pkg.shop_plan_id),
+        })));
+      } else {
+        setEditExistingPackages([]);
+      }
+    } catch (error) {
+      console.error("Error loading packages:", error);
+      setEditExistingPackages([]);
+    }
+
     setIsEditDialogOpen(true);
   };
 
@@ -337,8 +373,53 @@ const AdminRaffles = () => {
 
       if (error) throw error;
 
+      // Add new packages if any selected
+      const planIds = Object.keys(addPlanQty).filter((id) => (addPlanQty[id] ?? 0) > 0);
+      
+      if (planIds.length > 0 || addManualPackages.length > 0) {
+        // Check PIN availability
+        for (const planId of planIds) {
+          const qty = Math.max(1, Number(addPlanQty[planId] ?? 1));
+          const available = getAvailablePinsForPlan(planId);
+          if (available < qty) {
+            const plan = shopPlans.find((p) => p.id === planId);
+            toast({
+              title: "PIN insuficiente",
+              description: `O pacote "${plan?.name}" precisa de ${qty} PIN(s), mas há apenas ${available} disponível(is).`,
+              variant: "destructive",
+            });
+            return;
+          }
+        }
+
+        const shopPackages = planIds.flatMap((planId) => {
+          const qty = Math.max(1, Number(addPlanQty[planId] ?? 1));
+          return Array.from({ length: qty }, () => ({
+            raffle_id: editingRaffle.id,
+            shop_plan_id: planId,
+            is_manual: false,
+          }));
+        });
+
+        const manualPkgs = addManualPackages.map((mp) => ({
+          raffle_id: editingRaffle.id,
+          shop_plan_id: null,
+          is_manual: true,
+          manual_pin: mp.pin,
+          manual_pin_currency: mp.currency,
+          manual_description: mp.description,
+        }));
+
+        const allNewPackages = [...shopPackages, ...manualPkgs];
+        if (allNewPackages.length > 0) {
+          const { error: pkgError } = await supabase.from("raffle_packages").insert(allNewPackages);
+          if (pkgError) throw pkgError;
+        }
+      }
+
       toast({ title: "Sorteio atualizado com sucesso!" });
       resetForm();
+      setEditExistingPackages([]);
       setIsEditDialogOpen(false);
       fetchData();
     } catch (error: any) {
@@ -1494,6 +1575,168 @@ const AdminRaffles = () => {
                 value={formScheduledAt}
                 onChange={(e) => setFormScheduledAt(e.target.value)}
               />
+            </div>
+
+            {/* Existing Packages */}
+            <div className="space-y-3 border-t pt-4">
+              <Label className="flex items-center gap-2">
+                <Gift className="w-4 h-4" />
+                Pacotes Atuais ({editExistingPackages.length})
+              </Label>
+              {editExistingPackages.length > 0 && (
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {editExistingPackages.map((pkg) => (
+                    <div key={pkg.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
+                      <div className="flex-1">
+                        <span className="font-medium text-sm">
+                          {pkg.is_manual ? pkg.manual_description : pkg.shop_plan?.name || "Pacote"}
+                        </span>
+                        <div className="text-xs text-muted-foreground">
+                          {pkg.is_manual
+                            ? <>PIN: <code className="bg-muted px-1 rounded">{pkg.manual_pin}</code> • {pkg.manual_pin_currency}</>
+                            : <>{pkg.shop_plan?.cash_amount && pkg.shop_plan.cash_amount > 0 ? `${pkg.shop_plan.cash_amount} CASH ` : ""}{pkg.shop_plan?.gp_amount && pkg.shop_plan.gp_amount > 0 ? `${pkg.shop_plan.gp_amount} GP ` : ""}{pkg.shop_plan?.crown_amount && pkg.shop_plan.crown_amount > 0 ? `${pkg.shop_plan.crown_amount} Crown` : ""}</>
+                          }
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {pkg.winner_user_id ? (
+                          <Badge className="bg-green-500 text-xs">Sorteado</Badge>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:text-destructive h-7 px-2"
+                            onClick={async () => {
+                              try {
+                                const { error } = await supabase.from("raffle_packages").delete().eq("id", pkg.id);
+                                if (error) throw error;
+                                setEditExistingPackages((prev) => prev.filter((p) => p.id !== pkg.id));
+                                toast({ title: "Pacote removido" });
+                              } catch (err: any) {
+                                toast({ title: "Erro ao remover", description: err.message, variant: "destructive" });
+                              }
+                            }}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Add New Packages */}
+            <div className="space-y-3 border-t pt-4">
+              <Label className="flex items-center gap-2">
+                <Plus className="w-4 h-4" />
+                Adicionar Novos Pacotes
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Selecione pacotes da loja ou adicione PINs manuais para incluir no sorteio
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-1">
+                {shopPlans.map((plan) => {
+                  const available = getAvailablePinsForPlan(plan.id);
+                  const checked = !!addPlanQty[plan.id];
+                  const qty = addPlanQty[plan.id] ?? 1;
+
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`p-2 rounded border text-sm ${checked ? "border-primary bg-primary/5" : "border-border"} ${available === 0 ? "opacity-50" : ""}`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() => {
+                            setAddPlanQty((prev) => {
+                              if (prev[plan.id]) {
+                                const next = { ...prev };
+                                delete next[plan.id];
+                                return next;
+                              }
+                              return { ...prev, [plan.id]: 1 };
+                            });
+                          }}
+                          disabled={available === 0}
+                        />
+                        <div className="flex-1">
+                          <span className="font-medium text-xs">{plan.name}</span>
+                          <div className="text-xs text-muted-foreground">
+                            {plan.cash_amount > 0 && `${plan.cash_amount} CASH `}
+                            {plan.gp_amount > 0 && `${plan.gp_amount} GP `}
+                            {plan.crown_amount > 0 && `${plan.crown_amount} Crown`}
+                          </div>
+                          <Badge variant={available > 0 ? "secondary" : "destructive"} className="text-xs mt-1">
+                            {available} PIN(s)
+                          </Badge>
+                        </div>
+                      </div>
+                      {checked && (
+                        <div className="mt-2">
+                          <Label className="text-xs">Quantidade</Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={available || 1}
+                            value={qty}
+                            onChange={(e) => {
+                              const next = Math.max(1, Number(e.target.value || 1));
+                              setAddPlanQty((prev) => ({ ...prev, [plan.id]: next }));
+                            }}
+                            className="h-7 text-xs"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Manual PINs */}
+              <div className="space-y-2 border-t pt-3">
+                <Label className="text-xs flex items-center gap-1">
+                  <Gift className="w-3 h-3" />
+                  PINs Manuais
+                </Label>
+                {addManualPackages.length > 0 && (
+                  <div className="space-y-1">
+                    {addManualPackages.map((mp, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-2 bg-muted/50 rounded text-xs">
+                        <span>{mp.description} — <code>{mp.pin}</code> ({mp.currency})</span>
+                        <Button variant="ghost" size="sm" className="h-6 px-1 text-destructive" onClick={() => setAddManualPackages((prev) => prev.filter((_, i) => i !== idx))}>
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <div className="md:col-span-2">
+                    <Input placeholder="Descrição (ex: 5000 CASH)" value={addManualDescription} onChange={(e) => setAddManualDescription(e.target.value)} />
+                  </div>
+                  <div>
+                    <Input placeholder="PIN" value={addManualPin} onChange={(e) => setAddManualPin(e.target.value)} />
+                  </div>
+                  <div className="flex gap-2">
+                    <select
+                      value={addManualCurrency}
+                      onChange={(e) => setAddManualCurrency(e.target.value)}
+                      className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="CASH">CASH</option>
+                      <option value="GP">GP</option>
+                      <option value="CROWN">CROWN</option>
+                      <option value="OUTRO">OUTRO</option>
+                    </select>
+                    <Button type="button" size="sm" onClick={addManualPackageToActive} className="h-10">
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>
