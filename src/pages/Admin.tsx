@@ -81,7 +81,11 @@ const Admin = () => {
     if (!loading && !isAdmin) {
       navigate("/");
     }
-  }, [isAdmin, loading, navigate]);
+    // Set default tab for non-financial admins
+    if (!loading && isAdmin && !hasFinancialAccess) {
+      setActiveTab("users");
+    }
+  }, [isAdmin, hasFinancialAccess, loading, navigate]);
 
   if (loading) {
     return (
