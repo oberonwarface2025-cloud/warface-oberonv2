@@ -37,6 +37,7 @@ import AdminChatbot from "@/components/admin/AdminChatbot";
 import AdminRegistrationBonus from "@/components/admin/AdminRegistrationBonus";
 import AdminSecurityBonus from "@/components/admin/AdminSecurityBonus";
 import AdminGmShop from "@/components/admin/AdminGmShop";
+import AdminMigration from "@/components/admin/AdminMigration";
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
   theme: { title: "Tema", description: "Personalize a aparência do site" },
