@@ -30,7 +30,94 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { shopPlanId, couponCode, quantity = 1, loyaltyMode = false } = await req.json()
+    const body = await req.json()
+
+    // Handle migration order
+    if (body.migrationOrder) {
+      const { nick, weaponCount, ribbonCount, totalPrice } = body
+      
+      if (!nick || totalPrice <= 0) {
+        return new Response(
+          JSON.stringify({ error: 'Dados inválidos para migração' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      const MERCADOPAGO_ACCESS_TOKEN = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+      if (!MERCADOPAGO_ACCESS_TOKEN) {
+        return new Response(
+          JSON.stringify({ error: 'Payment gateway not configured' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Create migration order
+      const { data: order, error: orderError } = await supabaseAdmin
+        .from('migration_orders')
+        .insert({
+          user_id: user.id,
+          nick,
+          weapon_count: weaponCount || 0,
+          ribbon_count: ribbonCount || 0,
+          total_price: totalPrice,
+        })
+        .select()
+        .single()
+
+      if (orderError) {
+        return new Response(
+          JSON.stringify({ error: 'Erro ao criar pedido: ' + orderError.message }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Create MercadoPago preference for card payment
+      const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${MERCADOPAGO_ACCESS_TOKEN}`,
+        },
+        body: JSON.stringify({
+          items: [{
+            title: `Migração de Conta - ${nick}`,
+            description: `${weaponCount} armas, ${ribbonCount} fitas`,
+            quantity: 1,
+            unit_price: Number(totalPrice),
+            currency_id: 'BRL',
+          }],
+          payer: { email: user.email || 'customer@email.com' },
+          external_reference: `migration_${order.id}`,
+          back_urls: {
+            success: `${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app') || 'https://oberonproject.lovable.app'}/migration`,
+            failure: `${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app') || 'https://oberonproject.lovable.app'}/migration`,
+          },
+          auto_return: 'approved',
+        }),
+      })
+
+      const mpData = await mpResponse.json()
+
+      if (!mpResponse.ok) {
+        return new Response(
+          JSON.stringify({ error: 'Erro no gateway de pagamento' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // Update order with payment info
+      await supabaseAdmin
+        .from('migration_orders')
+        .update({ payment_id: mpData.id })
+        .eq('id', order.id)
+
+      return new Response(
+        JSON.stringify({ init_point: mpData.init_point, order_id: order.id }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { shopPlanId, couponCode, quantity = 1, loyaltyMode = false } = body
 
     if (!shopPlanId) {
       return new Response(
