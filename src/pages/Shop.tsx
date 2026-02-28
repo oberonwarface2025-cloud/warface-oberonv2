@@ -121,7 +121,7 @@ const Shop = () => {
   const [cardCheckoutDialog, setCardCheckoutDialog] = useState(false);
   
   const { theme } = useTheme();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, hasFinancialAccess } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
