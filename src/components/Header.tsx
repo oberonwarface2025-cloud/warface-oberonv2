@@ -114,6 +114,7 @@ const Header = () => {
 
   // Links do submenu (3 pontinhos)
   const moreLinks = [
+    { id: "weapons", label: t("nav.weapons"), icon: Sword, isSection: false, to: "/weapons" },
     { id: "updates", label: t("nav.updates"), icon: Bell, isSection: true },
     { id: "community", label: t("nav.community"), icon: Users, isSection: true },
     { id: "clans", label: t("nav.clans"), icon: Trophy, isSection: true },
