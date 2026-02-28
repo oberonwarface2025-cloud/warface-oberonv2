@@ -49,6 +49,8 @@ const AdminGmShop = () => {
   const [pinDialog, setPinDialog] = useState(false);
   const [purchasedPins, setPurchasedPins] = useState<{ pin_code: string; currency_type: string }[]>([]);
   const [showPinAfterPurchase, setShowPinAfterPurchase] = useState(true);
+  const [showBonusChoice, setShowBonusChoice] = useState(false);
+  const [pendingPlanForChoice, setPendingPlanForChoice] = useState<ShopPlan | null>(null);
 
   useEffect(() => {
     fetchPlans();
