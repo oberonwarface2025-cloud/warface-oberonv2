@@ -327,7 +327,7 @@ const Migration = () => {
 
                 <ItemCounter icon={<Sword className="w-4 h-4 text-primary" />} label="Armas" value={weaponCount} onChange={setWeaponCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} />
                 <ItemCounter icon={<Crosshair className="w-4 h-4 text-primary" />} label="Pistolas" value={pistolCount} onChange={setPistolCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} />
-                <ItemCounter icon={<Knife className="w-4 h-4 text-primary" />} label="Facas" value={knifeCount} onChange={setKnifeCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} />
+                <ItemCounter icon={<PocketKnife className="w-4 h-4 text-primary" />} label="Facas" value={knifeCount} onChange={setKnifeCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} />
                 <ItemCounter icon={<Award className="w-4 h-4 text-amber-500" />} label="Fitas" value={ribbonCount} onChange={setRibbonCount} priceInfo={`× R$ ${Number(settings?.ribbon_price || 0).toFixed(2)}`} />
 
                 {discountTiers.length > 0 && totalWeaponsGeneral > 0 && (
