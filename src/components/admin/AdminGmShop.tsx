@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  Coins, Crown, Sword, ShieldAlert, Loader2, Check, User, Package, Copy
+  Coins, Crown, Sword, ShieldAlert, Loader2, Check, User, Package, Copy, Gift
 } from "lucide-react";
 import { GpIcon } from "@/components/icons/GpIcon";
 import { toast } from "sonner";
@@ -49,6 +49,8 @@ const AdminGmShop = () => {
   const [pinDialog, setPinDialog] = useState(false);
   const [purchasedPins, setPurchasedPins] = useState<{ pin_code: string; currency_type: string }[]>([]);
   const [showPinAfterPurchase, setShowPinAfterPurchase] = useState(true);
+  const [showBonusChoice, setShowBonusChoice] = useState(false);
+  const [pendingPlanForChoice, setPendingPlanForChoice] = useState<ShopPlan | null>(null);
 
   useEffect(() => {
     fetchPlans();
@@ -103,7 +105,14 @@ const AdminGmShop = () => {
   };
 
   const handleTestPurchase = (plan: ShopPlan) => {
-    setSelectedPlan(plan);
+    setPendingPlanForChoice(plan);
+    setShowBonusChoice(true);
+  };
+
+  const handleBonusChoiceConfirm = (withBonus: boolean) => {
+    setShowBonusChoice(false);
+    if (!pendingPlanForChoice) return;
+    setSelectedPlan({ ...pendingPlanForChoice, _testWithBonus: withBonus } as any);
     setSelectedWeapons([]);
     setShowNickVerification(true);
   };
@@ -149,10 +158,12 @@ const AdminGmShop = () => {
 
     try {
       // Call the backend edge function - same flow as the payment webhook
+      const testWithBonus = (plan as any)._testWithBonus === true;
       const { data, error } = await supabase.functions.invoke("gm-test-purchase", {
         body: {
           shopPlanId: plan.id,
           selectedWeapons: plan.has_permanent_weapons ? weapons : null,
+          testWithBonus,
         },
       });
 
@@ -277,6 +288,38 @@ const AdminGmShop = () => {
           mode="selection"
         />
       )}
+
+      {/* Bonus choice dialog */}
+      <Dialog open={showBonusChoice} onOpenChange={setShowBonusChoice}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Gift className="w-5 h-5 text-yellow-500" />
+              Tipo de Teste
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Como deseja testar a compra do plano <strong>{pendingPlanForChoice?.name}</strong>?
+          </p>
+          <div className="grid grid-cols-1 gap-3 pt-2">
+            <Button
+              onClick={() => handleBonusChoiceConfirm(true)}
+              className="gap-2 bg-gradient-to-r from-primary to-yellow-500 hover:from-primary/90 hover:to-yellow-500/90"
+            >
+              <Gift className="w-4 h-4" />
+              Compra com Bônus (1ª compra + 30k)
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleBonusChoiceConfirm(false)}
+              className="gap-2"
+            >
+              <Package className="w-4 h-4" />
+              Compra Normal (sem bônus)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={pinDialog} onOpenChange={setPinDialog}>
         <DialogContent className="sm:max-w-md">

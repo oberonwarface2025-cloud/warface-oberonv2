@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json()
-    const { shopPlanId, selectedWeapons } = body
+    const { shopPlanId, selectedWeapons, testWithBonus } = body
 
     if (!shopPlanId) {
       return new Response(JSON.stringify({ error: 'shopPlanId obrigatório' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -367,6 +367,100 @@ ${pinsSection}${weaponsSection}
         }
       } catch (activateError) {
         console.error('Error during auto-activation:', activateError)
+      }
+    }
+
+    // 7. Process first purchase bonus if testWithBonus is enabled
+    let bonusPin: { pinCode: string; currencyType: string } | null = null
+    if (testWithBonus && playerNick && playerNick !== 'Não informado') {
+      console.log('Processing first purchase bonus for GM test. Nick:', playerNick)
+
+      // Check if nick already received bonus
+      const { data: existingBonusByNick } = await supabaseAdmin
+        .from('bonus_logs')
+        .select('id')
+        .eq('nick', playerNick)
+        .eq('action', 'granted')
+        .limit(1)
+
+      if (existingBonusByNick && existingBonusByNick.length > 0) {
+        console.log('Nick already received bonus, logging blocked attempt')
+        await supabaseAdmin.from('bonus_logs').insert({
+          user_id: user.id,
+          nick: playerNick,
+          purchase_id: purchase.id,
+          action: 'blocked_nick_used',
+          details: `Nick "${playerNick}" já recebeu bônus anteriormente (teste GM)`,
+        })
+      } else {
+        // Get available bonus PIN
+        const { data: availableBonusPin } = await supabaseAdmin
+          .from('registration_bonus_pins')
+          .select('*')
+          .eq('is_assigned', false)
+          .limit(1)
+
+        if (!availableBonusPin || availableBonusPin.length === 0) {
+          console.log('No bonus PINs available')
+          await supabaseAdmin.from('bonus_logs').insert({
+            user_id: user.id,
+            nick: playerNick,
+            purchase_id: purchase.id,
+            action: 'blocked_no_pins',
+            details: 'Sem PINs de bônus disponíveis (teste GM)',
+          })
+        } else {
+          const pin = availableBonusPin[0]
+
+          // Assign the bonus PIN
+          await supabaseAdmin
+            .from('registration_bonus_pins')
+            .update({
+              is_assigned: true,
+              assigned_to: user.id,
+              assigned_at: new Date().toISOString(),
+            })
+            .eq('id', pin.id)
+
+          // Update user_registration_bonus
+          await supabaseAdmin
+            .from('user_registration_bonus')
+            .upsert({
+              user_id: user.id,
+              pin_id: pin.id,
+              nick: playerNick,
+              claimed_at: new Date().toISOString(),
+            }, { onConflict: 'user_id' })
+
+          // Log success
+          await supabaseAdmin.from('bonus_logs').insert({
+            user_id: user.id,
+            nick: playerNick,
+            purchase_id: purchase.id,
+            bonus_pin_id: pin.id,
+            bonus_pin_code: pin.pin_code,
+            action: 'granted',
+            details: `Bônus 30k concedido na primeira compra (teste GM). PIN: ${pin.pin_code}`,
+          })
+
+          bonusPin = { pinCode: pin.pin_code, currencyType: 'BONUS_30K' }
+          assignedPinsDetails.push(bonusPin)
+
+          // Activate bonus PIN on game server
+          const activateBotTokenBonus = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
+          const activateChatIdBonus = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
+          if (activateBotTokenBonus && activateChatIdBonus) {
+            const command = `/activatepin ${playerNick} ${pin.pin_code}`
+            console.log('Activating bonus PIN:', command)
+            await fetch(`https://api.telegram.org/bot${activateBotTokenBonus}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ chat_id: activateChatIdBonus, text: command }),
+            })
+          }
+
+          console.log('First purchase bonus granted. PIN:', pin.pin_code)
+        }
       }
     }
 
