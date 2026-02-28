@@ -294,7 +294,13 @@ const Header = () => {
                 {moreLinks.map((link) => (
                   <DropdownMenuItem
                     key={link.id}
-                    onClick={() => handleNavClick(link.id)}
+                    onClick={() => {
+                      if ('to' in link && link.to) {
+                        navigate(link.to as string);
+                      } else {
+                        handleNavClick(link.id);
+                      }
+                    }}
                     className={`cursor-pointer gap-2 transition-all duration-200 font-rajdhani ${
                       isFuturista 
                         ? "hover:bg-primary/20 focus:bg-primary/20" 
