@@ -1576,6 +1576,168 @@ const AdminRaffles = () => {
                 onChange={(e) => setFormScheduledAt(e.target.value)}
               />
             </div>
+
+            {/* Existing Packages */}
+            <div className="space-y-3 border-t pt-4">
+              <Label className="flex items-center gap-2">
+                <Gift className="w-4 h-4" />
+                Pacotes Atuais ({editExistingPackages.length})
+              </Label>
+              {editExistingPackages.length > 0 && (
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {editExistingPackages.map((pkg) => (
+                    <div key={pkg.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
+                      <div className="flex-1">
+                        <span className="font-medium text-sm">
+                          {pkg.is_manual ? pkg.manual_description : pkg.shop_plan?.name || "Pacote"}
+                        </span>
+                        <div className="text-xs text-muted-foreground">
+                          {pkg.is_manual
+                            ? <>PIN: <code className="bg-muted px-1 rounded">{pkg.manual_pin}</code> • {pkg.manual_pin_currency}</>
+                            : <>{pkg.shop_plan?.cash_amount && pkg.shop_plan.cash_amount > 0 ? `${pkg.shop_plan.cash_amount} CASH ` : ""}{pkg.shop_plan?.gp_amount && pkg.shop_plan.gp_amount > 0 ? `${pkg.shop_plan.gp_amount} GP ` : ""}{pkg.shop_plan?.crown_amount && pkg.shop_plan.crown_amount > 0 ? `${pkg.shop_plan.crown_amount} Crown` : ""}</>
+                          }
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {pkg.winner_user_id ? (
+                          <Badge className="bg-green-500 text-xs">Sorteado</Badge>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:text-destructive h-7 px-2"
+                            onClick={async () => {
+                              try {
+                                const { error } = await supabase.from("raffle_packages").delete().eq("id", pkg.id);
+                                if (error) throw error;
+                                setEditExistingPackages((prev) => prev.filter((p) => p.id !== pkg.id));
+                                toast({ title: "Pacote removido" });
+                              } catch (err: any) {
+                                toast({ title: "Erro ao remover", description: err.message, variant: "destructive" });
+                              }
+                            }}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Add New Packages */}
+            <div className="space-y-3 border-t pt-4">
+              <Label className="flex items-center gap-2">
+                <Plus className="w-4 h-4" />
+                Adicionar Novos Pacotes
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Selecione pacotes da loja ou adicione PINs manuais para incluir no sorteio
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-48 overflow-y-auto p-1">
+                {shopPlans.map((plan) => {
+                  const available = getAvailablePinsForPlan(plan.id);
+                  const checked = !!addPlanQty[plan.id];
+                  const qty = addPlanQty[plan.id] ?? 1;
+
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`p-2 rounded border text-sm ${checked ? "border-primary bg-primary/5" : "border-border"} ${available === 0 ? "opacity-50" : ""}`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() => {
+                            setAddPlanQty((prev) => {
+                              if (prev[plan.id]) {
+                                const next = { ...prev };
+                                delete next[plan.id];
+                                return next;
+                              }
+                              return { ...prev, [plan.id]: 1 };
+                            });
+                          }}
+                          disabled={available === 0}
+                        />
+                        <div className="flex-1">
+                          <span className="font-medium text-xs">{plan.name}</span>
+                          <div className="text-xs text-muted-foreground">
+                            {plan.cash_amount > 0 && `${plan.cash_amount} CASH `}
+                            {plan.gp_amount > 0 && `${plan.gp_amount} GP `}
+                            {plan.crown_amount > 0 && `${plan.crown_amount} Crown`}
+                          </div>
+                          <Badge variant={available > 0 ? "secondary" : "destructive"} className="text-xs mt-1">
+                            {available} PIN(s)
+                          </Badge>
+                        </div>
+                      </div>
+                      {checked && (
+                        <div className="mt-2">
+                          <Label className="text-xs">Quantidade</Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={available || 1}
+                            value={qty}
+                            onChange={(e) => {
+                              const next = Math.max(1, Number(e.target.value || 1));
+                              setAddPlanQty((prev) => ({ ...prev, [plan.id]: next }));
+                            }}
+                            className="h-7 text-xs"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Manual PINs */}
+              <div className="space-y-2 border-t pt-3">
+                <Label className="text-xs flex items-center gap-1">
+                  <Gift className="w-3 h-3" />
+                  PINs Manuais
+                </Label>
+                {addManualPackages.length > 0 && (
+                  <div className="space-y-1">
+                    {addManualPackages.map((mp, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-2 bg-muted/50 rounded text-xs">
+                        <span>{mp.description} — <code>{mp.pin}</code> ({mp.currency})</span>
+                        <Button variant="ghost" size="sm" className="h-6 px-1 text-destructive" onClick={() => setAddManualPackages((prev) => prev.filter((_, i) => i !== idx))}>
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <div className="md:col-span-2">
+                    <Input placeholder="Descrição (ex: 5000 CASH)" value={addManualDescription} onChange={(e) => setAddManualDescription(e.target.value)} />
+                  </div>
+                  <div>
+                    <Input placeholder="PIN" value={addManualPin} onChange={(e) => setAddManualPin(e.target.value)} />
+                  </div>
+                  <div className="flex gap-2">
+                    <select
+                      value={addManualCurrency}
+                      onChange={(e) => setAddManualCurrency(e.target.value)}
+                      className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="CASH">CASH</option>
+                      <option value="GP">GP</option>
+                      <option value="CROWN">CROWN</option>
+                      <option value="OUTRO">OUTRO</option>
+                    </select>
+                    <Button type="button" size="sm" onClick={addManualPackageToActive} className="h-10">
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => {
