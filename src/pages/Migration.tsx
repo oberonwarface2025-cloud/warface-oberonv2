@@ -96,16 +96,18 @@ const Migration = () => {
     } catch {}
   };
 
-  // Calculate general plan price with tiered discounts
+  // Calculate general plan price with tiered discounts (for weapons only)
   const getWeaponPricePerUnit = (count: number): number => {
     if (discountTiers.length === 0) return Number(settings?.weapon_price || 0);
     const tier = discountTiers.find(t => count >= t.min_weapons && (t.max_weapons === null || count <= t.max_weapons));
     return tier ? Number(tier.price_per_weapon) : Number(settings?.weapon_price || 0);
   };
 
-  const totalWeaponsGeneral = weaponCount + pistolCount + knifeCount;
-  const weaponUnitPrice = getWeaponPricePerUnit(totalWeaponsGeneral);
-  const generalPrice = totalWeaponsGeneral * weaponUnitPrice + ribbonCount * Number(settings?.ribbon_price || 0);
+  const weaponUnitPrice = getWeaponPricePerUnit(weaponCount);
+  const pistolUnitPrice = Number(settings?.pistol_price || 0);
+  const knifeUnitPrice = Number(settings?.knife_price || 0);
+  const ribbonUnitPrice = Number(settings?.ribbon_price || 0);
+  const generalPrice = weaponCount * weaponUnitPrice + pistolCount * pistolUnitPrice + knifeCount * knifeUnitPrice + ribbonCount * ribbonUnitPrice;
   const simplePrice = Number(settings?.simple_plan_price || 0);
   const totalPrice = selectedPlan === "simple" ? simplePrice : generalPrice;
 
