@@ -766,6 +766,9 @@ Deno.serve(async (req) => {
         const playerEmail = userProfile?.email || 'Não informado'
         
         const quantityLabel = purchaseQuantity > 1 ? ` (${purchaseQuantity}x)` : ''
+
+        // === FIRST PURCHASE BONUS LOGIC (before notification so we can include in message) ===
+        const bonusResult = await processFirstPurchaseBonus(supabaseAdmin, purchase, userProfile, assignedPinsDetails)
         
         await sendTelegramNotification(supabaseAdmin, purchase.id, {
           planName: shopPlan.name + quantityLabel,
@@ -781,7 +784,9 @@ Deno.serve(async (req) => {
           weaponCount: shopPlan.weapon_count || 0,
           selectedWeapons: selectedWeapons,
           assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null,
-          weaponRequestId: weaponRequestId
+          weaponRequestId: weaponRequestId,
+          bonusGranted: bonusResult.granted,
+          bonusPinCode: bonusResult.pinCode || null
         })
         console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
 
