@@ -174,6 +174,8 @@ const Admin = () => {
         return <AdminChatbot />;
       case "gm-shop":
         return <AdminGmShop />;
+      case "migration":
+        return <AdminMigration />;
       default:
         return <AdminSettings />;
     }
