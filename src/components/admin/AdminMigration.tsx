@@ -71,6 +71,8 @@ const AdminMigration = () => {
       if (data) {
         setSettingsId(data.id);
         setWeaponPrice(String(data.weapon_price));
+        setPistolPrice(String(data.pistol_price ?? 0));
+        setKnifePrice(String(data.knife_price ?? 0));
         setRibbonPrice(String(data.ribbon_price));
         setMigrationDays(String(data.migration_days));
         setDiscordNotice(data.discord_notice || "");
