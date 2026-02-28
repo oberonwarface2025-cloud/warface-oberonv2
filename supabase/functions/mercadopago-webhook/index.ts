@@ -51,6 +51,8 @@ async function sendTelegramNotification(
   selectedWeapons: Array<{ name: string; category: string; order_index?: number | null }> | null
   assignedPins: Array<{ pinCode: string; currencyType: string }> | null
   weaponRequestId?: string | null
+  bonusGranted?: boolean
+  bonusPinCode?: string | null
 }) {
   const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
   const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
@@ -117,6 +119,17 @@ ${pinsList}
 `
     }
 
+    // Build bonus section
+    let bonusSection = ''
+    if (data.bonusGranted && data.bonusPinCode) {
+      bonusSection = `
+🎁 *Bônus 1ª Compra:* ✅ Concedido
+🔑 PIN Bônus: \`${data.bonusPinCode}\`
+`
+    } else if (data.bonusGranted === false) {
+      bonusSection = ''
+    }
+
     // Create message with emojis and formatting
     const message = `
 🎮 *NOVA VENDA APROVADA!* 🎮
@@ -126,7 +139,7 @@ ${pinsList}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${pinsSection}${weaponsSection}
+${pinsSection}${weaponsSection}${bonusSection}
 👤 *Nick:* ${data.playerNick}
 📧 *Email:* ${data.playerEmail}
 ${paymentMethodDisplay}
@@ -289,12 +302,13 @@ ${lowStockAlerts.join('\n')}
 }
 
 // Process first-purchase bonus: assign a 30k bonus PIN on first valid purchase
+// Returns { granted: boolean, pinCode?: string }
 async function processFirstPurchaseBonus(
   supabaseAdmin: any,
   purchase: any,
   userProfile: any,
   assignedPinsDetails: Array<{ pinCode: string; currencyType: string }>
-) {
+): Promise<{ granted: boolean; pinCode?: string }> {
   try {
     const userId = purchase.user_id
     const nick = userProfile?.nick?.trim()
@@ -308,7 +322,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_no_nick',
         details: 'Usuário não informou nick do jogo'
       })
-      return
+      return { granted: false }
     }
 
     // Check if registration bonus system is enabled
@@ -320,7 +334,7 @@ async function processFirstPurchaseBonus(
 
     if (!bonusSettings?.is_enabled) {
       console.log('First purchase bonus: system disabled')
-      return
+      return { granted: false }
     }
 
     // Check if this user already has approved purchases BEFORE this one
@@ -340,7 +354,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_not_first_purchase',
         details: `Usuário já possui ${previousPurchases} compra(s) anterior(es)`
       })
-      return
+      return { granted: false }
     }
 
     // Check if this nick already received a bonus (from ANY user)
@@ -360,7 +374,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_nick_used',
         details: `Nick "${nick}" já recebeu bônus anteriormente (user: ${existingBonusByNick.user_id})`
       })
-      return
+      return { granted: false }
     }
 
     // Find an available bonus PIN (30k)
@@ -381,7 +395,7 @@ async function processFirstPurchaseBonus(
         action: 'blocked_no_pins',
         details: 'Sem PINs de bônus disponíveis no estoque'
       })
-      return
+      return { granted: false }
     }
 
     // Assign the bonus PIN
@@ -474,24 +488,11 @@ async function processFirstPurchaseBonus(
       console.error('Error auto-activating bonus PIN:', activateErr)
     }
 
-    // Send Telegram notification about bonus
-    try {
-      const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
-      const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
-      if (telegramBotToken && telegramChatId) {
-        const bonusMsg = `🎁 *BÔNUS DE PRIMEIRA COMPRA*\n\n👤 Nick: ${nick}\n📧 Email: ${userProfile?.email || 'N/A'}\n🔑 PIN Bônus: \`${availablePin.pin_code}\`\n💵 Cash: ${availablePin.cash_amount}\n👑 Crown: ${availablePin.crown_amount}\n🪙 GP: ${availablePin.gp_amount}\n\n✅ Ativado automaticamente!`
-        await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: telegramChatId, text: bonusMsg, parse_mode: 'Markdown' }),
-        })
-      }
-    } catch (notifyErr) {
-      console.error('Error sending bonus notification:', notifyErr)
-    }
+    return { granted: true, pinCode: availablePin.pin_code }
 
   } catch (error) {
     console.error('Error processing first purchase bonus:', error)
+    return { granted: false }
   }
 }
 
@@ -765,6 +766,9 @@ Deno.serve(async (req) => {
         const playerEmail = userProfile?.email || 'Não informado'
         
         const quantityLabel = purchaseQuantity > 1 ? ` (${purchaseQuantity}x)` : ''
+
+        // === FIRST PURCHASE BONUS LOGIC (before notification so we can include in message) ===
+        const bonusResult = await processFirstPurchaseBonus(supabaseAdmin, purchase, userProfile, assignedPinsDetails)
         
         await sendTelegramNotification(supabaseAdmin, purchase.id, {
           planName: shopPlan.name + quantityLabel,
@@ -780,7 +784,9 @@ Deno.serve(async (req) => {
           weaponCount: shopPlan.weapon_count || 0,
           selectedWeapons: selectedWeapons,
           assignedPins: assignedPinsDetails.length > 0 ? assignedPinsDetails : null,
-          weaponRequestId: weaponRequestId
+          weaponRequestId: weaponRequestId,
+          bonusGranted: bonusResult.granted,
+          bonusPinCode: bonusResult.pinCode || null
         })
         console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
 
@@ -911,9 +917,6 @@ Deno.serve(async (req) => {
             console.error('Error during auto-activation:', activateError)
           }
         }
-
-        // === FIRST PURCHASE BONUS LOGIC ===
-        await processFirstPurchaseBonus(supabaseAdmin, purchase, userProfile, assignedPinsDetails)
 
         // Check for low stock after successful purchase
         await checkLowStockAlert(supabaseAdmin)

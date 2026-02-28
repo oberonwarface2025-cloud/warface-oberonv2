@@ -100,6 +100,19 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Get bonus info for this purchase
+    let bonusPinCode: string | null = null
+    const { data: bonusLog } = await supabaseAdmin
+      .from('bonus_logs')
+      .select('bonus_pin_code')
+      .eq('purchase_id', purchaseId)
+      .eq('action', 'granted')
+      .maybeSingle()
+    
+    if (bonusLog?.bonus_pin_code) {
+      bonusPinCode = bonusLog.bonus_pin_code
+    }
+
     // Get weapon request if applicable
     let selectedWeapons: Array<{ name: string; category: string }> | null = null
     let weaponRequestId: string | null = null
@@ -188,6 +201,15 @@ ${pinsList}
 `
     }
 
+    // Build bonus section
+    let bonusSection = ''
+    if (bonusPinCode) {
+      bonusSection = `
+🎁 *Bônus 1ª Compra:* ✅ Concedido
+🔑 PIN Bônus: \`${bonusPinCode}\`
+`
+    }
+
     const message = `
 🔄 *REENVIO DE NOTIFICAÇÃO* 🔄
 
@@ -196,7 +218,7 @@ ${pinsList}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${pinsSection}${weaponsSection}
+${pinsSection}${weaponsSection}${bonusSection}
 👤 *Nick:* ${userProfile?.nick || 'Não informado'}
 📧 *Email:* ${userProfile?.email || 'Não informado'}
 ${paymentMethodDisplay}
