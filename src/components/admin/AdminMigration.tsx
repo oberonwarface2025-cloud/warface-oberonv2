@@ -333,14 +333,22 @@ const AdminMigration = () => {
                 <Label>Plano Ativo</Label>
                 <Switch checked={generalPlanEnabled} onCheckedChange={setGeneralPlanEnabled} />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div className="space-y-2">
                   <Label>Nome do Plano</Label>
                   <Input value={generalPlanName} onChange={(e) => setGeneralPlanName(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Preço base por Arma (R$)</Label>
+                  <Label>Preço por Arma (R$)</Label>
                   <Input type="number" step="0.01" min="0" value={weaponPrice} onChange={(e) => setWeaponPrice(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Preço por Pistola (R$)</Label>
+                  <Input type="number" step="0.01" min="0" value={pistolPrice} onChange={(e) => setPistolPrice(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Preço por Faca (R$)</Label>
+                  <Input type="number" step="0.01" min="0" value={knifePrice} onChange={(e) => setKnifePrice(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label>Preço por Fita (R$)</Label>
