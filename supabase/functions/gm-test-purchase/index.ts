@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json()
-    const { shopPlanId, selectedWeapons } = body
+    const { shopPlanId, selectedWeapons, testWithBonus } = body
 
     if (!shopPlanId) {
       return new Response(JSON.stringify({ error: 'shopPlanId obrigatório' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
