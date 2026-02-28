@@ -224,7 +224,7 @@ const Migration = () => {
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="flex items-center gap-2"><Sword className="w-4 h-4 text-primary" />{settings.simple_weapon_count} Armas</div>
                       <div className="flex items-center gap-2"><Crosshair className="w-4 h-4 text-primary" />{settings.simple_pistol_count} Pistolas</div>
-                      <div className="flex items-center gap-2"><Knife className="w-4 h-4 text-primary" />{settings.simple_knife_count} Facas</div>
+                      <div className="flex items-center gap-2"><PocketKnife className="w-4 h-4 text-primary" />{settings.simple_knife_count} Facas</div>
                       <div className="flex items-center gap-2"><Award className="w-4 h-4 text-amber-500" />{settings.simple_ribbon_count} Fitas</div>
                     </div>
                     <div className="border-t border-border/50 pt-3 text-center">
