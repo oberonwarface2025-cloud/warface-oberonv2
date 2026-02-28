@@ -107,7 +107,6 @@ const Header = () => {
   const mainPageLinks = [
     { to: "/shop", label: t("nav.shop"), icon: Crown },
     { to: "/bans", label: t("nav.bans"), icon: Ban },
-    { to: "/weapons", label: t("nav.weapons"), icon: Sword },
   ];
 
   // Link para sorteios (página dedicada)
@@ -115,6 +114,7 @@ const Header = () => {
 
   // Links do submenu (3 pontinhos)
   const moreLinks = [
+    { id: "weapons", label: t("nav.weapons"), icon: Sword, isSection: false, to: "/weapons" },
     { id: "updates", label: t("nav.updates"), icon: Bell, isSection: true },
     { id: "community", label: t("nav.community"), icon: Users, isSection: true },
     { id: "clans", label: t("nav.clans"), icon: Trophy, isSection: true },
@@ -294,7 +294,13 @@ const Header = () => {
                 {moreLinks.map((link) => (
                   <DropdownMenuItem
                     key={link.id}
-                    onClick={() => handleNavClick(link.id)}
+                    onClick={() => {
+                      if ('to' in link && link.to) {
+                        navigate(link.to as string);
+                      } else {
+                        handleNavClick(link.id);
+                      }
+                    }}
                     className={`cursor-pointer gap-2 transition-all duration-200 font-rajdhani ${
                       isFuturista 
                         ? "hover:bg-primary/20 focus:bg-primary/20" 
@@ -436,7 +442,11 @@ const Header = () => {
                 <button
                   key={link.id}
                   onClick={() => {
-                    handleNavClick(link.id);
+                    if ('to' in link && link.to) {
+                      navigate(link.to as string);
+                    } else {
+                      handleNavClick(link.id);
+                    }
                     setIsMenuOpen(false);
                   }}
                   className="flex items-center gap-2 w-full text-left px-3 py-2 text-sm text-muted-foreground hover:text-white transition-all duration-200"

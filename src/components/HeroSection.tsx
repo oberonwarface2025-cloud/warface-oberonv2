@@ -1,7 +1,8 @@
-import { Download, Play, Target, Crosshair, Map, Server } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server, ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -26,6 +27,7 @@ const HeroSection = () => {
   });
   const { theme } = useTheme();
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const isFuturista = theme === "futurista";
 
   useEffect(() => {
@@ -218,6 +220,15 @@ const HeroSection = () => {
                 <span className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                 <Play className="w-5 h-5 transition-all duration-300 group-hover:scale-125 group-hover:text-primary" />
                 <span className="relative">{t("hero.trailer")}</span>
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="font-bold text-lg px-8 py-6 gap-2 group relative overflow-hidden transition-all duration-300 hover:scale-105 active:scale-95 border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:border-amber-500 hover:shadow-[0_0_25px_rgba(245,158,11,0.3)]"
+                onClick={() => navigate("/migration")}
+              >
+                <ArrowRightLeft className="w-5 h-5 transition-all duration-300 group-hover:scale-110" />
+                <span className="relative">Migrar Conta</span>
               </Button>
             </div>
           </div>

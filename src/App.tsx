@@ -25,6 +25,7 @@ import Vip from "./pages/Vip";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import Migration from "./pages/Migration";
 
 const queryClient = new QueryClient();
 
@@ -59,6 +60,8 @@ const App = () => (
               <Route path="/vip" element={<Vip />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/migration" element={<Migration />} />
+              <Route path="*" element={<NotFound />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

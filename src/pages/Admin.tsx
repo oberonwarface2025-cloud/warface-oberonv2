@@ -37,6 +37,7 @@ import AdminChatbot from "@/components/admin/AdminChatbot";
 import AdminRegistrationBonus from "@/components/admin/AdminRegistrationBonus";
 import AdminSecurityBonus from "@/components/admin/AdminSecurityBonus";
 import AdminGmShop from "@/components/admin/AdminGmShop";
+import AdminMigration from "@/components/admin/AdminMigration";
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
   theme: { title: "Tema", description: "Personalize a aparência do site" },
@@ -67,6 +68,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   chatbot: { title: "Chatbot IA", description: "Configure o assistente virtual de suporte" },
   "security-bonus": { title: "Segurança Anti-Multiconta", description: "Controle de IP e dispositivo para bonificação" },
   "gm-shop": { title: "Loja dos GMs", description: "Teste compras sem precisar pagar" },
+  migration: { title: "Migração de Contas", description: "Configure preços e gerencie pedidos de migração" },
 };
 
 const Admin = () => {
@@ -106,7 +108,7 @@ const Admin = () => {
 
   const renderContent = () => {
     // Financial-only tabs
-    const financialTabs = ["settings", "theme", "login-stats", "registration-bonus", "security-bonus", "financial", "shop", "sponsor", "vip-plan", "pins", "history", "notifications", "weapons", "featured", "weapon-voting", "chatbot", "gm-shop"];
+    const financialTabs = ["settings", "theme", "login-stats", "registration-bonus", "security-bonus", "financial", "shop", "sponsor", "vip-plan", "pins", "history", "notifications", "weapons", "featured", "weapon-voting", "chatbot", "gm-shop", "migration"];
     if (financialTabs.includes(activeTab) && !hasFinancialAccess) {
       return <div className="text-center text-muted-foreground py-12">Sem permissão para acessar esta seção.</div>;
     }
@@ -172,6 +174,8 @@ const Admin = () => {
         return <AdminChatbot />;
       case "gm-shop":
         return <AdminGmShop />;
+      case "migration":
+        return <AdminMigration />;
       default:
         return <AdminSettings />;
     }

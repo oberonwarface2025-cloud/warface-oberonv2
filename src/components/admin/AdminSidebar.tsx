@@ -34,6 +34,7 @@ import {
   Bot,
   PartyPopper,
   ShieldAlert,
+  ArrowRightLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -97,6 +98,9 @@ const menuItems: MenuItem[] = [
   
   // GM
   { id: "gm-shop", label: "Loja dos GMs", icon: ShoppingCart, category: "GM", requiresFinancial: true },
+  
+  // Migração
+  { id: "migration", label: "Migração", icon: ArrowRightLeft, category: "Serviços", requiresFinancial: true },
 ];
 
 interface AdminSidebarProps {
