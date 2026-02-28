@@ -863,7 +863,7 @@ const Shop = () => {
                         bestValuePlanId: bestValuePlan?.id || null,
                         availablePins,
                         purchasing,
-                        isAdmin,
+                        isAdmin: isAdmin && hasFinancialAccess,
                         onPurchase: handlePurchase,
                         onTestPurchase: handleTestPurchase,
                       };
