@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
 
     // Handle migration order
     if (body.migrationOrder) {
-      const { nick, weaponCount, ribbonCount, totalPrice } = body
+      const { nick, weaponCount, ribbonCount, totalPrice, pistolCount, knifeCount, planType } = body
       
       if (!nick || totalPrice <= 0) {
         return new Response(
@@ -59,6 +59,9 @@ Deno.serve(async (req) => {
           nick,
           weapon_count: weaponCount || 0,
           ribbon_count: ribbonCount || 0,
+          pistol_count: pistolCount || 0,
+          knife_count: knifeCount || 0,
+          plan_type: planType || 'general',
           total_price: totalPrice,
         })
         .select()
