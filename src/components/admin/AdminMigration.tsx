@@ -23,6 +23,8 @@ interface DiscountTier {
 const AdminMigration = () => {
   // General settings
   const [weaponPrice, setWeaponPrice] = useState("0");
+  const [pistolPrice, setPistolPrice] = useState("0");
+  const [knifePrice, setKnifePrice] = useState("0");
   const [ribbonPrice, setRibbonPrice] = useState("0");
   const [migrationDays, setMigrationDays] = useState("7");
   const [discordNotice, setDiscordNotice] = useState("");
