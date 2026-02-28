@@ -1176,6 +1176,7 @@ export type Database = {
       shop_plans: {
         Row: {
           activation_price: number | null
+          admin_only: boolean
           auto_activate: boolean
           cash_amount: number
           created_at: string | null
@@ -1199,6 +1200,7 @@ export type Database = {
         }
         Insert: {
           activation_price?: number | null
+          admin_only?: boolean
           auto_activate?: boolean
           cash_amount: number
           created_at?: string | null
@@ -1222,6 +1224,7 @@ export type Database = {
         }
         Update: {
           activation_price?: number | null
+          admin_only?: boolean
           auto_activate?: boolean
           cash_amount?: number
           created_at?: string | null
