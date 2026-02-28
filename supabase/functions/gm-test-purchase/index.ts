@@ -221,8 +221,100 @@ Deno.serve(async (req) => {
         pinsSection = `\n🔑 *PINs Atribuídos:*\n${pinsList}\n`
       }
 
-      // Bonus section placeholder (will be filled after bonus processing below)
+      // 5b. Process first purchase bonus BEFORE sending notification
       let bonusSection = ''
+      if (testWithBonus && playerNick && playerNick !== 'Não informado') {
+        console.log('Processing first purchase bonus for GM test. Nick:', playerNick)
+
+        const { data: existingBonusByNick } = await supabaseAdmin
+          .from('bonus_logs')
+          .select('id')
+          .eq('nick', playerNick)
+          .eq('action', 'granted')
+          .limit(1)
+
+        if (existingBonusByNick && existingBonusByNick.length > 0) {
+          console.log('GM test override: nick already had bonus, granting again for test')
+          await supabaseAdmin.from('bonus_logs').insert({
+            user_id: user.id,
+            nick: playerNick,
+            purchase_id: purchase.id,
+            action: 'gm_override_nick_used',
+            details: `Teste GM: nick "${playerNick}" já tinha bônus, override aplicado para validação`,
+          })
+        }
+
+        const { data: availableBonusPin } = await supabaseAdmin
+          .from('registration_bonus_pins')
+          .select('*')
+          .eq('is_assigned', false)
+          .limit(1)
+
+        if (!availableBonusPin || availableBonusPin.length === 0) {
+          console.log('No bonus PINs available')
+          await supabaseAdmin.from('bonus_logs').insert({
+            user_id: user.id,
+            nick: playerNick,
+            purchase_id: purchase.id,
+            action: 'blocked_no_pins',
+            details: 'Sem PINs de bônus disponíveis (teste GM)',
+          })
+        } else {
+          const pin = availableBonusPin[0]
+
+          const { error: assignBonusPinError } = await supabaseAdmin
+            .from('registration_bonus_pins')
+            .update({
+              is_assigned: true,
+              assigned_to: user.id,
+              assigned_at: new Date().toISOString(),
+            })
+            .eq('id', pin.id)
+            .eq('is_assigned', false)
+
+          if (assignBonusPinError) {
+            console.error('Error assigning bonus PIN:', assignBonusPinError)
+          } else {
+            const { data: existingUserBonus } = await supabaseAdmin
+              .from('user_registration_bonus')
+              .select('id')
+              .eq('user_id', user.id)
+              .maybeSingle()
+
+            if (existingUserBonus?.id) {
+              await supabaseAdmin
+                .from('user_registration_bonus')
+                .update({ pin_id: pin.id, nick: playerNick, claimed_at: new Date().toISOString() })
+                .eq('user_id', user.id)
+            } else {
+              await supabaseAdmin
+                .from('user_registration_bonus')
+                .insert({ user_id: user.id, pin_id: pin.id, nick: playerNick, claimed_at: new Date().toISOString() })
+            }
+
+            await supabaseAdmin.from('bonus_logs').insert({
+              user_id: user.id,
+              nick: playerNick,
+              purchase_id: purchase.id,
+              bonus_pin_id: pin.id,
+              bonus_pin_code: pin.pin_code,
+              action: 'granted',
+              details: `Bônus 30k concedido na primeira compra (teste GM). PIN: ${pin.pin_code}`,
+            })
+
+            assignedPinsDetails.push({ pinCode: pin.pin_code, currencyType: 'BONUS_30K' })
+            bonusSection = `\n🎁 *Bônus 1ª Compra:* ✅ Concedido\n🔑 PIN Bônus: \`${pin.pin_code}\`\n`
+            console.log('First purchase bonus granted. PIN:', pin.pin_code)
+          }
+        }
+      }
+
+      // Rebuild pinsSection after bonus may have been added
+      let finalPinsSection = ''
+      if (assignedPinsDetails.length > 0) {
+        const pinsList = assignedPinsDetails.map((p) => `  • ${p.currencyType}: \`${p.pinCode}\``).join('\n')
+        finalPinsSection = `\n🔑 *PINs Atribuídos:*\n${pinsList}\n`
+      }
 
       const message = `
 🎮 *COMPRA DE TESTE (GM)* 🧪
@@ -232,7 +324,7 @@ Deno.serve(async (req) => {
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${pinsSection}${weaponsSection}
+${finalPinsSection}${weaponsSection}${bonusSection}
 👤 *Nick:* ${playerNick}
 📧 *Email:* ${playerEmail}
 🧪 Teste Admin
@@ -270,110 +362,6 @@ ${pinsSection}${weaponsSection}
         }
       } catch (tgErr) {
         console.error('Telegram error:', tgErr)
-      }
-    }
-
-    // 6. Process first purchase bonus for GM test (included in same activation batch)
-    if (testWithBonus && playerNick && playerNick !== 'Não informado') {
-      console.log('Processing first purchase bonus for GM test. Nick:', playerNick)
-
-      const { data: existingBonusByNick } = await supabaseAdmin
-        .from('bonus_logs')
-        .select('id')
-        .eq('nick', playerNick)
-        .eq('action', 'granted')
-        .limit(1)
-
-      // GM test override: allow bônus again for validation even if nick already used
-      if (existingBonusByNick && existingBonusByNick.length > 0) {
-        console.log('GM test override: nick already had bonus, granting again for test')
-        await supabaseAdmin.from('bonus_logs').insert({
-          user_id: user.id,
-          nick: playerNick,
-          purchase_id: purchase.id,
-          action: 'gm_override_nick_used',
-          details: `Teste GM: nick "${playerNick}" já tinha bônus, override aplicado para validação`,
-        })
-      }
-
-      const { data: availableBonusPin } = await supabaseAdmin
-        .from('registration_bonus_pins')
-        .select('*')
-        .eq('is_assigned', false)
-        .limit(1)
-
-      if (!availableBonusPin || availableBonusPin.length === 0) {
-        console.log('No bonus PINs available')
-        await supabaseAdmin.from('bonus_logs').insert({
-          user_id: user.id,
-          nick: playerNick,
-          purchase_id: purchase.id,
-          action: 'blocked_no_pins',
-          details: 'Sem PINs de bônus disponíveis (teste GM)',
-        })
-      } else {
-        const pin = availableBonusPin[0]
-
-        const { error: assignBonusPinError } = await supabaseAdmin
-          .from('registration_bonus_pins')
-          .update({
-            is_assigned: true,
-            assigned_to: user.id,
-            assigned_at: new Date().toISOString(),
-          })
-          .eq('id', pin.id)
-          .eq('is_assigned', false)
-
-        if (assignBonusPinError) {
-          console.error('Error assigning bonus PIN:', assignBonusPinError)
-        } else {
-          const { data: existingUserBonus } = await supabaseAdmin
-            .from('user_registration_bonus')
-            .select('id')
-            .eq('user_id', user.id)
-            .maybeSingle()
-
-          if (existingUserBonus?.id) {
-            const { error: updateUserBonusError } = await supabaseAdmin
-              .from('user_registration_bonus')
-              .update({
-                pin_id: pin.id,
-                nick: playerNick,
-                claimed_at: new Date().toISOString(),
-              })
-              .eq('user_id', user.id)
-
-            if (updateUserBonusError) {
-              console.error('Error updating user_registration_bonus:', updateUserBonusError)
-            }
-          } else {
-            const { error: insertUserBonusError } = await supabaseAdmin
-              .from('user_registration_bonus')
-              .insert({
-                user_id: user.id,
-                pin_id: pin.id,
-                nick: playerNick,
-                claimed_at: new Date().toISOString(),
-              })
-
-            if (insertUserBonusError) {
-              console.error('Error inserting user_registration_bonus:', insertUserBonusError)
-            }
-          }
-
-          await supabaseAdmin.from('bonus_logs').insert({
-            user_id: user.id,
-            nick: playerNick,
-            purchase_id: purchase.id,
-            bonus_pin_id: pin.id,
-            bonus_pin_code: pin.pin_code,
-            action: 'granted',
-            details: `Bônus 30k concedido na primeira compra (teste GM). PIN: ${pin.pin_code}`,
-          })
-
-          assignedPinsDetails.push({ pinCode: pin.pin_code, currencyType: 'BONUS_30K' })
-          console.log('First purchase bonus granted. PIN:', pin.pin_code)
-        }
       }
     }
 
