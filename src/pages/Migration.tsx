@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Sword, Ribbon, AlertTriangle, Info, Copy, Check, Loader2, CreditCard, QrCode, MessageCircle } from "lucide-react";
+import { ArrowLeft, Sword, Award, AlertTriangle, Info, Copy, Check, Loader2, CreditCard, QrCode, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 const Migration = () => {
