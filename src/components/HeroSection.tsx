@@ -27,6 +27,7 @@ const HeroSection = () => {
   });
   const { theme } = useTheme();
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const isFuturista = theme === "futurista";
 
   useEffect(() => {
