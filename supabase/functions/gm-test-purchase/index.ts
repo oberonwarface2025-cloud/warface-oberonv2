@@ -302,7 +302,7 @@ Deno.serve(async (req) => {
               details: `Bônus 30k concedido na primeira compra (teste GM). PIN: ${pin.pin_code}`,
             })
 
-            assignedPinsDetails.push({ pinCode: pin.pin_code, currencyType: 'BONUS_30K' })
+            assignedPinsDetails.push({ pinCode: pin.pin_code, currencyType: 'BONUS 30K' })
             bonusSection = `\n🎁 *Bônus 1ª Compra:* ✅ Concedido\n🔑 PIN Bônus: \`${pin.pin_code}\`\n`
             console.log('First purchase bonus granted. PIN:', pin.pin_code)
           }
