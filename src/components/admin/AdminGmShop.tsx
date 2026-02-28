@@ -158,10 +158,12 @@ const AdminGmShop = () => {
 
     try {
       // Call the backend edge function - same flow as the payment webhook
+      const testWithBonus = (plan as any)._testWithBonus === true;
       const { data, error } = await supabase.functions.invoke("gm-test-purchase", {
         body: {
           shopPlanId: plan.id,
           selectedWeapons: plan.has_permanent_weapons ? weapons : null,
+          testWithBonus,
         },
       });
 
