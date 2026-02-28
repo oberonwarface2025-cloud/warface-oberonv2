@@ -1480,6 +1480,38 @@ const Shop = () => {
       </Dialog>
 
       {/* Nick Verification Modal */}
+      {/* Test Bonus Choice Dialog */}
+      <Dialog open={showTestBonusChoice} onOpenChange={setShowTestBonusChoice}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-orange-500" />
+              Tipo de Teste
+            </DialogTitle>
+            <DialogDescription>
+              Como deseja testar a compra do plano <strong>{selectedPlan?.name}</strong>?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 gap-3 pt-2">
+            <Button
+              onClick={() => handleTestBonusChoice(true)}
+              className="gap-2 bg-gradient-to-r from-primary to-yellow-500 hover:from-primary/90 hover:to-yellow-500/90"
+            >
+              <Sparkles className="w-4 h-4" />
+              Compra com Bônus (1ª compra + 30k)
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleTestBonusChoice(false)}
+              className="gap-2"
+            >
+              <Package className="w-4 h-4" />
+              Compra Normal (sem bônus)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <NickVerificationModal
         open={showNickVerification}
         onClose={async () => {
