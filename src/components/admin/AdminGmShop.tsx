@@ -289,6 +289,38 @@ const AdminGmShop = () => {
         />
       )}
 
+      {/* Bonus choice dialog */}
+      <Dialog open={showBonusChoice} onOpenChange={setShowBonusChoice}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Gift className="w-5 h-5 text-yellow-500" />
+              Tipo de Teste
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Como deseja testar a compra do plano <strong>{pendingPlanForChoice?.name}</strong>?
+          </p>
+          <div className="grid grid-cols-1 gap-3 pt-2">
+            <Button
+              onClick={() => handleBonusChoiceConfirm(true)}
+              className="gap-2 bg-gradient-to-r from-primary to-yellow-500 hover:from-primary/90 hover:to-yellow-500/90"
+            >
+              <Gift className="w-4 h-4" />
+              Compra com Bônus (1ª compra + 30k)
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleBonusChoiceConfirm(false)}
+              className="gap-2"
+            >
+              <Package className="w-4 h-4" />
+              Compra Normal (sem bônus)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={pinDialog} onOpenChange={setPinDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
