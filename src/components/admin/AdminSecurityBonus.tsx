@@ -347,41 +347,42 @@ const AdminSecurityBonus = () => {
                 </div>
               ) : (
                 <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Nick Usado</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Detalhes</TableHead>
-                      <TableHead>Data</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {fraudLogs.map((log) => {
-                      const profile = profilesMap.get(log.user_id);
-                      return (
-                        <TableRow key={log.id}>
-                          <TableCell>
-                            <Badge variant="destructive" className="gap-1">
-                              <ShieldAlert className="w-3 h-3" />
-                              FRAUDE BLOQUEADA
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="font-bold">{log.nick}</TableCell>
-                          <TableCell>
-                            <div className="text-sm">{profile?.email || log.user_id.slice(0, 8)}</div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-xs text-muted-foreground max-w-[300px] truncate">
-                              {log.details}
-                            </div>
-                          </TableCell>
-                          <TableCell>{format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                   <TableHeader>
+                     <TableRow>
+                       <TableHead>Status</TableHead>
+                       <TableHead>Nick Usado</TableHead>
+                       <TableHead>Email que Tentou Burlar</TableHead>
+                       <TableHead>Detalhes</TableHead>
+                       <TableHead>Data</TableHead>
+                     </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                     {fraudLogs.map((log) => {
+                       const profile = profilesMap.get(log.user_id);
+                       return (
+                         <TableRow key={log.id} className="bg-destructive/5">
+                           <TableCell>
+                             <Badge variant="destructive" className="gap-1">
+                               <ShieldAlert className="w-3 h-3" />
+                               FRAUDE BLOQUEADA
+                             </Badge>
+                           </TableCell>
+                           <TableCell className="font-bold text-destructive">{log.nick}</TableCell>
+                           <TableCell>
+                             <div className="text-sm font-medium">{profile?.email || log.user_id.slice(0, 8)}</div>
+                             <div className="text-xs text-muted-foreground">ID: {log.user_id.slice(0, 8)}...</div>
+                           </TableCell>
+                           <TableCell>
+                             <div className="text-xs max-w-[400px] whitespace-pre-wrap">
+                               {log.details}
+                             </div>
+                           </TableCell>
+                           <TableCell>{format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</TableCell>
+                         </TableRow>
+                       );
+                     })}
+                   </TableBody>
+                 </Table>
               )}
             </CardContent>
           </Card>
