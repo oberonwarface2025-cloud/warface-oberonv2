@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  Coins, Crown, Sword, ShieldAlert, Loader2, Check, User, Package, Copy
+  Coins, Crown, Sword, ShieldAlert, Loader2, Check, User, Package, Copy, Gift
 } from "lucide-react";
 import { GpIcon } from "@/components/icons/GpIcon";
 import { toast } from "sonner";
