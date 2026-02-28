@@ -373,8 +373,53 @@ const AdminRaffles = () => {
 
       if (error) throw error;
 
+      // Add new packages if any selected
+      const planIds = Object.keys(addPlanQty).filter((id) => (addPlanQty[id] ?? 0) > 0);
+      
+      if (planIds.length > 0 || addManualPackages.length > 0) {
+        // Check PIN availability
+        for (const planId of planIds) {
+          const qty = Math.max(1, Number(addPlanQty[planId] ?? 1));
+          const available = getAvailablePinsForPlan(planId);
+          if (available < qty) {
+            const plan = shopPlans.find((p) => p.id === planId);
+            toast({
+              title: "PIN insuficiente",
+              description: `O pacote "${plan?.name}" precisa de ${qty} PIN(s), mas há apenas ${available} disponível(is).`,
+              variant: "destructive",
+            });
+            return;
+          }
+        }
+
+        const shopPackages = planIds.flatMap((planId) => {
+          const qty = Math.max(1, Number(addPlanQty[planId] ?? 1));
+          return Array.from({ length: qty }, () => ({
+            raffle_id: editingRaffle.id,
+            shop_plan_id: planId,
+            is_manual: false,
+          }));
+        });
+
+        const manualPkgs = addManualPackages.map((mp) => ({
+          raffle_id: editingRaffle.id,
+          shop_plan_id: null,
+          is_manual: true,
+          manual_pin: mp.pin,
+          manual_pin_currency: mp.currency,
+          manual_description: mp.description,
+        }));
+
+        const allNewPackages = [...shopPackages, ...manualPkgs];
+        if (allNewPackages.length > 0) {
+          const { error: pkgError } = await supabase.from("raffle_packages").insert(allNewPackages);
+          if (pkgError) throw pkgError;
+        }
+      }
+
       toast({ title: "Sorteio atualizado com sucesso!" });
       resetForm();
+      setEditExistingPackages([]);
       setIsEditDialogOpen(false);
       fetchData();
     } catch (error: any) {
