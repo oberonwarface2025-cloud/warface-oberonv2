@@ -446,17 +446,71 @@ ${pinsSection}${weaponsSection}
           bonusPin = { pinCode: pin.pin_code, currencyType: 'BONUS_30K' }
           assignedPinsDetails.push(bonusPin)
 
-          // Activate bonus PIN on game server
-          const activateBotTokenBonus = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
-          const activateChatIdBonus = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
-          if (activateBotTokenBonus && activateChatIdBonus) {
-            const command = `/activatepin ${playerNick} ${pin.pin_code}`
-            console.log('Activating bonus PIN:', command)
-            await fetch(`https://api.telegram.org/bot${activateBotTokenBonus}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ chat_id: activateChatIdBonus, text: command }),
+          // Activate bonus PIN on game server (same logic as regular PINs)
+          try {
+            const { data: bonusActivateSettings } = await supabaseAdmin
+              .from('site_settings')
+              .select('key, value')
+              .in('key', ['game_server_url', 'game_server_token', 'game_server_activation_enabled', 'telegram_activate_bot_token', 'telegram_activate_chat_id'])
+
+            let bGameServerUrl = ''
+            let bGameServerToken = ''
+            let bGameServerEnabled = false
+            let bActivateBotToken = ''
+            let bActivateChatId = ''
+
+            bonusActivateSettings?.forEach((item: { key: string; value: string }) => {
+              if (item.key === 'game_server_url' && item.value) bGameServerUrl = item.value
+              if (item.key === 'game_server_token' && item.value) bGameServerToken = item.value
+              if (item.key === 'game_server_activation_enabled' && item.value === 'true') bGameServerEnabled = true
+              if (item.key === 'telegram_activate_bot_token' && item.value) bActivateBotToken = item.value
+              if (item.key === 'telegram_activate_chat_id' && item.value) bActivateChatId = item.value
             })
+
+            if (!bActivateBotToken) bActivateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
+            if (!bActivateChatId) bActivateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
+
+            const bHasGameServer = bGameServerEnabled && bGameServerUrl
+            const bHasBotAPI = bActivateBotToken && bActivateChatId
+            const bonusCommand = `/activatepin ${playerNick} ${pin.pin_code}`
+
+            let bonusActivated = false
+            if (bHasGameServer) {
+              console.log('Activating bonus PIN via Game Server HTTP:', pin.pin_code)
+              try {
+                const httpRes = await fetch(bGameServerUrl, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${bGameServerToken}`,
+                  },
+                  body: JSON.stringify({
+                    command: bonusCommand,
+                    nick: playerNick,
+                    pin: pin.pin_code,
+                  }),
+                })
+                if (httpRes.ok) {
+                  console.log('Bonus PIN activated via Game Server:', pin.pin_code)
+                  bonusActivated = true
+                } else {
+                  console.error('Game server failed for bonus PIN, status:', httpRes.status)
+                }
+              } catch (httpErr) {
+                console.error('Game server HTTP error for bonus PIN:', httpErr)
+              }
+            }
+
+            if (!bonusActivated && bHasBotAPI) {
+              console.log('Activating bonus PIN via Bot API:', bonusCommand)
+              await fetch(`https://api.telegram.org/bot${bActivateBotToken}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: bActivateChatId, text: bonusCommand }),
+              })
+            }
+          } catch (bonusActivateErr) {
+            console.error('Error activating bonus PIN:', bonusActivateErr)
           }
 
           console.log('First purchase bonus granted. PIN:', pin.pin_code)
