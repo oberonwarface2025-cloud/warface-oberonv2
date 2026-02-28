@@ -785,6 +785,11 @@ const AdminRegistrationBonus = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Logs Tab */}
+        <TabsContent value="logs">
+          <BonusLogsTab />
+        </TabsContent>
       </Tabs>
     </div>
   );
