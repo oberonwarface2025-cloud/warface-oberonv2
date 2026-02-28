@@ -34,22 +34,18 @@ const clearPWACache = async () => {
 };
 
 // Detect environment
-const isLovablePreview = window.location.hostname.includes("lovableproject.com") || 
-                          window.location.hostname.includes("lovable.app");
 const PRIMARY_DOMAIN = "oberonproject.com.br";
+const currentHost = window.location.hostname;
 
-// Redirect from old domains to new primary domain
-if (window.location.hostname === "warface-oberonv2.lovable.app" || 
-    window.location.hostname === "warface-oberonv2.vercel.app" ||
-    window.location.hostname === "projectoberon.vercel.com.br" ||
-    window.location.hostname === "oberonproject.vercel.app" ||
-    window.location.hostname.includes("vercel.app")) {
-  window.location.replace("https://" + PRIMARY_DOMAIN + window.location.pathname + window.location.search + window.location.hash);
-} else if (isLovablePreview) {
-  // Clear cache then render on Lovable preview
-  clearPWACache().then(() => {
-    createRoot(document.getElementById("root")!).render(<App />);
-  });
+const isLocalhost = currentHost === "localhost" || currentHost === "127.0.0.1";
+const isLovablePreview = currentHost.includes("id-preview--") || currentHost.includes("lovableproject.com");
+const isPrimaryDomain = currentHost === PRIMARY_DOMAIN || currentHost === `www.${PRIMARY_DOMAIN}`;
+
+// Force all non-primary production hosts to canonical domain
+const shouldRedirectToPrimary = !isPrimaryDomain && !isLocalhost && !isLovablePreview;
+
+if (shouldRedirectToPrimary) {
+  window.location.replace(`https://${PRIMARY_DOMAIN}${window.location.pathname}${window.location.search}${window.location.hash}`);
 } else {
   // Always render immediately, then clean up caches in background
   createRoot(document.getElementById("root")!).render(<App />);
