@@ -114,6 +114,7 @@ const AdminRaffles = () => {
   const [addManualDescription, setAddManualDescription] = useState("");
   const [addManualPin, setAddManualPin] = useState("");
   const [addManualCurrency, setAddManualCurrency] = useState("CASH");
+  const [editExistingPackages, setEditExistingPackages] = useState<RafflePackage[]>([]);
 
   // Form state
   const [formTitle, setFormTitle] = useState("");
