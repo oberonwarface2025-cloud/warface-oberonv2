@@ -548,7 +548,7 @@ const Shop = () => {
 
   // Admin test purchase function - shows nick verification first
   const handleTestPurchase = (plan: ShopPlan) => {
-    if (!user || !isAdmin) return;
+    if (!user || !isAdmin || !hasFinancialAccess) return;
     setSelectedPlan(plan);
     setSelectedWeapons([]);
     setShowTestBonusChoice(true);
