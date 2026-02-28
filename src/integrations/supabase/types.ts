@@ -684,6 +684,87 @@ export type Database = {
         }
         Relationships: []
       }
+      migration_orders: {
+        Row: {
+          created_at: string
+          id: string
+          nick: string
+          payment_id: string | null
+          payment_status: string
+          qr_code: string | null
+          qr_code_base64: string | null
+          ribbon_count: number
+          status: string
+          total_price: number
+          updated_at: string
+          user_id: string
+          weapon_count: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          nick: string
+          payment_id?: string | null
+          payment_status?: string
+          qr_code?: string | null
+          qr_code_base64?: string | null
+          ribbon_count?: number
+          status?: string
+          total_price?: number
+          updated_at?: string
+          user_id: string
+          weapon_count?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nick?: string
+          payment_id?: string | null
+          payment_status?: string
+          qr_code?: string | null
+          qr_code_base64?: string | null
+          ribbon_count?: number
+          status?: string
+          total_price?: number
+          updated_at?: string
+          user_id?: string
+          weapon_count?: number
+        }
+        Relationships: []
+      }
+      migration_settings: {
+        Row: {
+          discord_notice: string | null
+          id: string
+          is_enabled: boolean
+          migration_days: number
+          ribbon_price: number
+          updated_at: string
+          updated_by: string | null
+          weapon_price: number
+        }
+        Insert: {
+          discord_notice?: string | null
+          id?: string
+          is_enabled?: boolean
+          migration_days?: number
+          ribbon_price?: number
+          updated_at?: string
+          updated_by?: string | null
+          weapon_price?: number
+        }
+        Update: {
+          discord_notice?: string | null
+          id?: string
+          is_enabled?: boolean
+          migration_days?: number
+          ribbon_price?: number
+          updated_at?: string
+          updated_by?: string | null
+          weapon_price?: number
+        }
+        Relationships: []
+      }
       news: {
         Row: {
           category: string
