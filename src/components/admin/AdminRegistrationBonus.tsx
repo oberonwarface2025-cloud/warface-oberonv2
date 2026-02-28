@@ -505,6 +505,7 @@ const AdminRegistrationBonus = () => {
           <TabsList>
             <TabsTrigger value="pins">PINs de Bônus</TabsTrigger>
             <TabsTrigger value="users">Usuários Bonificados</TabsTrigger>
+            <TabsTrigger value="logs">Logs de Bônus</TabsTrigger>
           </TabsList>
           <div className="flex items-center gap-2 flex-wrap">
             {selectedPins.size > 0 && (
