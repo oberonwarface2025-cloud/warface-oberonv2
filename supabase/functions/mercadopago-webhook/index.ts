@@ -627,6 +627,27 @@ Deno.serve(async (req) => {
       // Determine payment method
       const paymentMethod = paymentData.payment_method_id === 'pix' ? 'pix' : 'card'
 
+      // Check if this is a migration order
+      const externalRefRaw = paymentData.external_reference || '';
+      if (typeof externalRefRaw === 'string' && externalRefRaw.startsWith('migration_')) {
+        const migrationOrderId = externalRefRaw.replace('migration_', '');
+        console.log('Processing migration order:', migrationOrderId);
+        
+        if (paymentData.status === 'approved') {
+          await supabaseAdmin
+            .from('migration_orders')
+            .update({ 
+              payment_status: 'approved',
+              payment_id: String(paymentId),
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', migrationOrderId);
+          console.log('Migration order approved:', migrationOrderId);
+        }
+        
+        return new Response('OK', { status: 200, headers: corsHeaders });
+      }
+
       // Find the purchase by payment_id or external_reference
       let purchase = null;
 
