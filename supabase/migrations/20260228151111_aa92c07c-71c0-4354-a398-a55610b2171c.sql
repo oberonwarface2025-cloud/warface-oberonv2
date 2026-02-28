@@ -1,0 +1,1 @@
+ALTER TABLE public.shop_plans ADD COLUMN admin_only boolean NOT NULL DEFAULT false;
