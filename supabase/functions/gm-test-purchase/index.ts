@@ -270,7 +270,111 @@ ${pinsSection}${weaponsSection}
       }
     }
 
-    // 6. Auto-activate PINs - ALWAYS for GM test (same logic as webhook)
+    // 6. Process first purchase bonus for GM test (included in same activation batch)
+    if (testWithBonus && playerNick && playerNick !== 'Não informado') {
+      console.log('Processing first purchase bonus for GM test. Nick:', playerNick)
+
+      const { data: existingBonusByNick } = await supabaseAdmin
+        .from('bonus_logs')
+        .select('id')
+        .eq('nick', playerNick)
+        .eq('action', 'granted')
+        .limit(1)
+
+      // GM test override: allow bônus again for validation even if nick already used
+      if (existingBonusByNick && existingBonusByNick.length > 0) {
+        console.log('GM test override: nick already had bonus, granting again for test')
+        await supabaseAdmin.from('bonus_logs').insert({
+          user_id: user.id,
+          nick: playerNick,
+          purchase_id: purchase.id,
+          action: 'gm_override_nick_used',
+          details: `Teste GM: nick "${playerNick}" já tinha bônus, override aplicado para validação`,
+        })
+      }
+
+      const { data: availableBonusPin } = await supabaseAdmin
+        .from('registration_bonus_pins')
+        .select('*')
+        .eq('is_assigned', false)
+        .limit(1)
+
+      if (!availableBonusPin || availableBonusPin.length === 0) {
+        console.log('No bonus PINs available')
+        await supabaseAdmin.from('bonus_logs').insert({
+          user_id: user.id,
+          nick: playerNick,
+          purchase_id: purchase.id,
+          action: 'blocked_no_pins',
+          details: 'Sem PINs de bônus disponíveis (teste GM)',
+        })
+      } else {
+        const pin = availableBonusPin[0]
+
+        const { error: assignBonusPinError } = await supabaseAdmin
+          .from('registration_bonus_pins')
+          .update({
+            is_assigned: true,
+            assigned_to: user.id,
+            assigned_at: new Date().toISOString(),
+          })
+          .eq('id', pin.id)
+          .eq('is_assigned', false)
+
+        if (assignBonusPinError) {
+          console.error('Error assigning bonus PIN:', assignBonusPinError)
+        } else {
+          const { data: existingUserBonus } = await supabaseAdmin
+            .from('user_registration_bonus')
+            .select('id')
+            .eq('user_id', user.id)
+            .maybeSingle()
+
+          if (existingUserBonus?.id) {
+            const { error: updateUserBonusError } = await supabaseAdmin
+              .from('user_registration_bonus')
+              .update({
+                pin_id: pin.id,
+                nick: playerNick,
+                claimed_at: new Date().toISOString(),
+              })
+              .eq('user_id', user.id)
+
+            if (updateUserBonusError) {
+              console.error('Error updating user_registration_bonus:', updateUserBonusError)
+            }
+          } else {
+            const { error: insertUserBonusError } = await supabaseAdmin
+              .from('user_registration_bonus')
+              .insert({
+                user_id: user.id,
+                pin_id: pin.id,
+                nick: playerNick,
+                claimed_at: new Date().toISOString(),
+              })
+
+            if (insertUserBonusError) {
+              console.error('Error inserting user_registration_bonus:', insertUserBonusError)
+            }
+          }
+
+          await supabaseAdmin.from('bonus_logs').insert({
+            user_id: user.id,
+            nick: playerNick,
+            purchase_id: purchase.id,
+            bonus_pin_id: pin.id,
+            bonus_pin_code: pin.pin_code,
+            action: 'granted',
+            details: `Bônus 30k concedido na primeira compra (teste GM). PIN: ${pin.pin_code}`,
+          })
+
+          assignedPinsDetails.push({ pinCode: pin.pin_code, currencyType: 'BONUS_30K' })
+          console.log('First purchase bonus granted. PIN:', pin.pin_code)
+        }
+      }
+    }
+
+    // 7. Auto-activate PINs - ALWAYS for GM test (includes bonus when granted)
     if (assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
       console.log('Activating PINs for GM test purchase. Nick:', playerNick)
       try {
@@ -367,154 +471,6 @@ ${pinsSection}${weaponsSection}
         }
       } catch (activateError) {
         console.error('Error during auto-activation:', activateError)
-      }
-    }
-
-    // 7. Process first purchase bonus if testWithBonus is enabled
-    let bonusPin: { pinCode: string; currencyType: string } | null = null
-    if (testWithBonus && playerNick && playerNick !== 'Não informado') {
-      console.log('Processing first purchase bonus for GM test. Nick:', playerNick)
-
-      // Check if nick already received bonus
-      const { data: existingBonusByNick } = await supabaseAdmin
-        .from('bonus_logs')
-        .select('id')
-        .eq('nick', playerNick)
-        .eq('action', 'granted')
-        .limit(1)
-
-      if (existingBonusByNick && existingBonusByNick.length > 0) {
-        console.log('Nick already received bonus, logging blocked attempt')
-        await supabaseAdmin.from('bonus_logs').insert({
-          user_id: user.id,
-          nick: playerNick,
-          purchase_id: purchase.id,
-          action: 'blocked_nick_used',
-          details: `Nick "${playerNick}" já recebeu bônus anteriormente (teste GM)`,
-        })
-      } else {
-        // Get available bonus PIN
-        const { data: availableBonusPin } = await supabaseAdmin
-          .from('registration_bonus_pins')
-          .select('*')
-          .eq('is_assigned', false)
-          .limit(1)
-
-        if (!availableBonusPin || availableBonusPin.length === 0) {
-          console.log('No bonus PINs available')
-          await supabaseAdmin.from('bonus_logs').insert({
-            user_id: user.id,
-            nick: playerNick,
-            purchase_id: purchase.id,
-            action: 'blocked_no_pins',
-            details: 'Sem PINs de bônus disponíveis (teste GM)',
-          })
-        } else {
-          const pin = availableBonusPin[0]
-
-          // Assign the bonus PIN
-          await supabaseAdmin
-            .from('registration_bonus_pins')
-            .update({
-              is_assigned: true,
-              assigned_to: user.id,
-              assigned_at: new Date().toISOString(),
-            })
-            .eq('id', pin.id)
-
-          // Update user_registration_bonus
-          await supabaseAdmin
-            .from('user_registration_bonus')
-            .upsert({
-              user_id: user.id,
-              pin_id: pin.id,
-              nick: playerNick,
-              claimed_at: new Date().toISOString(),
-            }, { onConflict: 'user_id' })
-
-          // Log success
-          await supabaseAdmin.from('bonus_logs').insert({
-            user_id: user.id,
-            nick: playerNick,
-            purchase_id: purchase.id,
-            bonus_pin_id: pin.id,
-            bonus_pin_code: pin.pin_code,
-            action: 'granted',
-            details: `Bônus 30k concedido na primeira compra (teste GM). PIN: ${pin.pin_code}`,
-          })
-
-          bonusPin = { pinCode: pin.pin_code, currencyType: 'BONUS_30K' }
-          assignedPinsDetails.push(bonusPin)
-
-          // Activate bonus PIN on game server (same logic as regular PINs)
-          try {
-            const { data: bonusActivateSettings } = await supabaseAdmin
-              .from('site_settings')
-              .select('key, value')
-              .in('key', ['game_server_url', 'game_server_token', 'game_server_activation_enabled', 'telegram_activate_bot_token', 'telegram_activate_chat_id'])
-
-            let bGameServerUrl = ''
-            let bGameServerToken = ''
-            let bGameServerEnabled = false
-            let bActivateBotToken = ''
-            let bActivateChatId = ''
-
-            bonusActivateSettings?.forEach((item: { key: string; value: string }) => {
-              if (item.key === 'game_server_url' && item.value) bGameServerUrl = item.value
-              if (item.key === 'game_server_token' && item.value) bGameServerToken = item.value
-              if (item.key === 'game_server_activation_enabled' && item.value === 'true') bGameServerEnabled = true
-              if (item.key === 'telegram_activate_bot_token' && item.value) bActivateBotToken = item.value
-              if (item.key === 'telegram_activate_chat_id' && item.value) bActivateChatId = item.value
-            })
-
-            if (!bActivateBotToken) bActivateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
-            if (!bActivateChatId) bActivateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
-
-            const bHasGameServer = bGameServerEnabled && bGameServerUrl
-            const bHasBotAPI = bActivateBotToken && bActivateChatId
-            const bonusCommand = `/activatepin ${playerNick} ${pin.pin_code}`
-
-            let bonusActivated = false
-            if (bHasGameServer) {
-              console.log('Activating bonus PIN via Game Server HTTP:', pin.pin_code)
-              try {
-                const httpRes = await fetch(bGameServerUrl, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${bGameServerToken}`,
-                  },
-                  body: JSON.stringify({
-                    command: bonusCommand,
-                    nick: playerNick,
-                    pin: pin.pin_code,
-                  }),
-                })
-                if (httpRes.ok) {
-                  console.log('Bonus PIN activated via Game Server:', pin.pin_code)
-                  bonusActivated = true
-                } else {
-                  console.error('Game server failed for bonus PIN, status:', httpRes.status)
-                }
-              } catch (httpErr) {
-                console.error('Game server HTTP error for bonus PIN:', httpErr)
-              }
-            }
-
-            if (!bonusActivated && bHasBotAPI) {
-              console.log('Activating bonus PIN via Bot API:', bonusCommand)
-              await fetch(`https://api.telegram.org/bot${bActivateBotToken}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chat_id: bActivateChatId, text: bonusCommand }),
-              })
-            }
-          } catch (bonusActivateErr) {
-            console.error('Error activating bonus PIN:', bonusActivateErr)
-          }
-
-          console.log('First purchase bonus granted. PIN:', pin.pin_code)
-        }
       }
     }
 
