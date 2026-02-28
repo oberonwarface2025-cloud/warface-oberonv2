@@ -1523,10 +1523,134 @@ const AdminRaffles = () => {
           <div className="space-y-6 py-4">
             {/* Packages */}
             <div>
-              <h4 className="font-semibold mb-3 flex items-center gap-2">
-                <Gift className="w-4 h-4" />
-                Pacotes do Sorteio ({rafflePackages.length})
-              </h4>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Gift className="w-4 h-4" />
+                  Pacotes do Sorteio ({rafflePackages.length})
+                </h4>
+                {selectedRaffle && (selectedRaffle.status === "active" || selectedRaffle.status === "pending") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsAddPackageOpen(!isAddPackageOpen)}
+                    className="gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Adicionar Pacotes
+                  </Button>
+                )}
+              </div>
+
+              {/* Add packages form - shown inline */}
+              {isAddPackageOpen && selectedRaffle && (selectedRaffle.status === "active" || selectedRaffle.status === "pending") && (
+                <div className="border border-primary/30 rounded-lg p-4 space-y-4 mb-4 bg-primary/5">
+                  <h5 className="font-semibold text-sm">Adicionar Novos Pacotes</h5>
+
+                  {/* Shop plans */}
+                  <div className="space-y-2">
+                    <Label className="text-xs">Pacotes da Loja</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                      {shopPlans.map((plan) => {
+                        const available = getAvailablePinsForPlan(plan.id);
+                        const checked = !!addPlanQty[plan.id];
+                        const qty = addPlanQty[plan.id] ?? 1;
+
+                        return (
+                          <div
+                            key={plan.id}
+                            className={`p-2 rounded border text-sm ${checked ? "border-primary bg-primary/5" : "border-border"} ${available === 0 ? "opacity-50" : ""}`}
+                          >
+                            <div className="flex items-start gap-2">
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={() => {
+                                  setAddPlanQty((prev) => {
+                                    if (prev[plan.id]) {
+                                      const next = { ...prev };
+                                      delete next[plan.id];
+                                      return next;
+                                    }
+                                    return { ...prev, [plan.id]: 1 };
+                                  });
+                                }}
+                                disabled={available === 0}
+                              />
+                              <div className="flex-1">
+                                <span className="font-medium text-xs">{plan.name}</span>
+                                <div className="text-xs text-muted-foreground">
+                                  {plan.cash_amount > 0 && `${plan.cash_amount} CASH `}
+                                  {plan.gp_amount > 0 && `${plan.gp_amount} GP `}
+                                  {plan.crown_amount > 0 && `${plan.crown_amount} Crown`}
+                                </div>
+                                <Badge variant={available > 0 ? "secondary" : "destructive"} className="text-xs mt-1">
+                                  {available} PIN(s)
+                                </Badge>
+                              </div>
+                            </div>
+                            {checked && (
+                              <div className="mt-2">
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={available || 1}
+                                  value={qty}
+                                  onChange={(e) => {
+                                    const next = Math.max(1, Number(e.target.value || 1));
+                                    setAddPlanQty((prev) => ({ ...prev, [plan.id]: next }));
+                                  }}
+                                  className="h-7 text-xs"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Manual PINs */}
+                  <div className="space-y-2 border-t pt-3">
+                    <Label className="text-xs flex items-center gap-1">
+                      <Gift className="w-3 h-3" />
+                      PINs Manuais
+                    </Label>
+                    {addManualPackages.length > 0 && (
+                      <div className="space-y-1">
+                        {addManualPackages.map((mp, idx) => (
+                          <div key={idx} className="flex items-center justify-between p-2 bg-muted/50 rounded text-xs">
+                            <span>{mp.description} — <code>{mp.pin}</code> ({mp.currency})</span>
+                            <Button variant="ghost" size="sm" className="h-6 px-1 text-destructive" onClick={() => setAddManualPackages((prev) => prev.filter((_, i) => i !== idx))}>
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-4 gap-2">
+                      <Input placeholder="Descrição" value={addManualDescription} onChange={(e) => setAddManualDescription(e.target.value)} className="col-span-2 h-8 text-xs" />
+                      <Input placeholder="PIN" value={addManualPin} onChange={(e) => setAddManualPin(e.target.value)} className="h-8 text-xs" />
+                      <Button variant="outline" size="sm" onClick={addManualPackageToActive} className="h-8 text-xs">
+                        <Plus className="w-3 h-3 mr-1" /> Add
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 justify-end">
+                    <Button variant="outline" size="sm" onClick={() => {
+                      setIsAddPackageOpen(false);
+                      setAddPlanQty({});
+                      setAddManualPackages([]);
+                    }}>
+                      Cancelar
+                    </Button>
+                    <Button size="sm" onClick={handleAddPackagesToRaffle} className="gap-1">
+                      <Plus className="w-3 h-3" />
+                      Confirmar Adição
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2">
                 {rafflePackages.map((pkg) => (
                   <div
@@ -1553,14 +1677,37 @@ const AdminRaffles = () => {
                         </>
                       )}
                     </div>
-                    {pkg.winner_user_id ? (
-                      <Badge className="bg-green-500">
-                        <Trophy className="w-3 h-3 mr-1" />
-                        Sorteado
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">Aguardando</Badge>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {pkg.winner_user_id ? (
+                        <Badge className="bg-green-500">
+                          <Trophy className="w-3 h-3 mr-1" />
+                          Sorteado
+                        </Badge>
+                      ) : (
+                        <>
+                          <Badge variant="secondary">Aguardando</Badge>
+                          {selectedRaffle && (selectedRaffle.status === "active" || selectedRaffle.status === "pending") && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-destructive hover:text-destructive"
+                              onClick={async () => {
+                                try {
+                                  const { error } = await supabase.from("raffle_packages").delete().eq("id", pkg.id);
+                                  if (error) throw error;
+                                  setRafflePackages((prev) => prev.filter((p) => p.id !== pkg.id));
+                                  toast({ title: "Pacote removido" });
+                                } catch (error: any) {
+                                  toast({ title: "Erro ao remover", description: error.message, variant: "destructive" });
+                                }
+                              }}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
