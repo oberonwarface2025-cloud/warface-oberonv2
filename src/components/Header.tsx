@@ -107,7 +107,6 @@ const Header = () => {
   const mainPageLinks = [
     { to: "/shop", label: t("nav.shop"), icon: Crown },
     { to: "/bans", label: t("nav.bans"), icon: Ban },
-    { to: "/weapons", label: t("nav.weapons"), icon: Sword },
   ];
 
   // Link para sorteios (página dedicada)
