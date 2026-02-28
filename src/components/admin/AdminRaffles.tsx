@@ -478,6 +478,7 @@ const AdminRaffles = () => {
         setParticipants([]);
       }
 
+      setIsAddPackageOpen(false);
       setIsViewDialogOpen(true);
     } catch (error: any) {
       toast({
