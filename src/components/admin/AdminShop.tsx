@@ -413,6 +413,7 @@ const AdminShop = () => {
       has_permanent_weapons: plan.has_permanent_weapons || false,
       weapon_count: (plan.weapon_count || 1).toString(),
       auto_activate: plan.auto_activate || false,
+      admin_only: plan.admin_only || false,
     });
     setIsDialogOpen(true);
   };
