@@ -111,6 +111,7 @@ const AdminShop = () => {
     has_permanent_weapons: false,
     weapon_count: "1",
     auto_activate: false,
+    admin_only: false,
   });
 
   // Coupon states
