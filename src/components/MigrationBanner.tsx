@@ -26,7 +26,7 @@ const MigrationBanner = () => {
   if (loading || !isEnabled || dismissed) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 animate-fade-in">
+    <div className="fixed bottom-6 left-6 z-40 animate-fade-in">
       <div className="relative group">
         <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-500 to-primary rounded-xl blur opacity-60 group-hover:opacity-100 transition duration-500 animate-pulse" />
         <div className="relative bg-card border border-border/50 rounded-xl p-4 shadow-2xl max-w-xs">
