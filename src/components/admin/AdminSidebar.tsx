@@ -55,7 +55,7 @@ const menuItems: MenuItem[] = [
   { id: "settings", label: "Configurações", icon: Settings, category: "Sistema", requiresFinancial: true },
   { id: "theme", label: "Tema", icon: Palette, category: "Sistema", requiresFinancial: true },
   { id: "login-stats", label: "Login Stats", icon: LogIn, category: "Sistema", requiresFinancial: true },
-  { id: "registration-bonus", label: "Bônus Registro", icon: PartyPopper, category: "Sistema", requiresFinancial: true },
+  { id: "registration-bonus", label: "Bônus Registro", icon: PartyPopper, category: "Sistema" },
   { id: "security-bonus", label: "Anti-Multiconta", icon: ShieldAlert, category: "Sistema", requiresFinancial: true },
   
   // Financeiro
