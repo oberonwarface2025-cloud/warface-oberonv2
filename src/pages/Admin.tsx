@@ -105,6 +105,12 @@ const Admin = () => {
   const currentTab = tabTitles[activeTab] || { title: "Admin", description: "" };
 
   const renderContent = () => {
+    // Financial-only tabs
+    const financialTabs = ["settings", "theme", "login-stats", "registration-bonus", "security-bonus", "financial", "shop", "sponsor", "vip-plan", "pins", "history", "notifications", "weapons", "featured", "weapon-voting", "chatbot", "gm-shop"];
+    if (financialTabs.includes(activeTab) && !hasFinancialAccess) {
+      return <div className="text-center text-muted-foreground py-12">Sem permissão para acessar esta seção.</div>;
+    }
+
     switch (activeTab) {
       case "settings":
         return <AdminSettings />;
@@ -117,21 +123,21 @@ const Admin = () => {
       case "security-bonus":
         return <AdminSecurityBonus />;
       case "financial":
-        return hasFinancialAccess ? <AdminFinancial /> : null;
+        return <AdminFinancial />;
       case "shop":
-        return hasFinancialAccess ? <AdminShop /> : null;
+        return <AdminShop />;
       case "sponsor":
-        return hasFinancialAccess ? <AdminSponsor /> : null;
+        return <AdminSponsor />;
       case "vip-plan":
-        return hasFinancialAccess ? <AdminVipPlan /> : null;
+        return <AdminVipPlan />;
       case "pins":
-        return hasFinancialAccess ? <AdminPins /> : null;
+        return <AdminPins />;
       case "history":
-        return hasFinancialAccess ? <AdminHistory /> : null;
+        return <AdminHistory />;
       case "raffles":
         return hasRaffleAccess ? <AdminRaffles /> : null;
       case "notifications":
-        return hasFinancialAccess ? <AdminNotificationLogs /> : null;
+        return <AdminNotificationLogs />;
       case "expenses":
         return hasExpenseAccess ? <AdminExpenses /> : null;
       case "expense-access":
