@@ -2,6 +2,7 @@ import { Download, Play, Target, Crosshair, Map, Server, ArrowRightLeft } from "
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
