@@ -92,15 +92,17 @@ const AdminSecurityBonus = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [secRes, ipRes, blockedRes] = await Promise.all([
+      const [secRes, ipRes, blockedRes, fraudRes] = await Promise.all([
         supabase.from("registration_security").select("*").order("created_at", { ascending: false }),
         supabase.from("ip_allowlist").select("*").order("created_at", { ascending: false }),
         supabase.from("user_registration_bonus").select("*").eq("is_blocked", true).order("claimed_at", { ascending: false }),
+        supabase.from("bonus_logs").select("*").eq("action", "blocked_nick_used").order("created_at", { ascending: false }),
       ]);
 
       setSecurityRecords(secRes.data || []);
       setIpRecords(ipRes.data || []);
       setBlockedBonuses(blockedRes.data || []);
+      setFraudLogs(fraudRes.data || []);
 
       // Fetch profiles for all user_ids
       const allUserIds = new Set<string>();
