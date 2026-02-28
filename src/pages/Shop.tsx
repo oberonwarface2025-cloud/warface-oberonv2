@@ -551,6 +551,12 @@ const Shop = () => {
     if (!user || !isAdmin) return;
     setSelectedPlan(plan);
     setSelectedWeapons([]);
+    setShowTestBonusChoice(true);
+  };
+
+  const handleTestBonusChoice = (withBonus: boolean) => {
+    setShowTestBonusChoice(false);
+    setTestWithBonus(withBonus);
     setPendingTestPurchase(true);
     setShowNickVerification(true);
   };
