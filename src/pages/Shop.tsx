@@ -92,6 +92,8 @@ const Shop = () => {
   const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
   const [pendingPaymentMethod, setPendingPaymentMethod] = useState<'pix' | 'card' | 'test' | null>(null);
   const [pendingTestPurchase, setPendingTestPurchase] = useState(false);
+  const [showTestBonusChoice, setShowTestBonusChoice] = useState(false);
+  const [testWithBonus, setTestWithBonus] = useState(false);
   
   // Coupon states
   const [couponCode, setCouponCode] = useState("");
