@@ -1,5 +1,8 @@
 {
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
+    { "source": "/robots.txt", "destination": "/robots.txt" },
+    { "source": "/googlec8385695cb00e72d.html", "destination": "/googlec8385695cb00e72d.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
