@@ -892,6 +892,19 @@ const AdminShop = () => {
                     />
                     <Label htmlFor="is_active">Plano Ativo</Label>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="admin_only"
+                      checked={formData.admin_only}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, admin_only: checked })
+                      }
+                    />
+                    <Label htmlFor="admin_only" className="flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-yellow-500" />
+                      Visível apenas para Admin
+                    </Label>
+                  </div>
                   <div className="space-y-3 p-3 bg-orange-500/10 border border-orange-500/30 rounded-lg">
                     <div className="flex items-center gap-2">
                       <Switch
