@@ -1,14 +1,18 @@
-import { ArrowRightLeft, X } from "lucide-react";
+import { ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const MigrationBanner = () => {
   const navigate = useNavigate();
-  const [dismissed, setDismissed] = useState(false);
+  const { theme } = useTheme();
   const [isEnabled, setIsEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const isFuturista = theme === "futurista";
+  const isCombat = theme === "combat";
 
   useEffect(() => {
     const fetchEnabled = async () => {
@@ -23,40 +27,58 @@ const MigrationBanner = () => {
     fetchEnabled();
   }, []);
 
-  if (loading || !isEnabled || dismissed) return null;
+  if (loading || !isEnabled) return null;
 
   return (
-    <div className="fixed bottom-6 left-6 z-40 animate-fade-in">
-      <div className="relative group">
-        <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-500 to-primary rounded-xl blur opacity-60 group-hover:opacity-100 transition duration-500 animate-pulse" />
-        <div className="relative bg-card border border-border/50 rounded-xl p-4 shadow-2xl max-w-xs">
-          <button
-            onClick={() => setDismissed(true)}
-            className="absolute top-2 right-2 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-          <div className="flex items-start gap-3 pr-4">
-            <div className="p-2 rounded-lg bg-amber-500/20 shrink-0">
-              <ArrowRightLeft className="w-5 h-5 text-amber-400" />
+    <section className="w-full py-3">
+      <div className="container mx-auto px-4">
+        <div className={`relative overflow-hidden rounded-xl border transition-all duration-300 ${
+          isFuturista
+            ? "border-primary/40 bg-card/80 backdrop-blur-sm"
+            : isCombat
+              ? "border-primary/30 bg-card/90"
+              : "border-border/50 bg-card/90"
+        }`}>
+          {/* Gradient accent line */}
+          <div className={`absolute top-0 left-0 right-0 h-0.5 ${
+            isFuturista
+              ? "bg-gradient-to-r from-transparent via-primary to-transparent"
+              : "bg-gradient-to-r from-transparent via-amber-500 to-transparent"
+          }`} />
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex items-center gap-3">
+              <div className={`p-2 rounded-lg shrink-0 ${
+                isFuturista
+                  ? "bg-primary/20"
+                  : "bg-amber-500/20"
+              }`}>
+                <ArrowRightLeft className={`w-5 h-5 ${
+                  isFuturista ? "text-primary" : "text-amber-400"
+                }`} />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-foreground font-rajdhani">Migração de Conta</h3>
+                <p className="text-xs text-muted-foreground">
+                  Transfira suas armas e fitas para o Oberon!
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-sm text-foreground mb-1">Migração de Conta</h3>
-              <p className="text-xs text-muted-foreground mb-3">
-                Transfira suas armas e fitas para o Oberon!
-              </p>
-              <Button
-                size="sm"
-                onClick={() => navigate("/migration")}
-                className="w-full bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs"
-              >
-                Migrar Agora
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              onClick={() => navigate("/migration")}
+              className={`shrink-0 font-bold text-xs font-rajdhani ${
+                isFuturista
+                  ? "bg-primary hover:bg-primary/90 text-primary-foreground"
+                  : "bg-amber-500 hover:bg-amber-600 text-black"
+              }`}
+            >
+              Migrar Agora
+            </Button>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 
