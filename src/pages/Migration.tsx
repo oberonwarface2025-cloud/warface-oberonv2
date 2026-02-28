@@ -325,10 +325,10 @@ const Migration = () => {
                   <Input id="nick2" placeholder="Digite o nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={50} />
                 </div>
 
-                <ItemCounter icon={<Sword className="w-4 h-4 text-primary" />} label="Armas" value={weaponCount} onChange={setWeaponCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} />
-                <ItemCounter icon={<Crosshair className="w-4 h-4 text-primary" />} label="Pistolas" value={pistolCount} onChange={setPistolCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} />
-                <ItemCounter icon={<PocketKnife className="w-4 h-4 text-primary" />} label="Facas" value={knifeCount} onChange={setKnifeCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} />
-                <ItemCounter icon={<Award className="w-4 h-4 text-amber-500" />} label="Fitas" value={ribbonCount} onChange={setRibbonCount} priceInfo={`× R$ ${Number(settings?.ribbon_price || 0).toFixed(2)}`} />
+                <ItemCounter icon={<Sword className="w-4 h-4 text-primary" />} label="Armas" value={weaponCount} onChange={setWeaponCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} unitPrice={weaponUnitPrice} />
+                <ItemCounter icon={<Crosshair className="w-4 h-4 text-primary" />} label="Pistolas" value={pistolCount} onChange={setPistolCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} unitPrice={weaponUnitPrice} />
+                <ItemCounter icon={<PocketKnife className="w-4 h-4 text-primary" />} label="Facas" value={knifeCount} onChange={setKnifeCount} priceInfo={`× R$ ${weaponUnitPrice.toFixed(2)}`} unitPrice={weaponUnitPrice} />
+                <ItemCounter icon={<Award className="w-4 h-4 text-amber-500" />} label="Fitas" value={ribbonCount} onChange={setRibbonCount} priceInfo={`× R$ ${Number(settings?.ribbon_price || 0).toFixed(2)}`} unitPrice={Number(settings?.ribbon_price || 0)} />
 
                 {discountTiers.length > 0 && totalWeaponsGeneral > 0 && (
                   <Alert className="border-green-500/30 bg-green-500/5">
