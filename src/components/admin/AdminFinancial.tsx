@@ -54,6 +54,8 @@ export const AdminFinancial = () => {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("since_yesterday");
+  const [customMonth, setCustomMonth] = useState<number>(new Date().getMonth());
+  const [customYear, setCustomYear] = useState<number>(new Date().getFullYear());
   const { hasFinancialAccess } = useAuth();
 
   const fetchData = async () => {
