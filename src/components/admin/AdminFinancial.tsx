@@ -254,19 +254,44 @@ export const AdminFinancial = () => {
           </h2>
           <p className="text-muted-foreground">Rendimentos do período selecionado</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <CalendarIcon className="h-4 w-4 text-muted-foreground" />
           <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[160px]">
               <SelectValue placeholder="Período" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="since_yesterday">Desde ontem</SelectItem>
               <SelectItem value="today">Diário</SelectItem>
               <SelectItem value="week">Semanal</SelectItem>
-              <SelectItem value="month">Mensal</SelectItem>
+              <SelectItem value="month">Mês atual</SelectItem>
+              <SelectItem value="custom_month">Mês específico</SelectItem>
             </SelectContent>
           </Select>
+          {selectedPeriod === "custom_month" && (
+            <>
+              <Select value={String(customMonth)} onValueChange={(v) => setCustomMonth(Number(v))}>
+                <SelectTrigger className="w-[130px]">
+                  <SelectValue placeholder="Mês" />
+                </SelectTrigger>
+                <SelectContent>
+                  {monthNames.map((name, i) => (
+                    <SelectItem key={i} value={String(i)}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={String(customYear)} onValueChange={(v) => setCustomYear(Number(v))}>
+                <SelectTrigger className="w-[90px]">
+                  <SelectValue placeholder="Ano" />
+                </SelectTrigger>
+                <SelectContent>
+                  {yearOptions.map((y) => (
+                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
           <Button variant="outline" size="icon" onClick={fetchData}>
             <RefreshCw className="h-4 w-4" />
           </Button>
