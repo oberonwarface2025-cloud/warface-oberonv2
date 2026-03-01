@@ -13,6 +13,9 @@ import {
   startOfMonth,
   endOfMonth,
   subDays,
+  subMonths,
+  setMonth,
+  setYear,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useAuth } from "@/hooks/useAuth";
@@ -51,6 +54,8 @@ export const AdminFinancial = () => {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("since_yesterday");
+  const [customMonth, setCustomMonth] = useState<number>(new Date().getMonth());
+  const [customYear, setCustomYear] = useState<number>(new Date().getFullYear());
   const { hasFinancialAccess } = useAuth();
 
   const fetchData = async () => {
@@ -156,42 +161,49 @@ export const AdminFinancial = () => {
     const diff = brazilOffset - localOffset;
     const brazilNow = new Date(now.getTime() + diff * 60 * 1000);
     
-    const periods = {
-      since_yesterday: {
-        start: startOfDay(subDays(brazilNow, 1)),
-        end: brazilNow,
-      },
-      today: {
-        start: startOfDay(brazilNow),
-        end: endOfDay(brazilNow),
-      },
-      week: {
-        start: startOfWeek(brazilNow, { locale: ptBR }),
-        end: endOfWeek(brazilNow, { locale: ptBR }),
-      },
-      month: {
-        start: startOfMonth(brazilNow),
-        end: endOfMonth(brazilNow),
-      },
-    };
+    let periodStart: Date;
+    let periodEnd: Date;
 
-    const period = periods[selectedPeriod as keyof typeof periods];
+    if (selectedPeriod === "custom_month") {
+      const customDate = setYear(setMonth(brazilNow, customMonth), customYear);
+      periodStart = startOfMonth(customDate);
+      periodEnd = endOfMonth(customDate);
+    } else {
+      const periods = {
+        since_yesterday: {
+          start: startOfDay(subDays(brazilNow, 1)),
+          end: brazilNow,
+        },
+        today: {
+          start: startOfDay(brazilNow),
+          end: endOfDay(brazilNow),
+        },
+        week: {
+          start: startOfWeek(brazilNow, { locale: ptBR }),
+          end: endOfWeek(brazilNow, { locale: ptBR }),
+        },
+        month: {
+          start: startOfMonth(brazilNow),
+          end: endOfMonth(brazilNow),
+        },
+      };
+      const period = periods[selectedPeriod as keyof typeof periods] || periods.today;
+      periodStart = period.start;
+      periodEnd = period.end;
+    }
     
     const filtered = purchases.filter(p => {
-      // Convert purchase date to Brazil timezone
       const purchaseDate = new Date(p.created_at);
       const purchaseBrazil = new Date(purchaseDate.getTime() + diff * 60 * 1000);
-      return purchaseBrazil >= period.start && purchaseBrazil <= period.end;
+      return purchaseBrazil >= periodStart && purchaseBrazil <= periodEnd;
     });
 
-    // Only count non-test purchases for revenue (treat null as false)
-    // Use price_paid if available, otherwise fall back to shop_plans.price
     const revenue = filtered
       .filter((p) => p.is_test !== true && p.payment_status === "approved")
       .reduce((sum, p) => sum + (p.price_paid ?? p.shop_plans?.price ?? 0), 0);
 
     return { filteredPurchases: filtered, totalRevenue: revenue };
-  }, [purchases, selectedPeriod]);
+  }, [purchases, selectedPeriod, customMonth, customYear]);
 
   if (!hasFinancialAccess) {
     return (
@@ -214,12 +226,22 @@ export const AdminFinancial = () => {
     );
   }
 
+  const monthNames = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+  ];
+
   const periodLabels: Record<string, string> = {
     since_yesterday: "Desde ontem",
     today: "Hoje",
     week: "Esta Semana",
     month: "Este Mês",
+    custom_month: `${monthNames[customMonth]} ${customYear}`,
   };
+
+  // Generate year options (last 3 years)
+  const currentYear = new Date().getFullYear();
+  const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
 
   return (
     <div className="space-y-6">
@@ -232,19 +254,44 @@ export const AdminFinancial = () => {
           </h2>
           <p className="text-muted-foreground">Rendimentos do período selecionado</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <CalendarIcon className="h-4 w-4 text-muted-foreground" />
           <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[160px]">
               <SelectValue placeholder="Período" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="since_yesterday">Desde ontem</SelectItem>
               <SelectItem value="today">Diário</SelectItem>
               <SelectItem value="week">Semanal</SelectItem>
-              <SelectItem value="month">Mensal</SelectItem>
+              <SelectItem value="month">Mês atual</SelectItem>
+              <SelectItem value="custom_month">Mês específico</SelectItem>
             </SelectContent>
           </Select>
+          {selectedPeriod === "custom_month" && (
+            <>
+              <Select value={String(customMonth)} onValueChange={(v) => setCustomMonth(Number(v))}>
+                <SelectTrigger className="w-[130px]">
+                  <SelectValue placeholder="Mês" />
+                </SelectTrigger>
+                <SelectContent>
+                  {monthNames.map((name, i) => (
+                    <SelectItem key={i} value={String(i)}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={String(customYear)} onValueChange={(v) => setCustomYear(Number(v))}>
+                <SelectTrigger className="w-[90px]">
+                  <SelectValue placeholder="Ano" />
+                </SelectTrigger>
+                <SelectContent>
+                  {yearOptions.map((y) => (
+                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
           <Button variant="outline" size="icon" onClick={fetchData}>
             <RefreshCw className="h-4 w-4" />
           </Button>
