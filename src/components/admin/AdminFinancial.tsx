@@ -161,42 +161,49 @@ export const AdminFinancial = () => {
     const diff = brazilOffset - localOffset;
     const brazilNow = new Date(now.getTime() + diff * 60 * 1000);
     
-    const periods = {
-      since_yesterday: {
-        start: startOfDay(subDays(brazilNow, 1)),
-        end: brazilNow,
-      },
-      today: {
-        start: startOfDay(brazilNow),
-        end: endOfDay(brazilNow),
-      },
-      week: {
-        start: startOfWeek(brazilNow, { locale: ptBR }),
-        end: endOfWeek(brazilNow, { locale: ptBR }),
-      },
-      month: {
-        start: startOfMonth(brazilNow),
-        end: endOfMonth(brazilNow),
-      },
-    };
+    let periodStart: Date;
+    let periodEnd: Date;
 
-    const period = periods[selectedPeriod as keyof typeof periods];
+    if (selectedPeriod === "custom_month") {
+      const customDate = setYear(setMonth(brazilNow, customMonth), customYear);
+      periodStart = startOfMonth(customDate);
+      periodEnd = endOfMonth(customDate);
+    } else {
+      const periods = {
+        since_yesterday: {
+          start: startOfDay(subDays(brazilNow, 1)),
+          end: brazilNow,
+        },
+        today: {
+          start: startOfDay(brazilNow),
+          end: endOfDay(brazilNow),
+        },
+        week: {
+          start: startOfWeek(brazilNow, { locale: ptBR }),
+          end: endOfWeek(brazilNow, { locale: ptBR }),
+        },
+        month: {
+          start: startOfMonth(brazilNow),
+          end: endOfMonth(brazilNow),
+        },
+      };
+      const period = periods[selectedPeriod as keyof typeof periods] || periods.today;
+      periodStart = period.start;
+      periodEnd = period.end;
+    }
     
     const filtered = purchases.filter(p => {
-      // Convert purchase date to Brazil timezone
       const purchaseDate = new Date(p.created_at);
       const purchaseBrazil = new Date(purchaseDate.getTime() + diff * 60 * 1000);
-      return purchaseBrazil >= period.start && purchaseBrazil <= period.end;
+      return purchaseBrazil >= periodStart && purchaseBrazil <= periodEnd;
     });
 
-    // Only count non-test purchases for revenue (treat null as false)
-    // Use price_paid if available, otherwise fall back to shop_plans.price
     const revenue = filtered
       .filter((p) => p.is_test !== true && p.payment_status === "approved")
       .reduce((sum, p) => sum + (p.price_paid ?? p.shop_plans?.price ?? 0), 0);
 
     return { filteredPurchases: filtered, totalRevenue: revenue };
-  }, [purchases, selectedPeriod]);
+  }, [purchases, selectedPeriod, customMonth, customYear]);
 
   if (!hasFinancialAccess) {
     return (
