@@ -226,12 +226,22 @@ export const AdminFinancial = () => {
     );
   }
 
+  const monthNames = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+  ];
+
   const periodLabels: Record<string, string> = {
     since_yesterday: "Desde ontem",
     today: "Hoje",
     week: "Esta Semana",
     month: "Este Mês",
+    custom_month: `${monthNames[customMonth]} ${customYear}`,
   };
+
+  // Generate year options (last 3 years)
+  const currentYear = new Date().getFullYear();
+  const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
 
   return (
     <div className="space-y-6">
