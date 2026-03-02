@@ -123,6 +123,9 @@ const Shop = () => {
   const { theme } = useTheme();
   const { user, isAdmin, hasFinancialAccess } = useAuth();
   const navigate = useNavigate();
+  
+  const TEST_PURCHASE_EMAILS = ["weltomtavares01@gmail.com", "patricke985@gmail.com", "denisgabrielreis@gmail.com"];
+  const canTestPurchase = isAdmin && hasFinancialAccess && !!user?.email && TEST_PURCHASE_EMAILS.includes(user.email);
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
   const isEsports = theme === "esports";
@@ -549,13 +552,13 @@ const Shop = () => {
 
   // Execute test purchase using the gm-test-purchase edge function (same as GM Shop)
   const executeTestPurchaseWithWeapons = async (plan: ShopPlan, weapons: SelectedWeapon[]) => {
-    if (!user || !isAdmin || !hasFinancialAccess) return;
+    if (!user || !canTestPurchase) return;
     await executeGmTestPurchase(plan, weapons);
   };
 
   // Admin test purchase function - shows nick verification first
   const handleTestPurchase = (plan: ShopPlan) => {
-    if (!user || !isAdmin || !hasFinancialAccess) return;
+    if (!user || !canTestPurchase) return;
     setSelectedPlan(plan);
     setSelectedWeapons([]);
     setShowTestBonusChoice(true);
@@ -870,7 +873,7 @@ const Shop = () => {
                         bestValuePlanId: bestValuePlan?.id || null,
                         availablePins,
                         purchasing,
-                        isAdmin: isAdmin && hasFinancialAccess,
+                        isAdmin: canTestPurchase,
                         onPurchase: handlePurchase,
                         onTestPurchase: handleTestPurchase,
                       };
@@ -913,12 +916,12 @@ const Shop = () => {
                                     isBestValue={isBestValue}
                                     isOutOfStock={isOutOfStock}
                                     purchasing={purchasing === plan.id}
-                                    isAdmin={isAdmin && hasFinancialAccess}
+                                    isAdmin={canTestPurchase}
                                     onPurchase={() => handlePurchase(plan)}
                                     onTestPurchase={() => handleTestPurchase(plan)}
                                   />
                                   
-                                  {isAdmin && hasFinancialAccess && (
+                                  {canTestPurchase && (
                                     <div className="mt-2 flex items-center justify-center gap-2">
                                       <div className={`w-2 h-2 rounded-full ${available > 5 ? "bg-green-500" : available > 0 ? "bg-yellow-500" : "bg-red-500"}`} />
                                       <span className="text-xs text-muted-foreground">
@@ -964,7 +967,7 @@ const Shop = () => {
                                 plan={vipPlan}
                                 isOutOfStock={false}
                                 purchasing={purchasing === vipPlan.id}
-                                isAdmin={isAdmin && hasFinancialAccess}
+                                isAdmin={canTestPurchase}
                                 onPurchase={() => handlePurchase(vipPlan)}
                                 onTestPurchase={() => handleTestPurchase(vipPlan)}
                               />
@@ -974,7 +977,7 @@ const Shop = () => {
                                 plan={sponsorPlan}
                                 isOutOfStock={false}
                                 purchasing={purchasing === sponsorPlan.id}
-                                isAdmin={isAdmin && hasFinancialAccess}
+                                isAdmin={canTestPurchase}
                                 onPurchase={() => handlePurchase(sponsorPlan)}
                                 onTestPurchase={() => handleTestPurchase(sponsorPlan)}
                               />

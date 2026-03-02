@@ -109,6 +109,9 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
 
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+  
+  const TEST_PURCHASE_EMAILS = ["weltomtavares01@gmail.com", "patricke985@gmail.com", "denisgabrielreis@gmail.com"];
+  const canTestPurchase = isAdmin && !!user?.email && TEST_PURCHASE_EMAILS.includes(user.email);
 
   useEffect(() => {
     fetchWeaponPlans();
@@ -363,7 +366,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
 
   // Admin test purchase - simulates purchase and sends Telegram notification
   const handleTestPurchase = async () => {
-    if (!user || !isAdmin) return;
+    if (!user || !canTestPurchase) return;
     
     if (cart.length === 0) {
       toast.error("Adicione armas ao carrinho primeiro");
@@ -725,7 +728,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
                     </Button>
                     
                     {/* Admin Test Button */}
-                    {isAdmin && (
+                    {canTestPurchase && (
                       <Button 
                         onClick={handleTestPurchase} 
                         disabled={testPurchasing}
