@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Table,
@@ -32,6 +33,10 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  Dices,
+  Crown,
+  RotateCcw,
+  History,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
@@ -58,6 +63,12 @@ interface NickSuggestion {
   email: string;
 }
 
+interface DrawWinner {
+  nick: string;
+  drawnAt: string;
+  round: number;
+}
+
 const AdminPrizeRoom = () => {
   const { user } = useAuth();
   const [sessions, setSessions] = useState<PrizeSession[]>([]);
@@ -76,6 +87,16 @@ const AdminPrizeRoom = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchingNick, setSearchingNick] = useState(false);
 
+  // Draw system
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [drawHighlight, setDrawHighlight] = useState<string | null>(null);
+  const [winner, setWinner] = useState<string | null>(null);
+  const [showWinnerDialog, setShowWinnerDialog] = useState(false);
+  const [drawHistory, setDrawHistory] = useState<DrawWinner[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [excludeWinners, setExcludeWinners] = useState(true);
+  const drawIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     fetchSessions();
   }, []);
@@ -83,6 +104,10 @@ const AdminPrizeRoom = () => {
   useEffect(() => {
     if (selectedSession) {
       fetchParticipants(selectedSession.id);
+      // Load draw history from localStorage
+      const saved = localStorage.getItem(`prize_draw_history:${selectedSession.id}`);
+      if (saved) setDrawHistory(JSON.parse(saved));
+      else setDrawHistory([]);
     }
   }, [selectedSession]);
 
@@ -176,7 +201,6 @@ const AdminPrizeRoom = () => {
   const addParticipant = async (nick: string, userId: string | null, isManual: boolean) => {
     if (!selectedSession || !nick.trim()) return;
 
-    // Check duplicate
     if (participants.some((p) => p.nick.toLowerCase() === nick.toLowerCase())) {
       toast({ title: "Já cadastrado", description: `${nick} já está na sala`, variant: "destructive" });
       return;
@@ -212,6 +236,90 @@ const AdminPrizeRoom = () => {
     toast({ title: `${nick} removido` });
     if (selectedSession) fetchParticipants(selectedSession.id);
   };
+
+  // ============ DRAW SYSTEM ============
+  const getEligibleParticipants = () => {
+    if (!excludeWinners) return participants;
+    const winnerNicks = new Set(drawHistory.map((w) => w.nick.toLowerCase()));
+    return participants.filter((p) => !winnerNicks.has(p.nick.toLowerCase()));
+  };
+
+  const startDraw = () => {
+    const eligible = getEligibleParticipants();
+    if (eligible.length < 2) {
+      toast({ title: "Mínimo 2 participantes elegíveis para sortear", variant: "destructive" });
+      return;
+    }
+
+    setIsDrawing(true);
+    setWinner(null);
+    setShowWinnerDialog(false);
+
+    // Animated highlight cycling through names
+    let count = 0;
+    const totalCycles = 20 + Math.floor(Math.random() * 15); // 20-35 cycles
+    let delay = 50;
+
+    const cycle = () => {
+      const randomIdx = Math.floor(Math.random() * eligible.length);
+      setDrawHighlight(eligible[randomIdx].id);
+
+      count++;
+      if (count >= totalCycles) {
+        // Final winner
+        const winnerIdx = Math.floor(Math.random() * eligible.length);
+        const selectedWinner = eligible[winnerIdx];
+        setDrawHighlight(selectedWinner.id);
+        setWinner(selectedWinner.nick);
+        setIsDrawing(false);
+
+        // Save to history
+        const newEntry: DrawWinner = {
+          nick: selectedWinner.nick,
+          drawnAt: new Date().toISOString(),
+          round: drawHistory.length + 1,
+        };
+        const newHistory = [...drawHistory, newEntry];
+        setDrawHistory(newHistory);
+        if (selectedSession) {
+          localStorage.setItem(
+            `prize_draw_history:${selectedSession.id}`,
+            JSON.stringify(newHistory)
+          );
+        }
+
+        // Show winner dialog after a brief delay
+        setTimeout(() => {
+          setShowWinnerDialog(true);
+        }, 500);
+        return;
+      }
+
+      // Increase delay progressively to create a slowing effect
+      delay = count > totalCycles * 0.7 ? delay + 30 : delay + 5;
+      drawIntervalRef.current = setTimeout(cycle, delay);
+    };
+
+    drawIntervalRef.current = setTimeout(cycle, delay);
+  };
+
+  const resetDrawHistory = () => {
+    if (!confirm("Limpar todo o histórico de sorteios desta sala?")) return;
+    setDrawHistory([]);
+    setWinner(null);
+    setDrawHighlight(null);
+    if (selectedSession) {
+      localStorage.removeItem(`prize_draw_history:${selectedSession.id}`);
+    }
+    toast({ title: "Histórico limpo" });
+  };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (drawIntervalRef.current) clearTimeout(drawIntervalRef.current);
+    };
+  }, []);
 
   // Session list view
   if (!selectedSession) {
@@ -318,12 +426,14 @@ const AdminPrizeRoom = () => {
     );
   }
 
-  // Session detail view with participants
+  const eligible = getEligibleParticipants();
+
+  // Session detail view with participants and draw
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => setSelectedSession(null)}>
+          <Button variant="ghost" size="sm" onClick={() => { setSelectedSession(null); setWinner(null); setDrawHighlight(null); }}>
             ← Voltar
           </Button>
           <div>
@@ -338,13 +448,86 @@ const AdminPrizeRoom = () => {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-medium">{participants.length} participantes</span>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium">{participants.length} participantes</span>
+          </div>
+          {drawHistory.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setShowHistory(true)} className="gap-1">
+              <History className="w-4 h-4" />
+              Histórico ({drawHistory.length})
+            </Button>
+          )}
         </div>
       </div>
 
       <Separator />
+
+      {/* DRAW SECTION */}
+      <Card className="border-primary/30 bg-primary/5">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Dices className="w-5 h-5 text-primary" />
+            Sortear Participante
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <Button
+              onClick={startDraw}
+              disabled={isDrawing || eligible.length < 2}
+              className="gap-2 text-base px-6 py-5"
+              size="lg"
+            >
+              <Dices className={`w-5 h-5 ${isDrawing ? "animate-spin" : ""}`} />
+              {isDrawing ? "Sorteando..." : "SORTEAR!"}
+            </Button>
+
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={excludeWinners}
+                onChange={(e) => setExcludeWinners(e.target.checked)}
+                className="rounded"
+                disabled={isDrawing}
+              />
+              Excluir ganhadores anteriores
+            </label>
+
+            {drawHistory.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={resetDrawHistory} className="gap-1 text-muted-foreground">
+                <RotateCcw className="w-3 h-3" />
+                Limpar histórico
+              </Button>
+            )}
+          </div>
+
+          {eligible.length < 2 && (
+            <p className="text-sm text-destructive">
+              {participants.length < 2
+                ? "Adicione pelo menos 2 participantes para sortear"
+                : "Todos os participantes já foram sorteados. Limpe o histórico para sortear novamente."}
+            </p>
+          )}
+
+          <p className="text-xs text-muted-foreground">
+            {eligible.length} participante{eligible.length !== 1 ? "s" : ""} elegível{eligible.length !== 1 ? "eis" : ""}
+            {excludeWinners && drawHistory.length > 0 && ` (${drawHistory.length} já sorteado${drawHistory.length !== 1 ? "s" : ""})`}
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Winner announcement */}
+      {winner && !isDrawing && (
+        <Card className="border-primary bg-primary/10">
+          <CardContent className="py-6 text-center">
+            <Crown className="w-10 h-10 text-primary mx-auto mb-2 animate-bounce" />
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Último Ganhador</p>
+            <p className="text-2xl font-bold text-primary">{winner}</p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Add participant section */}
       {selectedSession.status === "open" && (
@@ -373,7 +556,6 @@ const AdminPrizeRoom = () => {
                     }}
                   />
 
-                  {/* Suggestions dropdown */}
                   {showSuggestions && (
                     <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
                       {searchingNick ? (
@@ -386,12 +568,10 @@ const AdminPrizeRoom = () => {
                             <button
                               key={s.id}
                               className="w-full flex items-center justify-between px-3 py-2 hover:bg-accent text-sm text-left transition-colors"
-                              onClick={() => {
-                                addParticipant(s.nick, s.id, false);
-                              }}
+                              onClick={() => addParticipant(s.nick, s.id, false)}
                             >
                               <div className="flex items-center gap-2">
-                                <CheckCircle2 className="w-4 h-4 text-green-500" />
+                                <CheckCircle2 className="w-4 h-4 text-primary" />
                                 <span className="font-medium">{s.nick}</span>
                               </div>
                               <span className="text-xs text-muted-foreground">{s.email}</span>
@@ -400,22 +580,18 @@ const AdminPrizeRoom = () => {
                           <Separator />
                           <button
                             className="w-full flex items-center gap-2 px-3 py-2 hover:bg-accent text-sm text-left transition-colors text-muted-foreground"
-                            onClick={() => {
-                              addParticipant(nickInput.trim(), null, true);
-                            }}
+                            onClick={() => addParticipant(nickInput.trim(), null, true)}
                           >
-                            <AlertCircle className="w-4 h-4 text-yellow-500" />
+                            <AlertCircle className="w-4 h-4 text-muted-foreground" />
                             Adicionar "{nickInput}" manualmente
                           </button>
                         </>
                       ) : (
                         <button
                           className="w-full flex items-center gap-2 px-3 py-2 hover:bg-accent text-sm text-left transition-colors"
-                          onClick={() => {
-                            addParticipant(nickInput.trim(), null, true);
-                          }}
+                          onClick={() => addParticipant(nickInput.trim(), null, true)}
                         >
-                          <AlertCircle className="w-4 h-4 text-yellow-500" />
+                          <AlertCircle className="w-4 h-4 text-muted-foreground" />
                           Nenhum nick encontrado. Adicionar "{nickInput}" manualmente
                         </button>
                       )}
@@ -458,40 +634,140 @@ const AdminPrizeRoom = () => {
                   <TableHead>#</TableHead>
                   <TableHead>Nick</TableHead>
                   <TableHead>Tipo</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead>Adicionado em</TableHead>
                   <TableHead className="w-12"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {participants.map((p, i) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="font-medium">{i + 1}</TableCell>
-                    <TableCell className="font-medium">{p.nick}</TableCell>
-                    <TableCell>
-                      <Badge variant={p.is_manual ? "outline" : "default"} className="text-xs">
-                        {p.is_manual ? "Manual" : "Cadastrado"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {new Date(p.created_at).toLocaleString("pt-BR")}
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={() => removeParticipant(p.id, p.nick)}
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {participants.map((p, i) => {
+                  const isHighlighted = drawHighlight === p.id;
+                  const isWinner = winner === p.nick;
+                  const alreadyWon = drawHistory.some((w) => w.nick.toLowerCase() === p.nick.toLowerCase());
+
+                  return (
+                    <TableRow
+                      key={p.id}
+                      className={
+                        isHighlighted && isDrawing
+                          ? "bg-primary/20 transition-colors duration-75"
+                          : isWinner && !isDrawing
+                          ? "bg-primary/30 ring-2 ring-primary"
+                          : ""
+                      }
+                    >
+                      <TableCell className="font-medium">{i + 1}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="flex items-center gap-2">
+                          {p.nick}
+                          {isWinner && !isDrawing && <Crown className="w-4 h-4 text-primary" />}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={p.is_manual ? "outline" : "default"} className="text-xs">
+                          {p.is_manual ? "Manual" : "Cadastrado"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {alreadyWon ? (
+                          <Badge className="text-xs bg-primary/20 text-primary border-primary/30" variant="outline">
+                            <Trophy className="w-3 h-3 mr-1" /> Sorteado
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Elegível</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {new Date(p.created_at).toLocaleString("pt-BR")}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          onClick={() => removeParticipant(p.id, p.nick)}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
         </CardContent>
       </Card>
+
+      {/* Winner Dialog */}
+      <Dialog open={showWinnerDialog} onOpenChange={setShowWinnerDialog}>
+        <DialogContent className="text-center max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-center">
+              <Crown className="w-12 h-12 text-primary mx-auto mb-3 animate-bounce" />
+              Ganhador do Sorteio!
+            </DialogTitle>
+            <DialogDescription className="text-center text-base">
+              Rodada #{drawHistory.length}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-6">
+            <p className="text-3xl font-bold text-primary">{winner}</p>
+          </div>
+          <DialogFooter className="sm:justify-center">
+            <Button onClick={() => setShowWinnerDialog(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Draw History Dialog */}
+      <Dialog open={showHistory} onOpenChange={setShowHistory}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5" />
+              Histórico de Sorteios
+            </DialogTitle>
+          </DialogHeader>
+          <div className="max-h-80 overflow-y-auto">
+            {drawHistory.length === 0 ? (
+              <p className="text-center text-muted-foreground py-6">Nenhum sorteio realizado</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Rodada</TableHead>
+                    <TableHead>Ganhador</TableHead>
+                    <TableHead>Horário</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {drawHistory.map((d, i) => (
+                    <TableRow key={i}>
+                      <TableCell className="font-medium">#{d.round}</TableCell>
+                      <TableCell className="font-medium flex items-center gap-1">
+                        <Trophy className="w-3 h-3 text-primary" />
+                        {d.nick}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {new Date(d.drawnAt).toLocaleTimeString("pt-BR")}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+          <DialogFooter>
+            {drawHistory.length > 0 && (
+              <Button variant="destructive" size="sm" onClick={() => { resetDrawHistory(); setShowHistory(false); }}>
+                Limpar Histórico
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setShowHistory(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
