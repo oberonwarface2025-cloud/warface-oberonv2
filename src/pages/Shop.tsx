@@ -364,7 +364,7 @@ const Shop = () => {
     try {
       const { data, error } = await supabase
         .from("discount_coupons")
-        .select("code, discount_percent, quantity, used_count, is_active")
+        .select("code, discount_percent, quantity, used_count, is_active, min_price")
         .eq("code", couponCode.toUpperCase())
         .maybeSingle();
 
@@ -384,6 +384,13 @@ const Shop = () => {
 
       if (data.used_count >= data.quantity) {
         toast.error("Este cupom já foi totalmente utilizado");
+        setAppliedCoupon(null);
+        return;
+      }
+
+      const planPrice = selectedPlan ? Number(selectedPlan.price) : 0;
+      if (data.min_price && data.min_price > 0 && planPrice < data.min_price) {
+        toast.error(`Este cupom só é válido para compras a partir de R$ ${Number(data.min_price).toFixed(2).replace('.', ',')}`);
         setAppliedCoupon(null);
         return;
       }
