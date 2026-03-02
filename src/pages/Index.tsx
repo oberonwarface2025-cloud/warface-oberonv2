@@ -38,9 +38,9 @@ const Index = () => {
         <main>
           <DownloadSection />
           <FeaturedWeaponsSection />
-          <YouTubeSection />
           <WeaponVotingSection />
           <VipSection />
+          <YouTubeSection />
           <NewsSection />
           <UpdatesSection />
           <StaffSection />
@@ -60,9 +60,9 @@ const Index = () => {
         <MigrationBanner />
         <DownloadSection />
         <FeaturedWeaponsSection />
-        <YouTubeSection />
         <WeaponVotingSection />
         <VipSection />
+        <YouTubeSection />
         <NewsSection />
         <UpdatesSection />
         <StaffSection />
