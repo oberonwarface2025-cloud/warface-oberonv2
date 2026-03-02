@@ -1232,6 +1232,9 @@ const AdminShop = () => {
                           {coupon.discount_percent}%
                         </Badge>
                       </TableCell>
+                      <TableCell>
+                        {coupon.min_price > 0 ? `R$ ${Number(coupon.min_price).toFixed(2)}` : "Sem limite"}
+                      </TableCell>
                       <TableCell>{coupon.quantity}</TableCell>
                       <TableCell>{coupon.used_count}</TableCell>
                       <TableCell>
