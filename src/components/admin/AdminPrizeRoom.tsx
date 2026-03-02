@@ -518,6 +518,81 @@ const AdminPrizeRoom = () => {
         </CardContent>
       </Card>
 
+      {/* Winners Ranking - always visible */}
+      {drawHistory.length > 0 && (
+        <Card className="border-primary/30">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-primary" />
+                Ranking de Ganhadores
+              </CardTitle>
+              <Badge variant="outline">{drawHistory.length} sorteado{drawHistory.length !== 1 ? "s" : ""}</Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {drawHistory.map((d, i) => {
+                const place = i + 1;
+                const medalColor = place === 1 ? "text-yellow-500" : place === 2 ? "text-gray-400" : place === 3 ? "text-amber-600" : "text-muted-foreground";
+                return (
+                  <div
+                    key={i}
+                    className={`flex items-center justify-between p-3 rounded-lg ${
+                      place <= 3 ? "bg-primary/5 border border-primary/20" : "bg-muted/30"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className={`text-lg font-bold ${medalColor}`}>
+                        {place}º
+                      </span>
+                      <Crown className={`w-4 h-4 ${medalColor}`} />
+                      <span className="font-semibold">{d.nick}</span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(d.drawnAt).toLocaleTimeString("pt-BR")}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Finalize Session Button */}
+      {selectedSession.status === "open" && drawHistory.length > 0 && (
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <p className="font-medium">Finalizar Sala Premiada</p>
+                <p className="text-sm text-muted-foreground">
+                  Encerre a sala após todos os sorteios. Isso não poderá ser desfeito.
+                </p>
+              </div>
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  if (!confirm(`Finalizar "${selectedSession.title}" com ${drawHistory.length} ganhador(es)?`)) return;
+                  await supabase
+                    .from("prize_room_sessions")
+                    .update({ status: "closed", closed_at: new Date().toISOString() } as any)
+                    .eq("id", selectedSession.id);
+                  toast({ title: "Sala finalizada!" });
+                  setSelectedSession({ ...selectedSession, status: "closed" });
+                  fetchSessions();
+                }}
+                className="gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                Finalizar Sala
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Winner announcement */}
       {winner && !isDrawing && (
         <Card className="border-primary bg-primary/10">
