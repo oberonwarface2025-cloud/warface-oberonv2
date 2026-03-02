@@ -122,6 +122,7 @@ export function AdminSidebar({
   hasFinancialAccess,
   hasRaffleAccess,
   hasExpenseAccess,
+  allowedCategories,
   collapsed,
   onCollapsedChange,
   isMobile = false,
