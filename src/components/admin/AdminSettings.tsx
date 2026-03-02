@@ -514,6 +514,33 @@ const AdminSettings = () => {
         </CardContent>
       </Card>
 
+      {/* YouTube Channel */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Video className="w-5 h-5" />
+            Canal do YouTube
+          </CardTitle>
+          <CardDescription>
+            ID do canal para exibir os últimos vídeos na página inicial
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="youtube_channel_id">Channel ID</Label>
+            <Input
+              id="youtube_channel_id"
+              value={settings.youtube_channel_id}
+              onChange={(e) => setSettings({ ...settings, youtube_channel_id: e.target.value })}
+              placeholder="Ex: UCxxxxxxxxxxxxxxxxxxxxxx"
+            />
+            <p className="text-xs text-muted-foreground">
+              Encontre o ID do canal em: YouTube → Seu Canal → Configurações → Avançado, ou na URL do canal.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Login Wallpaper Card */}
       <Card className="border-border/50">
         <CardHeader>
