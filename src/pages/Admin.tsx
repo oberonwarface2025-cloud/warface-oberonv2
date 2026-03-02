@@ -201,6 +201,7 @@ const Admin = () => {
           hasFinancialAccess={hasFinancialAccess}
           hasRaffleAccess={hasRaffleAccess}
           hasExpenseAccess={hasExpenseAccess}
+          allowedCategories={allowedCategories}
           collapsed={sidebarCollapsed}
           onCollapsedChange={setSidebarCollapsed}
         />
