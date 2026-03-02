@@ -109,6 +109,7 @@ interface AdminSidebarProps {
   hasFinancialAccess: boolean;
   hasRaffleAccess: boolean;
   hasExpenseAccess: boolean;
+  allowedCategories: string[] | null;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   isMobile?: boolean;
