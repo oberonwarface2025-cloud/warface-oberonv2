@@ -74,7 +74,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
 };
 
 const Admin = () => {
-  const { isAdmin, hasFinancialAccess, hasRaffleAccess, loading } = useAuth();
+  const { isAdmin, hasFinancialAccess, hasRaffleAccess, allowedCategories, loading } = useAuth();
   const { hasExpenseAccess } = useExpenseAccess();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("settings");
