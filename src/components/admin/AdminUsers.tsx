@@ -213,7 +213,43 @@ const AdminUsers = () => {
     }
   };
 
-  const deleteUser = async (userId: string, userEmail: string) => {
+  const openCategoriesDialog = (user: UserProfile) => {
+    setCategoriesDialog({ open: true, user });
+    setSelectedCategories(user.allowed_categories || []);
+  };
+
+  const handleSaveCategories = async () => {
+    if (!categoriesDialog.user) return;
+    setActionLoading(categoriesDialog.user.id);
+    try {
+      const valuToSave = selectedCategories.length === 0 || selectedCategories.length === ALL_CATEGORIES.length ? null : selectedCategories;
+      const { error } = await supabase
+        .from("user_roles")
+        .update({ allowed_categories: valuToSave } as any)
+        .eq("user_id", categoriesDialog.user.id);
+
+      if (error) throw error;
+
+      setUsers(users.map(u =>
+        u.id === categoriesDialog.user?.id ? { ...u, allowed_categories: valuToSave } : u
+      ));
+
+      toast({
+        title: "Sucesso!",
+        description: "Categorias atualizadas com sucesso.",
+      });
+      setCategoriesDialog({ open: false, user: null });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível atualizar as categorias.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
     setActionLoading(userId);
     try {
       // Refresh session before calling edge function
