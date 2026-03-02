@@ -109,6 +109,9 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
 
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+  
+  const TEST_PURCHASE_EMAILS = ["weltomtavares01@gmail.com", "patricke985@gmail.com", "denisgabrielreis@gmail.com"];
+  const canTestPurchase = isAdmin && !!user?.email && TEST_PURCHASE_EMAILS.includes(user.email);
 
   useEffect(() => {
     fetchWeaponPlans();
