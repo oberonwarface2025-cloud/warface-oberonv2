@@ -361,7 +361,10 @@ ${finalPinsSection}${weaponsNote}${bonusSection}
       if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0 && weaponRequestId) {
         const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
         if (weaponsChatId) {
-          const weaponsList = selectedWeapons.map((w: any, i: number) => `  ${i + 1}. ${w.name} (${w.category})`).join('\n')
+          const weaponsList = selectedWeapons.map((w: any, i: number) => {
+            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+            return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+          }).join('\n')
           const weaponMessage = `
 🔫 *PEDIDO DE ARMAS (TESTE GM)* 🔫
 
