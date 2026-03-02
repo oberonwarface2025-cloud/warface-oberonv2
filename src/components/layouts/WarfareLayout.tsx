@@ -423,6 +423,9 @@ const WarfareLayout = () => {
         </div>
       </section>
 
+      {/* YOUTUBE VIDEOS */}
+      <YouTubeSection />
+
       {/* DOWNLOAD SECTION */}
       <section id="download" className="py-20 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-secondary/10" />
