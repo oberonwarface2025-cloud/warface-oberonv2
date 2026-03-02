@@ -250,6 +250,7 @@ const AdminUsers = () => {
     }
   };
 
+  const deleteUser = async (userId: string, userEmail: string) => {
     setActionLoading(userId);
     try {
       // Refresh session before calling edge function
