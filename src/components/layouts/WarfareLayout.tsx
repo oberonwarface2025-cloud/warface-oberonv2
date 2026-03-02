@@ -11,6 +11,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
+import YouTubeSection from "@/components/YouTubeSection";
 
 interface NewsItem {
   id: string;

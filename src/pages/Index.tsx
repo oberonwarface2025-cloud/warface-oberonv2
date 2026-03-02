@@ -9,6 +9,7 @@ import ClanRankingSection from "@/components/ClanRankingSection";
 import StaffSection from "@/components/StaffSection";
 import WeaponVotingSection from "@/components/WeaponVotingSection";
 import VipSection from "@/components/VipSection";
+import YouTubeSection from "@/components/YouTubeSection";
 import Footer from "@/components/Footer";
 import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
