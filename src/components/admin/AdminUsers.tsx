@@ -62,23 +62,23 @@ interface UserProfile {
 
 const ALL_MENU_ITEMS = [
   // Sistema
-  { id: "settings", label: "Configurações", category: "Sistema" },
-  { id: "theme", label: "Tema", category: "Sistema" },
-  { id: "login-stats", label: "Login Stats", category: "Sistema" },
+  { id: "settings", label: "Configurações", category: "Sistema", requiresFinancial: true },
+  { id: "theme", label: "Tema", category: "Sistema", requiresFinancial: true },
+  { id: "login-stats", label: "Login Stats", category: "Sistema", requiresFinancial: true },
   { id: "registration-bonus", label: "Bônus Registro", category: "Sistema" },
-  { id: "security-bonus", label: "Anti-Multiconta", category: "Sistema" },
+  { id: "security-bonus", label: "Anti-Multiconta", category: "Sistema", requiresFinancial: true },
   // Financeiro
-  { id: "financial", label: "Financeiro", category: "Financeiro" },
-  { id: "shop", label: "Loja", category: "Financeiro" },
-  { id: "sponsor", label: "Patrocinador", category: "Financeiro" },
-  { id: "vip-plan", label: "Plano VIP", category: "Financeiro" },
-  { id: "pins", label: "PINs", category: "Financeiro" },
-  { id: "history", label: "Histórico", category: "Financeiro" },
-  { id: "raffles", label: "Sorteios", category: "Financeiro" },
-  { id: "notifications", label: "Notificações", category: "Financeiro" },
+  { id: "financial", label: "Financeiro", category: "Financeiro", requiresFinancial: true },
+  { id: "shop", label: "Loja", category: "Financeiro", requiresFinancial: true },
+  { id: "sponsor", label: "Patrocinador", category: "Financeiro", requiresFinancial: true },
+  { id: "vip-plan", label: "Plano VIP", category: "Financeiro", requiresFinancial: true },
+  { id: "pins", label: "PINs", category: "Financeiro", requiresFinancial: true },
+  { id: "history", label: "Histórico", category: "Financeiro", requiresFinancial: true },
+  { id: "raffles", label: "Sorteios", category: "Financeiro", requiresRaffle: true },
+  { id: "notifications", label: "Notificações", category: "Financeiro", requiresFinancial: true },
   // Despesas
-  { id: "expenses", label: "Despesas", category: "Despesas" },
-  { id: "expense-access", label: "Acesso", category: "Despesas" },
+  { id: "expenses", label: "Despesas", category: "Despesas", requiresExpense: true },
+  { id: "expense-access", label: "Acesso", category: "Despesas", requiresExpense: true },
   // Usuários
   { id: "users", label: "Usuários", category: "Usuários" },
   { id: "online", label: "Online", category: "Usuários" },
@@ -93,16 +93,16 @@ const ALL_MENU_ITEMS = [
   { id: "community", label: "Comunidade", category: "Comunidade" },
   { id: "clans", label: "Clãs", category: "Comunidade" },
   // Arsenal
-  { id: "weapons", label: "Armas", category: "Arsenal" },
-  { id: "featured", label: "Destaques", category: "Arsenal" },
-  { id: "weapon-voting", label: "Votação", category: "Arsenal" },
+  { id: "weapons", label: "Armas", category: "Arsenal", requiresFinancial: true },
+  { id: "featured", label: "Destaques", category: "Arsenal", requiresFinancial: true },
+  { id: "weapon-voting", label: "Votação", category: "Arsenal", requiresFinancial: true },
   // Suporte
-  { id: "chatbot", label: "Chatbot IA", category: "Suporte" },
+  { id: "chatbot", label: "Chatbot IA", category: "Suporte", requiresFinancial: true },
   // GM
-  { id: "gm-shop", label: "Loja dos GMs", category: "GM" },
+  { id: "gm-shop", label: "Loja dos GMs", category: "GM", requiresFinancial: true },
   // Serviços
-  { id: "migration", label: "Migração", category: "Serviços" },
-];
+  { id: "migration", label: "Migração", category: "Serviços", requiresFinancial: true },
+] as const;
 
 const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
 
