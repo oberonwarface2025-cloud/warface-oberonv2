@@ -38,6 +38,7 @@ const Index = () => {
         <main>
           <DownloadSection />
           <FeaturedWeaponsSection />
+          <YouTubeSection />
           <WeaponVotingSection />
           <VipSection />
           <NewsSection />
