@@ -59,6 +59,7 @@ const Index = () => {
         <MigrationBanner />
         <DownloadSection />
         <FeaturedWeaponsSection />
+        <YouTubeSection />
         <WeaponVotingSection />
         <VipSection />
         <NewsSection />
