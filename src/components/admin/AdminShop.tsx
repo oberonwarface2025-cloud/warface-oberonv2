@@ -1213,8 +1213,9 @@ const AdminShop = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Código</TableHead>
+                     <TableHead>Código</TableHead>
                     <TableHead>Desconto</TableHead>
+                    <TableHead>Valor Mín.</TableHead>
                     <TableHead>Quantidade</TableHead>
                     <TableHead>Usados</TableHead>
                     <TableHead>Disponíveis</TableHead>
