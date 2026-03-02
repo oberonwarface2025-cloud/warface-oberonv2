@@ -38,7 +38,7 @@ import AdminRegistrationBonus from "@/components/admin/AdminRegistrationBonus";
 import AdminSecurityBonus from "@/components/admin/AdminSecurityBonus";
 import AdminGmShop from "@/components/admin/AdminGmShop";
 import AdminMigration from "@/components/admin/AdminMigration";
-import AdminPrizeRoom from "@/components/admin/AdminPrizeRoom";
+
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
   theme: { title: "Tema", description: "Personalize a aparência do site" },
@@ -70,7 +70,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   "security-bonus": { title: "Segurança Anti-Multiconta", description: "Controle de IP e dispositivo para bonificação" },
   "gm-shop": { title: "Loja dos GMs", description: "Teste compras sem precisar pagar" },
   migration: { title: "Migração de Contas", description: "Configure preços e gerencie pedidos de migração" },
-  "prize-room": { title: "Sala Premiada", description: "Cadastre jogadores para salas premiadas" },
+  
 };
 
 const Admin = () => {
@@ -178,8 +178,6 @@ const Admin = () => {
         return <AdminGmShop />;
       case "migration":
         return <AdminMigration />;
-      case "prize-room":
-        return hasRaffleAccess ? <AdminPrizeRoom /> : null;
       default:
         return <AdminSettings />;
     }

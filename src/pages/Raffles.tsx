@@ -15,6 +15,8 @@ import { ptBR } from "date-fns/locale";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import AdminPrizeRoom from "@/components/admin/AdminPrizeRoom";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Raffle {
   id: string;
@@ -770,6 +772,21 @@ const Raffles = () => {
             )}
           </div>
 
+          {/* Admin: Tabs for Sorteios and Sala Premiada */}
+          {isAdmin ? (
+            <Tabs defaultValue="sorteios" className="w-full">
+              <TabsList className="mb-6">
+                <TabsTrigger value="sorteios" className="gap-2">
+                  <Gift className="w-4 h-4" />
+                  Sorteios
+                </TabsTrigger>
+                <TabsTrigger value="sala-premiada" className="gap-2">
+                  <Trophy className="w-4 h-4" />
+                  Sala Premiada
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="sorteios">
+
           {raffles.length === 0 ? (
             <Card className="max-w-lg mx-auto">
               <CardContent className="p-12 text-center">
@@ -1087,6 +1104,123 @@ const Raffles = () => {
                 </div>
               )}
             </div>
+          )}
+              </TabsContent>
+              <TabsContent value="sala-premiada">
+                <AdminPrizeRoom />
+              </TabsContent>
+            </Tabs>
+          ) : (
+          <>
+          {raffles.length === 0 ? (
+            <Card className="max-w-lg mx-auto">
+              <CardContent className="p-12 text-center">
+                <Gift className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Nenhum sorteio ativo</h3>
+                <p className="text-muted-foreground">
+                  Fique ligado para os próximos sorteios!
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Raffle List Sidebar */}
+              <div className="lg:col-span-1 space-y-4">
+                <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-primary" />
+                  Sorteios
+                </h2>
+                {raffles.map((raffle) => (
+                  <Card
+                    key={raffle.id}
+                    className={`cursor-pointer transition-all hover:shadow-lg ${
+                      selectedRaffle?.id === raffle.id ? "ring-2 ring-primary" : ""
+                    } ${raffle.status === "completed" || raffle.status === "finished" ? "opacity-70" : ""}`}
+                    onClick={() => fetchRaffleDetails(raffle)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="font-semibold">{raffle.title}</h3>
+                          {raffle.scheduled_at && (
+                            <p className="text-xs text-muted-foreground">
+                              {format(new Date(raffle.scheduled_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                            </p>
+                          )}
+                        </div>
+                        <Badge variant={raffle.status === "active" ? "default" : "secondary"}>
+                          {raffle.status === "active" ? "ATIVO" : "FINALIZADO"}
+                        </Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              {/* Main Raffle Area - non-admin only shows participate */}
+              {selectedRaffle && (
+                <div className="lg:col-span-2 space-y-6">
+                  <Card className="border-primary/30 bg-gradient-to-br from-background via-muted/20 to-background overflow-hidden">
+                    {selectedRaffle.image_url && (
+                      <div className="w-full">
+                        <img src={selectedRaffle.image_url} alt={selectedRaffle.title} className="w-full h-auto object-contain" />
+                      </div>
+                    )}
+                    <CardHeader>
+                      <CardTitle className="text-2xl flex items-center gap-2">
+                        <Gift className="w-6 h-6 text-primary" />
+                        {selectedRaffle.title}
+                      </CardTitle>
+                      {selectedRaffle.description && (
+                        <CardDescription className="mt-2">{selectedRaffle.description}</CardDescription>
+                      )}
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center gap-6 text-sm">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-primary" />
+                          <span>{participantCount} participantes</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Trophy className="w-4 h-4 text-yellow-500" />
+                          <span>{rafflePackages.length} prêmios</span>
+                        </div>
+                      </div>
+                      {selectedRaffle.status === "active" && (
+                        <div className="mt-6">
+                          {isParticipating ? (
+                            <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-lg flex items-center gap-3">
+                              <CheckCircle2 className="w-6 h-6 text-green-500" />
+                              <div>
+                                <p className="font-semibold text-green-600">Você está participando!</p>
+                                <p className="text-sm text-muted-foreground">Aguarde o sorteio ao vivo</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <Button 
+                              size="lg" 
+                              className="w-full text-lg gap-2"
+                              onClick={() => {
+                                if (!user) {
+                                  toast({ title: "Faça login", description: "Você precisa estar logado para participar", variant: "destructive" });
+                                  return;
+                                }
+                                setIsParticipateDialogOpen(true);
+                              }}
+                            >
+                              <Sparkles className="w-5 h-5" />
+                              PARTICIPAR DO SORTEIO
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+            </div>
+          )}
+          </>
           )}
         </div>
       </main>
