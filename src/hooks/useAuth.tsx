@@ -9,6 +9,7 @@ interface AuthContextType {
   isAdmin: boolean;
   hasFinancialAccess: boolean;
   hasRaffleAccess: boolean;
+  allowedCategories: string[] | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string) => Promise<{ error: any }>;
