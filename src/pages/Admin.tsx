@@ -178,6 +178,8 @@ const Admin = () => {
         return <AdminGmShop />;
       case "migration":
         return <AdminMigration />;
+      case "prize-room":
+        return hasRaffleAccess ? <AdminPrizeRoom /> : null;
       default:
         return <AdminSettings />;
     }
