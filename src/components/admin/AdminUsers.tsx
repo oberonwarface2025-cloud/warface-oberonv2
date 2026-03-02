@@ -102,7 +102,7 @@ const ALL_MENU_ITEMS = [
   { id: "gm-shop", label: "Loja dos GMs", category: "GM", requiresFinancial: true },
   // Serviços
   { id: "migration", label: "Migração", category: "Serviços", requiresFinancial: true },
-] as const;
+];
 
 const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
 
