@@ -68,7 +68,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const checkAdminStatus = async (userId: string) => {
     const { data } = await supabase
       .from("user_roles")
-      .select("role, financial_access, raffle_access")
+      .select("role, financial_access, raffle_access, allowed_categories")
       .eq("user_id", userId)
       .eq("role", "admin")
       .maybeSingle();
@@ -76,6 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAdmin(!!data);
     setHasFinancialAccess(data?.financial_access === true);
     setHasRaffleAccess(data?.raffle_access === true || data?.financial_access === true);
+    setAllowedCategories((data as any)?.allowed_categories ?? null);
   };
 
   const signIn = async (email: string, password: string) => {
