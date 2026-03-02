@@ -648,6 +648,20 @@ const AdminUsers = () => {
                                 </>
                               )}
 
+                              {/* Configure Categories - Only for Super Admin and only for other admins */}
+                              {currentUser?.email === SUPER_ADMIN_EMAIL && user.role === "admin" && user.email !== SUPER_ADMIN_EMAIL && (
+                                <>
+                                  <DropdownMenuItem
+                                    onClick={() => openCategoriesDialog(user)}
+                                    className="cursor-pointer"
+                                  >
+                                    <LayoutGrid className="w-4 h-4 mr-2" />
+                                    Configurar Categorias
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                </>
+                              )}
+
                               {/* Approve/Disapprove User */}
                               <DropdownMenuItem
                                 onClick={() => toggleApproval(user.id, user.is_approved || false, user.email)}
