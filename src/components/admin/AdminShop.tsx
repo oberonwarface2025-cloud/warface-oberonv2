@@ -466,6 +466,7 @@ const AdminShop = () => {
         code: couponFormData.code.toUpperCase(),
         discount_percent: parseInt(couponFormData.discount_percent),
         quantity: parseInt(couponFormData.quantity),
+        min_price: parseFloat(couponFormData.min_price) || 0,
         is_active: couponFormData.is_active,
       };
 
