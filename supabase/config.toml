@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.gm-test-purchase]
 verify_jwt = false
+
+[functions.fetch-youtube-videos]
+verify_jwt = false
