@@ -339,14 +339,7 @@ ${finalPinsSection}${weaponsNote}${bonusSection}
         parse_mode: 'Markdown',
       }
 
-      if (shopPlan.has_permanent_weapons && weaponRequestId) {
-        telegramPayload.reply_markup = {
-          inline_keyboard: [[{
-            text: '✅ Confirmar Entrega das Armas',
-            callback_data: `confirm_delivery:${weaponRequestId}`
-          }]]
-        }
-      }
+      // NO button in sales group - weapons go to separate group
 
       try {
         const telegramResponse = await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
