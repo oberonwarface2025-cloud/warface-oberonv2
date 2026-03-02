@@ -141,6 +141,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAdmin(false);
     setHasFinancialAccess(false);
     setHasRaffleAccess(false);
+    setAllowedCategories(null);
     
     toast({
       title: "Logout realizado",
