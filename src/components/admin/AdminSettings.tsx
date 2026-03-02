@@ -58,6 +58,7 @@ const AdminSettings = () => {
     game_server_token: "",
     game_server_activation_enabled: "false",
     show_pin_after_purchase: "true",
+    youtube_channel_id: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
