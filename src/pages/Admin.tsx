@@ -74,7 +74,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
 };
 
 const Admin = () => {
-  const { isAdmin, hasFinancialAccess, hasRaffleAccess, loading } = useAuth();
+  const { isAdmin, hasFinancialAccess, hasRaffleAccess, allowedCategories, loading } = useAuth();
   const { hasExpenseAccess } = useExpenseAccess();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("settings");
@@ -201,6 +201,7 @@ const Admin = () => {
           hasFinancialAccess={hasFinancialAccess}
           hasRaffleAccess={hasRaffleAccess}
           hasExpenseAccess={hasExpenseAccess}
+          allowedCategories={allowedCategories}
           collapsed={sidebarCollapsed}
           onCollapsedChange={setSidebarCollapsed}
         />
@@ -222,6 +223,7 @@ const Admin = () => {
           hasFinancialAccess={hasFinancialAccess}
           hasRaffleAccess={hasRaffleAccess}
           hasExpenseAccess={hasExpenseAccess}
+          allowedCategories={allowedCategories}
           collapsed={false}
           onCollapsedChange={() => {}}
           isMobile={true}

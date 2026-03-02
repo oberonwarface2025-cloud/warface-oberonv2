@@ -9,6 +9,7 @@ interface AuthContextType {
   isAdmin: boolean;
   hasFinancialAccess: boolean;
   hasRaffleAccess: boolean;
+  allowedCategories: string[] | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string) => Promise<{ error: any }>;
@@ -23,6 +24,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [hasFinancialAccess, setHasFinancialAccess] = useState(false);
   const [hasRaffleAccess, setHasRaffleAccess] = useState(false);
+  const [allowedCategories, setAllowedCategories] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -36,6 +38,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setIsAdmin(false);
           setHasFinancialAccess(false);
           setHasRaffleAccess(false);
+          setAllowedCategories(null);
         } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
           setSession(session);
           setUser(session?.user ?? null);
@@ -65,7 +68,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const checkAdminStatus = async (userId: string) => {
     const { data } = await supabase
       .from("user_roles")
-      .select("role, financial_access, raffle_access")
+      .select("role, financial_access, raffle_access, allowed_categories")
       .eq("user_id", userId)
       .eq("role", "admin")
       .maybeSingle();
@@ -73,6 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAdmin(!!data);
     setHasFinancialAccess(data?.financial_access === true);
     setHasRaffleAccess(data?.raffle_access === true || data?.financial_access === true);
+    setAllowedCategories((data as any)?.allowed_categories ?? null);
   };
 
   const signIn = async (email: string, password: string) => {
@@ -137,6 +141,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAdmin(false);
     setHasFinancialAccess(false);
     setHasRaffleAccess(false);
+    setAllowedCategories(null);
     
     toast({
       title: "Logout realizado",
@@ -146,7 +151,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, session, isAdmin, hasFinancialAccess, hasRaffleAccess, loading, signIn, signUp, signOut }}
+      value={{ user, session, isAdmin, hasFinancialAccess, hasRaffleAccess, allowedCategories, loading, signIn, signUp, signOut }}
     >
       {children}
     </AuthContext.Provider>

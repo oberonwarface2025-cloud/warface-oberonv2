@@ -109,6 +109,7 @@ interface AdminSidebarProps {
   hasFinancialAccess: boolean;
   hasRaffleAccess: boolean;
   hasExpenseAccess: boolean;
+  allowedCategories: string[] | null;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   isMobile?: boolean;
@@ -121,6 +122,7 @@ export function AdminSidebar({
   hasFinancialAccess,
   hasRaffleAccess,
   hasExpenseAccess,
+  allowedCategories,
   collapsed,
   onCollapsedChange,
   isMobile = false,
@@ -131,6 +133,8 @@ export function AdminSidebar({
       if (item.requiresFinancial && !hasFinancialAccess) return false;
       if (item.requiresRaffleAccess && !hasRaffleAccess) return false;
       if (item.requiresExpenseAccess && !hasExpenseAccess) return false;
+      // If allowedCategories is set (not null), filter by it
+      if (allowedCategories && allowedCategories.length > 0 && !allowedCategories.includes(item.category)) return false;
       return true;
     }
   );

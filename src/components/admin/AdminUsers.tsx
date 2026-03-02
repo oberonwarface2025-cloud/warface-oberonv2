@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil, Key, MailCheck } from "lucide-react";
+import { Users, Search, Shield, User, Trash2, Crown, Ban, CheckCircle, XCircle, DollarSign, Pencil, Key, MailCheck, LayoutGrid } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -51,11 +52,25 @@ interface UserProfile {
   created_at: string;
   role?: string;
   financial_access?: boolean;
+  allowed_categories?: string[] | null;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
   email_confirmed?: boolean;
   is_approved?: boolean;
 }
+
+const ALL_CATEGORIES = [
+  "Sistema",
+  "Financeiro",
+  "Despesas",
+  "Usuários",
+  "Conteúdo",
+  "Comunidade",
+  "Arsenal",
+  "Suporte",
+  "GM",
+  "Serviços",
+];
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
 const DEVELOPER_EMAILS = ["weltomtavares01@gmail.com", "warfaceoberon2025@gmail.com"];
@@ -67,6 +82,8 @@ const AdminUsers = () => {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editNickDialog, setEditNickDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
   const [changePasswordDialog, setChangePasswordDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
+  const [categoriesDialog, setCategoriesDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [newNick, setNewNick] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -88,7 +105,7 @@ const AdminUsers = () => {
 
       const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
-        .select("user_id, role, financial_access");
+        .select("user_id, role, financial_access, allowed_categories");
 
       if (rolesError) throw rolesError;
 
@@ -98,6 +115,7 @@ const AdminUsers = () => {
           ...profile,
           role: userRole?.role || "user",
           financial_access: userRole?.financial_access || false,
+          allowed_categories: (userRole as any)?.allowed_categories || null,
         };
       });
 
@@ -192,6 +210,43 @@ const AdminUsers = () => {
         description: "Não foi possível alterar o acesso financeiro.",
         variant: "destructive",
       });
+    }
+  };
+
+  const openCategoriesDialog = (user: UserProfile) => {
+    setCategoriesDialog({ open: true, user });
+    setSelectedCategories(user.allowed_categories || []);
+  };
+
+  const handleSaveCategories = async () => {
+    if (!categoriesDialog.user) return;
+    setActionLoading(categoriesDialog.user.id);
+    try {
+      const valuToSave = selectedCategories.length === 0 || selectedCategories.length === ALL_CATEGORIES.length ? null : selectedCategories;
+      const { error } = await supabase
+        .from("user_roles")
+        .update({ allowed_categories: valuToSave } as any)
+        .eq("user_id", categoriesDialog.user.id);
+
+      if (error) throw error;
+
+      setUsers(users.map(u =>
+        u.id === categoriesDialog.user?.id ? { ...u, allowed_categories: valuToSave } : u
+      ));
+
+      toast({
+        title: "Sucesso!",
+        description: "Categorias atualizadas com sucesso.",
+      });
+      setCategoriesDialog({ open: false, user: null });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível atualizar as categorias.",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -593,6 +648,20 @@ const AdminUsers = () => {
                                 </>
                               )}
 
+                              {/* Configure Categories - Only for Super Admin and only for other admins */}
+                              {currentUser?.email === SUPER_ADMIN_EMAIL && user.role === "admin" && user.email !== SUPER_ADMIN_EMAIL && (
+                                <>
+                                  <DropdownMenuItem
+                                    onClick={() => openCategoriesDialog(user)}
+                                    className="cursor-pointer"
+                                  >
+                                    <LayoutGrid className="w-4 h-4 mr-2" />
+                                    Configurar Categorias
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                </>
+                              )}
+
                               {/* Approve/Disapprove User */}
                               <DropdownMenuItem
                                 onClick={() => toggleApproval(user.id, user.is_approved || false, user.email)}
@@ -762,6 +831,52 @@ const AdminUsers = () => {
             </Button>
             <Button onClick={handleChangePassword} disabled={actionLoading === changePasswordDialog.user?.id}>
               Alterar Senha
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Categories Dialog */}
+      <Dialog open={categoriesDialog.open} onOpenChange={(open) => !open && setCategoriesDialog({ open: false, user: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Configurar Categorias</DialogTitle>
+            <DialogDescription>
+              Selecione as categorias que {categoriesDialog.user?.nick || categoriesDialog.user?.email} poderá acessar no painel admin. Deixe vazio para acesso total.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            {ALL_CATEGORIES.map((category) => (
+              <div key={category} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`cat-${category}`}
+                  checked={selectedCategories.includes(category)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedCategories([...selectedCategories, category]);
+                    } else {
+                      setSelectedCategories(selectedCategories.filter(c => c !== category));
+                    }
+                  }}
+                />
+                <Label htmlFor={`cat-${category}`} className="cursor-pointer">{category}</Label>
+              </div>
+            ))}
+            <div className="pt-2 flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setSelectedCategories([...ALL_CATEGORIES])}>
+                Selecionar Todas
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setSelectedCategories([])}>
+                Limpar (Acesso Total)
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCategoriesDialog({ open: false, user: null })}>
+              Cancelar
+            </Button>
+            <Button onClick={handleSaveCategories} disabled={actionLoading === categoriesDialog.user?.id}>
+              Salvar
             </Button>
           </DialogFooter>
         </DialogContent>
