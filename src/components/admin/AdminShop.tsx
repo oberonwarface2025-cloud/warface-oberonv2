@@ -37,6 +37,7 @@ interface DiscountCoupon {
   quantity: number;
   used_count: number;
   is_active: boolean;
+  min_price: number;
   created_at: string;
 }
 
