@@ -32,6 +32,7 @@ interface SiteSettings {
   game_server_token: string;
   game_server_activation_enabled: string;
   show_pin_after_purchase: string;
+  youtube_channel_id: string;
 }
 
 const AdminSettings = () => {
