@@ -209,10 +209,10 @@ Deno.serve(async (req) => {
       if (shopPlan.crown_amount > 0) currenciesInfo.push(`👑 Crown: ${shopPlan.crown_amount}`)
       if (shopPlan.gp_amount > 0) currenciesInfo.push(`🪙 GP: ${shopPlan.gp_amount}`)
 
-      let weaponsSection = ''
+      // For sales group: only a simple note about weapons
+      let weaponsNote = ''
       if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0) {
-        const weaponsList = selectedWeapons.map((w: any, i: number) => `  ${i + 1}. ${w.name} (${w.category})`).join('\n')
-        weaponsSection = `\n🔫 *Armas Permanentes (${selectedWeapons.length}/${shopPlan.weapon_count}):*\n${weaponsList}\n`
+        weaponsNote = `\n🔫 *Armas Permanentes:* ${selectedWeapons.length} arma(s) - Ver grupo de armas\n`
       }
 
       let pinsSection = ''
@@ -324,7 +324,7 @@ Deno.serve(async (req) => {
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${finalPinsSection}${weaponsSection}${bonusSection}
+${finalPinsSection}${weaponsNote}${bonusSection}
 👤 *Nick:* ${playerNick}
 📧 *Email:* ${playerEmail}
 🧪 Teste Admin
@@ -339,14 +339,7 @@ ${finalPinsSection}${weaponsSection}${bonusSection}
         parse_mode: 'Markdown',
       }
 
-      if (shopPlan.has_permanent_weapons && weaponRequestId) {
-        telegramPayload.reply_markup = {
-          inline_keyboard: [[{
-            text: '✅ Confirmar Entrega das Armas',
-            callback_data: `confirm_delivery:${weaponRequestId}`
-          }]]
-        }
-      }
+      // NO button in sales group - weapons go to separate group
 
       try {
         const telegramResponse = await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
@@ -362,6 +355,54 @@ ${finalPinsSection}${weaponsSection}${bonusSection}
         }
       } catch (tgErr) {
         console.error('Telegram error:', tgErr)
+      }
+
+      // Send WEAPON details to WEAPONS GROUP (separate message with button)
+      if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0 && weaponRequestId) {
+        const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
+        if (weaponsChatId) {
+          const weaponsList = selectedWeapons.map((w: any, i: number) => `  ${i + 1}. ${w.name} (${w.category})`).join('\n')
+          const weaponMessage = `
+🔫 *PEDIDO DE ARMAS (TESTE GM)* 🔫
+
+📦 *Produto:* ${shopPlan.name}
+👤 *Nick:* ${playerNick}
+
+🔫 *Armas Permanentes (${selectedWeapons.length}/${shopPlan.weapon_count}):*
+${weaponsList}
+
+📅 *Data:* ${formattedDate}
+⏰ *Hora:* ${formattedTime}
+          `.trim()
+
+          try {
+            const weaponResponse = await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: weaponsChatId,
+                text: weaponMessage,
+                parse_mode: 'Markdown',
+                reply_markup: {
+                  inline_keyboard: [[{
+                    text: '✅ Confirmar Entrega das Armas',
+                    callback_data: `confirm_delivery:${weaponRequestId}`
+                  }]]
+                }
+              }),
+            })
+            const weaponResult = await weaponResponse.json()
+            if (!weaponResponse.ok) {
+              console.error('Error sending weapon notification to weapons group:', weaponResult)
+            } else {
+              console.log('Weapon notification sent to weapons group:', weaponsChatId)
+            }
+          } catch (weaponErr) {
+            console.error('Error sending weapon notification:', weaponErr)
+          }
+        } else {
+          console.log('TELEGRAM_WEAPONS_CHAT_ID not configured')
+        }
       }
     }
 

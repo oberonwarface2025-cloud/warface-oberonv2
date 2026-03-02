@@ -88,23 +88,10 @@ async function sendTelegramNotification(
     if (data.crownAmount > 0) currenciesInfo.push(`👑 Crown: ${data.crownAmount.toLocaleString('pt-BR')}`)
     if (data.gpAmount > 0) currenciesInfo.push(`🪙 GP: ${data.gpAmount.toLocaleString('pt-BR')}`)
 
-    // Build weapons info if applicable
-    let weaponsSection = ''
-    if (data.hasWeapons && data.selectedWeapons && data.selectedWeapons.length > 0) {
-      const weaponsList = data.selectedWeapons
-        .map((w, i) => {
-          const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-          return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
-        })
-        .join('\n')
-      weaponsSection = `
-🔫 *Armas Permanentes (${data.selectedWeapons.length}/${data.weaponCount}):*
-${weaponsList}
-`
-    } else if (data.hasWeapons) {
-      weaponsSection = `
-🔫 *Armas Permanentes:* ${data.weaponCount} arma(s) - Aguardando seleção
-`
+    // For sales group: only show a simple note about weapons, no details
+    let weaponsNote = ''
+    if (data.hasWeapons) {
+      weaponsNote = `\n🔫 *Armas Permanentes:* ${data.weaponCount} arma(s) - Ver grupo de armas\n`
     }
 
     // Build PINs info
@@ -130,7 +117,7 @@ ${pinsList}
       bonusSection = ''
     }
 
-    // Create message with emojis and formatting
+    // Sales group message: NO weapon details, NO confirmation button
     const message = `
 🎮 *NOVA VENDA APROVADA!* 🎮
 
@@ -139,7 +126,7 @@ ${pinsList}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${pinsSection}${weaponsSection}${bonusSection}
+${pinsSection}${weaponsNote}${bonusSection}
 👤 *Nick:* ${data.playerNick}
 📧 *Email:* ${data.playerEmail}
 ${paymentMethodDisplay}
@@ -153,39 +140,18 @@ ${paymentMethodDisplay}
     // Log pending notification
     await logNotification(supabaseAdmin, purchaseId, 'pending', message)
 
-    // Prepare inline keyboard (only if there are weapons and a weaponRequestId)
-    let replyMarkup = undefined
-    if (data.hasWeapons && data.weaponRequestId) {
-      replyMarkup = {
-        inline_keyboard: [
-          [
-            {
-              text: '✅ Confirmar Entrega das Armas',
-              callback_data: `confirm_delivery:${data.weaponRequestId}`
-            }
-          ]
-        ]
-      }
-      console.log('Adding confirmation button for weapon request:', data.weaponRequestId)
-    }
-
+    // Send to SALES group (no button, no weapon details)
     const telegramPayload: Record<string, unknown> = {
       chat_id: telegramChatId,
       text: message,
       parse_mode: 'Markdown',
     }
 
-    if (replyMarkup) {
-      telegramPayload.reply_markup = replyMarkup
-    }
-
     const telegramResponse = await fetch(
       `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(telegramPayload),
       }
     )
@@ -196,8 +162,67 @@ ${paymentMethodDisplay}
       console.error('Telegram API error:', responseData)
       await logNotification(supabaseAdmin, purchaseId, 'failed', message, JSON.stringify(responseData), responseData)
     } else {
-      console.log('Telegram notification sent successfully with button:', !!replyMarkup)
+      console.log('Sales notification sent to sales group (no weapons)')
       await logNotification(supabaseAdmin, purchaseId, 'success', message, undefined, responseData)
+    }
+
+    // Send WEAPON details to WEAPONS GROUP (separate message with button)
+    if (data.hasWeapons && data.selectedWeapons && data.selectedWeapons.length > 0 && data.weaponRequestId) {
+      const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
+      if (weaponsChatId) {
+        const weaponsList = data.selectedWeapons
+          .map((w, i) => {
+            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+            return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+          })
+          .join('\n')
+
+        const weaponMessage = `
+🔫 *PEDIDO DE ARMAS* 🔫
+
+📦 *Produto:* ${data.planName}
+👤 *Nick:* ${data.playerNick}
+
+🔫 *Armas Permanentes (${data.selectedWeapons.length}/${data.weaponCount}):*
+${weaponsList}
+
+📅 *Data:* ${formattedDate}
+⏰ *Hora:* ${formattedTime}
+        `.trim()
+
+        const weaponPayload: Record<string, unknown> = {
+          chat_id: weaponsChatId,
+          text: weaponMessage,
+          parse_mode: 'Markdown',
+          reply_markup: {
+            inline_keyboard: [[{
+              text: '✅ Confirmar Entrega das Armas',
+              callback_data: `confirm_delivery:${data.weaponRequestId}`
+            }]]
+          }
+        }
+
+        try {
+          const weaponResponse = await fetch(
+            `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(weaponPayload),
+            }
+          )
+          const weaponResult = await weaponResponse.json()
+          if (!weaponResponse.ok) {
+            console.error('Error sending weapon notification to weapons group:', weaponResult)
+          } else {
+            console.log('Weapon notification sent to weapons group:', weaponsChatId)
+          }
+        } catch (weaponErr) {
+          console.error('Error sending weapon notification:', weaponErr)
+        }
+      } else {
+        console.log('TELEGRAM_WEAPONS_CHAT_ID not configured, weapon notification skipped')
+      }
     }
   } catch (error) {
     console.error('Error sending Telegram notification:', error)
