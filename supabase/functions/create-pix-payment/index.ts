@@ -171,6 +171,14 @@ Deno.serve(async (req) => {
         )
       }
 
+      // Validate minimum price
+      if (coupon.min_price && coupon.min_price > 0 && Number(shopPlan.price) < coupon.min_price) {
+        return new Response(
+          JSON.stringify({ error: `Este cupom só é válido para compras a partir de R$ ${Number(coupon.min_price).toFixed(2)}` }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
       discountPercent = coupon.discount_percent
       appliedCouponId = coupon.id
       console.log(`Applying coupon ${couponCode}: ${discountPercent}% discount`)
