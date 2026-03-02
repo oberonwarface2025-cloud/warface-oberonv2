@@ -366,7 +366,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
 
   // Admin test purchase - simulates purchase and sends Telegram notification
   const handleTestPurchase = async () => {
-    if (!user || !isAdmin) return;
+    if (!user || !canTestPurchase) return;
     
     if (cart.length === 0) {
       toast.error("Adicione armas ao carrinho primeiro");
