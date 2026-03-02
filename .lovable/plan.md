@@ -1,55 +1,33 @@
 
-# Plano: Validar Nick no Servidor do Jogo Antes de Permitir a Compra
 
-## Objetivo
-Quando o jogador digitar o nick no modal de confirmacao, o site vai consultar o servidor do jogo (mesmo endpoint que ja temos acesso) para verificar se o nick existe. Se o servidor retornar erro (jogador nao encontrado), a compra sera bloqueada ate o usuario digitar um nick valido.
+## Plano: Separar notificações de armas do grupo de vendas
 
-## Como vai funcionar
+### Problema
+Atualmente, as funções `mercadopago-webhook` e `gm-test-purchase` enviam detalhes das armas E o botão de confirmação no grupo de vendas (`TELEGRAM_CHAT_ID`). O correto é:
 
-1. O usuario clica em "Comprar"
-2. O modal de confirmacao de nick aparece
-3. Ao clicar em "Confirmar Nick e Comprar", o sistema envia o nick para uma edge function que consulta o servidor do jogo
-4. Se o servidor confirmar que o jogador existe -> compra liberada
-5. Se o servidor retornar erro (nick nao encontrado) -> mensagem de erro aparece no modal e a compra fica bloqueada ate corrigir o nick
+- **Grupo de vendas** (`-1003593022396`): Apenas dados da venda (produto, valor, nick, PINs) — sem lista de armas, sem botão de confirmação
+- **Grupo de armas** (`-1003753863920`): Lista de armas com botão "Confirmar Entrega"
 
-## Detalhes Tecnicos
+### Alterações
 
-### 1. Criar Edge Function `validate-player-nick`
-- Vai buscar as configuracoes do servidor (`game_server_url`, `game_server_token`) da tabela `site_settings`
-- Faz uma requisicao POST ao servidor do jogo com o nick informado (endpoint `/validateplayer` ou similar derivado da URL base)
-- Retorna `{ valid: true }` se o jogador for encontrado, ou `{ valid: false, message: "Nick nao encontrado" }` se nao existir
-- Se o servidor estiver offline, permite a compra como fallback para nao bloquear vendas
+#### 1. `supabase/functions/mercadopago-webhook/index.ts`
+- Remover a seção de armas (`weaponsSection`) da mensagem enviada ao grupo de vendas
+- Remover o `reply_markup` (botão de confirmação) da mensagem de vendas
+- Quando houver armas, incluir apenas uma nota simples como "🔫 Armas: aguardando seleção" sem listar detalhes
+- Após enviar a notificação de venda, se houver armas selecionadas e `weaponRequestId`, enviar uma segunda mensagem para `TELEGRAM_WEAPONS_CHAT_ID` com os detalhes das armas e o botão de confirmação
 
-### 2. Atualizar `NickVerificationModal.tsx`
-- Ao clicar em "Confirmar Nick e Comprar", chamar a edge function `validate-player-nick`
-- Se o nick for invalido, exibir mensagem de erro em vermelho dentro do modal (ex: "Jogador nao encontrado no servidor! Verifique o nick e tente novamente")
-- O botao so libera a compra quando o nick for validado com sucesso
-- Estado de loading enquanto valida
+#### 2. `supabase/functions/gm-test-purchase/index.ts`
+- Mesma lógica: remover detalhes de armas e botão da mensagem de vendas
+- Adicionar envio separado para o grupo de armas (`TELEGRAM_WEAPONS_CHAT_ID`) com detalhes e botão
 
-### 3. Registrar a nova edge function no `supabase/config.toml`
-- Adicionar `[functions.validate-player-nick]` com `verify_jwt = false`
+#### 3. Enviar teste com botão
+- Após implementação, enviar mensagem de teste para o grupo de armas com `weaponRequestId` para validar o botão "Confirmar Entrega"
 
-## Fluxo Visual
+### Resumo do fluxo final
 
 ```text
-[Usuario clica Comprar]
-        |
-        v
-[Modal de Nick aparece]
-        |
-        v
-[Digita o nick e clica Confirmar]
-        |
-        v
-[Edge Function consulta servidor do jogo]
-        |
-   +---------+---------+
-   |                   |
-   v                   v
-[Nick existe]     [Nick NAO existe]
-   |                   |
-   v                   v
-[Libera compra]   [Erro: "Jogador nao 
-                   encontrado! Corrija
-                   o nick"]
+Compra aprovada
+  ├─► Grupo de Vendas: "NOVA VENDA! Pacote X, R$Y, Nick Z" (sem armas)
+  └─► Grupo de Armas: "PEDIDO DE ARMAS: AK-47, M4..." + botão ✅ Confirmar Entrega
 ```
+
