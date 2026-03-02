@@ -209,10 +209,10 @@ Deno.serve(async (req) => {
       if (shopPlan.crown_amount > 0) currenciesInfo.push(`👑 Crown: ${shopPlan.crown_amount}`)
       if (shopPlan.gp_amount > 0) currenciesInfo.push(`🪙 GP: ${shopPlan.gp_amount}`)
 
-      let weaponsSection = ''
+      // For sales group: only a simple note about weapons
+      let weaponsNote = ''
       if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0) {
-        const weaponsList = selectedWeapons.map((w: any, i: number) => `  ${i + 1}. ${w.name} (${w.category})`).join('\n')
-        weaponsSection = `\n🔫 *Armas Permanentes (${selectedWeapons.length}/${shopPlan.weapon_count}):*\n${weaponsList}\n`
+        weaponsNote = `\n🔫 *Armas Permanentes:* ${selectedWeapons.length} arma(s) - Ver grupo de armas\n`
       }
 
       let pinsSection = ''
