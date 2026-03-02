@@ -693,19 +693,23 @@ const AdminRegistrationBonus = () => {
           </div>
         </div>
 
-        <TabsContent value="pins">
-          <Card>
+        <TabsContent value="pins" className="space-y-6">
+          {/* Available PINs */}
+          <Card className="border-green-500/50">
             <CardHeader>
-              <CardTitle>PINs de Bônus Disponíveis</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-green-500">
+                <Gift className="w-5 h-5" />
+                PINs Disponíveis ({availablePins.length})
+              </CardTitle>
               <CardDescription>
-                PINs que serão atribuídos a novos usuários verificados
+                PINs que serão atribuídos a novos usuários na primeira compra
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {pins.length === 0 ? (
+              {availablePins.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <Gift className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Nenhum PIN de bônus criado ainda</p>
+                  <p>Nenhum PIN disponível</p>
                   <p className="text-sm">Clique em "Criar PINs" para começar</p>
                 </div>
               ) : (
@@ -722,63 +726,93 @@ const AdminRegistrationBonus = () => {
                       <TableHead>Cash</TableHead>
                       <TableHead>GP</TableHead>
                       <TableHead>Crown</TableHead>
-                      <TableHead>Status</TableHead>
                       <TableHead>Criado em</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {pins.map((pin) => (
+                    {availablePins.map((pin) => (
                       <TableRow key={pin.id}>
                         <TableCell>
-                          {!pin.is_assigned && (
-                            <Checkbox
-                              checked={selectedPins.has(pin.id)}
-                              onCheckedChange={() => togglePinSelection(pin.id)}
-                            />
-                          )}
+                          <Checkbox
+                            checked={selectedPins.has(pin.id)}
+                            onCheckedChange={() => togglePinSelection(pin.id)}
+                          />
                         </TableCell>
-                        <TableCell className="font-mono font-bold">
-                          {pin.pin_code}
-                        </TableCell>
+                        <TableCell className="font-mono font-bold">{pin.pin_code}</TableCell>
                         <TableCell>{pin.cash_amount}</TableCell>
                         <TableCell>{pin.gp_amount}</TableCell>
                         <TableCell>{pin.crown_amount}</TableCell>
-                        <TableCell>
-                          {pin.is_assigned ? (
-                            <Badge variant="secondary" className="bg-accent/20 text-accent-foreground">
-                              <Check className="w-3 h-3 mr-1" />
-                              Atribuído
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline">
-                              Disponível
-                            </Badge>
-                          )}
-                        </TableCell>
                         <TableCell>
                           {format(new Date(pin.created_at), "dd/MM/yyyy", { locale: ptBR })}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
+                            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(pin.pin_code)}>
+                              <Copy className="w-4 h-4" />
+                            </Button>
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => copyToClipboard(pin.pin_code)}
+                              className="text-destructive hover:text-destructive"
+                              onClick={() => deletePin(pin.id)}
                             >
-                              <Copy className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" />
                             </Button>
-                            {!pin.is_assigned && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => deletePin(pin.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            )}
                           </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Assigned PINs */}
+          <Card className="border-purple-500/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-purple-500">
+                <CheckSquare className="w-5 h-5" />
+                PINs Atribuídos ({assignedPins.length})
+              </CardTitle>
+              <CardDescription>
+                PINs já concedidos como bônus de primeira compra
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {assignedPins.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <p>Nenhum PIN atribuído ainda</p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>PIN</TableHead>
+                      <TableHead>Cash</TableHead>
+                      <TableHead>GP</TableHead>
+                      <TableHead>Crown</TableHead>
+                      <TableHead>Atribuído em</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {assignedPins.map((pin) => (
+                      <TableRow key={pin.id} className="opacity-70">
+                        <TableCell className="font-mono font-bold">{pin.pin_code}</TableCell>
+                        <TableCell>{pin.cash_amount}</TableCell>
+                        <TableCell>{pin.gp_amount}</TableCell>
+                        <TableCell>{pin.crown_amount}</TableCell>
+                        <TableCell>
+                          {pin.assigned_at
+                            ? format(new Date(pin.assigned_at), "dd/MM/yyyy HH:mm", { locale: ptBR })
+                            : "—"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" onClick={() => copyToClipboard(pin.pin_code)}>
+                            <Copy className="w-4 h-4" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
