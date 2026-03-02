@@ -728,7 +728,7 @@ const WeaponShopSection = ({ userNick, nickConfirmed, onShowNickVerification }: 
                     </Button>
                     
                     {/* Admin Test Button */}
-                    {isAdmin && (
+                    {canTestPurchase && (
                       <Button 
                         onClick={handleTestPurchase} 
                         disabled={testPurchasing}
