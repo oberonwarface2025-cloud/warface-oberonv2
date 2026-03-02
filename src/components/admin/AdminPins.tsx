@@ -97,6 +97,9 @@ const AdminPins = () => {
   // Low stock check
   const [checkingStock, setCheckingStock] = useState(false);
   
+  // Bonus pin IDs
+  const [bonusPinIds, setBonusPinIds] = useState<Set<string>>(new Set());
+  
   const { toast } = useToast();
 
   useEffect(() => {
