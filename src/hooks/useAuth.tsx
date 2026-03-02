@@ -24,6 +24,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [hasFinancialAccess, setHasFinancialAccess] = useState(false);
   const [hasRaffleAccess, setHasRaffleAccess] = useState(false);
+  const [allowedCategories, setAllowedCategories] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 

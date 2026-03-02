@@ -1875,6 +1875,7 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          allowed_categories: string[] | null
           created_at: string
           financial_access: boolean
           id: string
@@ -1883,6 +1884,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          allowed_categories?: string[] | null
           created_at?: string
           financial_access?: boolean
           id?: string
@@ -1891,6 +1893,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          allowed_categories?: string[] | null
           created_at?: string
           financial_access?: boolean
           id?: string
