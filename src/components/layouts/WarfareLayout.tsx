@@ -11,6 +11,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
+import YouTubeSection from "@/components/YouTubeSection";
 
 interface NewsItem {
   id: string;
@@ -422,6 +423,9 @@ const WarfareLayout = () => {
           </div>
         </div>
       </section>
+
+      {/* YOUTUBE VIDEOS */}
+      <YouTubeSection />
 
       {/* DOWNLOAD SECTION */}
       <section id="download" className="py-20 relative overflow-hidden">
