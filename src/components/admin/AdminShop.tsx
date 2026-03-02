@@ -541,6 +541,7 @@ const AdminShop = () => {
       code: "",
       discount_percent: "",
       quantity: "1",
+      min_price: "0",
       is_active: true,
     });
   };
