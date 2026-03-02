@@ -179,7 +179,6 @@ const Admin = () => {
       case "migration":
         return <AdminMigration />;
       default:
-      default:
         return <AdminSettings />;
     }
   };
