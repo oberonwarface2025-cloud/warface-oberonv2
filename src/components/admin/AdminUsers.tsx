@@ -835,6 +835,52 @@ const AdminUsers = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Categories Dialog */}
+      <Dialog open={categoriesDialog.open} onOpenChange={(open) => !open && setCategoriesDialog({ open: false, user: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Configurar Categorias</DialogTitle>
+            <DialogDescription>
+              Selecione as categorias que {categoriesDialog.user?.nick || categoriesDialog.user?.email} poderá acessar no painel admin. Deixe vazio para acesso total.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            {ALL_CATEGORIES.map((category) => (
+              <div key={category} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`cat-${category}`}
+                  checked={selectedCategories.includes(category)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedCategories([...selectedCategories, category]);
+                    } else {
+                      setSelectedCategories(selectedCategories.filter(c => c !== category));
+                    }
+                  }}
+                />
+                <Label htmlFor={`cat-${category}`} className="cursor-pointer">{category}</Label>
+              </div>
+            ))}
+            <div className="pt-2 flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setSelectedCategories([...ALL_CATEGORIES])}>
+                Selecionar Todas
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setSelectedCategories([])}>
+                Limpar (Acesso Total)
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCategoriesDialog({ open: false, user: null })}>
+              Cancelar
+            </Button>
+            <Button onClick={handleSaveCategories} disabled={actionLoading === categoriesDialog.user?.id}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
