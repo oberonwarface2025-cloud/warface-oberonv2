@@ -16,6 +16,15 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
+    // Check if this is a forced test
+    let isForceTest = false
+    try {
+      const body = await req.json()
+      isForceTest = body?.forceTest === true
+    } catch {
+      // No body, proceed normally
+    }
+
     const LOW_STOCK_THRESHOLD = 3
 
     const { data: shopPlans, error: plansError } = await supabaseAdmin
@@ -54,6 +63,12 @@ Deno.serve(async (req) => {
           lowStockAlerts.push(`⚠️ *${plan.name}* - ${currencyType}: ${count} PINs restantes`)
         }
       }
+    }
+
+    // If force test, add fake alerts
+    if (isForceTest && lowStockAlerts.length === 0) {
+      lowStockAlerts.push('⚠️ *Pacote Teste* - CASH: 2 PINs restantes')
+      lowStockAlerts.push('⚠️ *Pacote Diamante* - CROWN: 1 PINs restantes')
     }
 
     if (lowStockAlerts.length === 0) {
