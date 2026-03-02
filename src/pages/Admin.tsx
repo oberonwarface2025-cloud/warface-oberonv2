@@ -70,7 +70,7 @@ const tabTitles: Record<string, { title: string; description: string }> = {
   "security-bonus": { title: "Segurança Anti-Multiconta", description: "Controle de IP e dispositivo para bonificação" },
   "gm-shop": { title: "Loja dos GMs", description: "Teste compras sem precisar pagar" },
   migration: { title: "Migração de Contas", description: "Configure preços e gerencie pedidos de migração" },
-  "prize-room": { title: "Sala Premiada", description: "Cadastre jogadores para salas premiadas" },
+  
 };
 
 const Admin = () => {
