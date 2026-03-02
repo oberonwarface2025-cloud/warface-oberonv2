@@ -1105,6 +1105,30 @@ const Raffles = () => {
               )}
             </div>
           )}
+              </TabsContent>
+              <TabsContent value="sala-premiada">
+                <AdminPrizeRoom />
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <>
+          {raffles.length === 0 ? (
+            <Card className="max-w-lg mx-auto">
+              <CardContent className="p-12 text-center">
+                <Gift className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Nenhum sorteio ativo</h3>
+                <p className="text-muted-foreground">
+                  Fique ligado para os próximos sorteios!
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Non-admin raffle list - duplicated reference removed, use same content */}
+            </div>
+          )}
+            </>
+          )}
         </div>
       </main>
 
