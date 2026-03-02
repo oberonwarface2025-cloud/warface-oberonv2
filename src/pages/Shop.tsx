@@ -977,7 +977,7 @@ const Shop = () => {
                                 plan={sponsorPlan}
                                 isOutOfStock={false}
                                 purchasing={purchasing === sponsorPlan.id}
-                                isAdmin={isAdmin && hasFinancialAccess}
+                                isAdmin={canTestPurchase}
                                 onPurchase={() => handlePurchase(sponsorPlan)}
                                 onTestPurchase={() => handleTestPurchase(sponsorPlan)}
                               />
