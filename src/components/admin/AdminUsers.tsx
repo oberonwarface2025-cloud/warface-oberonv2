@@ -871,32 +871,61 @@ const AdminUsers = () => {
 
       {/* Categories Dialog */}
       <Dialog open={categoriesDialog.open} onOpenChange={(open) => !open && setCategoriesDialog({ open: false, user: null })}>
-        <DialogContent>
+        <DialogContent className="max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Configurar Categorias</DialogTitle>
+            <DialogTitle>Configurar Permissões</DialogTitle>
             <DialogDescription>
-              Selecione as categorias que {categoriesDialog.user?.nick || categoriesDialog.user?.email} poderá acessar no painel admin. Deixe vazio para acesso total.
+              Selecione as funções que {categoriesDialog.user?.nick || categoriesDialog.user?.email} poderá acessar no painel admin. Deixe vazio para acesso total.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-4">
-            {ALL_CATEGORIES.map((category) => (
-              <div key={category} className="flex items-center space-x-2">
-                <Checkbox
-                  id={`cat-${category}`}
-                  checked={selectedCategories.includes(category)}
-                  onCheckedChange={(checked) => {
-                    if (checked) {
-                      setSelectedCategories([...selectedCategories, category]);
-                    } else {
-                      setSelectedCategories(selectedCategories.filter(c => c !== category));
-                    }
-                  }}
-                />
-                <Label htmlFor={`cat-${category}`} className="cursor-pointer">{category}</Label>
-              </div>
-            ))}
+          <div className="space-y-4 py-4">
+            {ALL_MENU_CATEGORIES.map((category) => {
+              const items = ALL_MENU_ITEMS.filter(i => i.category === category);
+              const allSelected = items.every(i => selectedCategories.includes(i.id));
+              const someSelected = items.some(i => selectedCategories.includes(i.id));
+              return (
+                <div key={category} className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`cat-group-${category}`}
+                      checked={allSelected}
+                      className={someSelected && !allSelected ? "opacity-60" : ""}
+                      onCheckedChange={(checked) => {
+                        const itemIds = items.map(i => i.id);
+                        if (checked) {
+                          setSelectedCategories(prev => [...new Set([...prev, ...itemIds])]);
+                        } else {
+                          setSelectedCategories(prev => prev.filter(id => !itemIds.includes(id)));
+                        }
+                      }}
+                    />
+                    <Label htmlFor={`cat-group-${category}`} className="cursor-pointer font-semibold text-sm uppercase tracking-wider text-muted-foreground">
+                      {category}
+                    </Label>
+                  </div>
+                  <div className="ml-6 space-y-1">
+                    {items.map((item) => (
+                      <div key={item.id} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`item-${item.id}`}
+                          checked={selectedCategories.includes(item.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedCategories(prev => [...prev, item.id]);
+                            } else {
+                              setSelectedCategories(prev => prev.filter(id => id !== item.id));
+                            }
+                          }}
+                        />
+                        <Label htmlFor={`item-${item.id}`} className="cursor-pointer text-sm">{item.label}</Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
             <div className="pt-2 flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setSelectedCategories([...ALL_CATEGORIES])}>
+              <Button variant="outline" size="sm" onClick={() => setSelectedCategories(ALL_MENU_ITEMS.map(i => i.id))}>
                 Selecionar Todas
               </Button>
               <Button variant="outline" size="sm" onClick={() => setSelectedCategories([])}>
