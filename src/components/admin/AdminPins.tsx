@@ -123,6 +123,16 @@ const AdminPins = () => {
 
       if (pinsError) throw pinsError;
       setPins(pinsData || []);
+      
+      // Fetch bonus pin IDs from bonus_logs
+      const { data: bonusLogs } = await supabase
+        .from("bonus_logs")
+        .select("bonus_pin_id")
+        .not("bonus_pin_id", "is", null);
+      
+      if (bonusLogs) {
+        setBonusPinIds(new Set(bonusLogs.map(b => b.bonus_pin_id!).filter(Boolean)));
+      }
     } catch (error) {
       console.error("Error fetching data:", error);
       toast({
