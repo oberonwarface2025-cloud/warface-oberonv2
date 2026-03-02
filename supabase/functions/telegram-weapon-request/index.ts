@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
 
   try {
     const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
-    const telegramChatId = Deno.env.get('TELEGRAM_CHAT_ID')
+    const telegramChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID') || Deno.env.get('TELEGRAM_CHAT_ID')
 
     if (!telegramBotToken || !telegramChatId) {
       console.error('Telegram credentials not configured')
