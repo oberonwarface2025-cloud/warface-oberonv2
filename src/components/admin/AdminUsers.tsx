@@ -52,6 +52,7 @@ interface UserProfile {
   created_at: string;
   role?: string;
   financial_access?: boolean;
+  raffle_access?: boolean;
   allowed_categories?: string[] | null;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
