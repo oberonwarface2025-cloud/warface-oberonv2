@@ -59,18 +59,51 @@ interface UserProfile {
   is_approved?: boolean;
 }
 
-const ALL_CATEGORIES = [
-  "Sistema",
-  "Financeiro",
-  "Despesas",
-  "Usuários",
-  "Conteúdo",
-  "Comunidade",
-  "Arsenal",
-  "Suporte",
-  "GM",
-  "Serviços",
+const ALL_MENU_ITEMS = [
+  // Sistema
+  { id: "settings", label: "Configurações", category: "Sistema" },
+  { id: "theme", label: "Tema", category: "Sistema" },
+  { id: "login-stats", label: "Login Stats", category: "Sistema" },
+  { id: "registration-bonus", label: "Bônus Registro", category: "Sistema" },
+  { id: "security-bonus", label: "Anti-Multiconta", category: "Sistema" },
+  // Financeiro
+  { id: "financial", label: "Financeiro", category: "Financeiro" },
+  { id: "shop", label: "Loja", category: "Financeiro" },
+  { id: "sponsor", label: "Patrocinador", category: "Financeiro" },
+  { id: "vip-plan", label: "Plano VIP", category: "Financeiro" },
+  { id: "pins", label: "PINs", category: "Financeiro" },
+  { id: "history", label: "Histórico", category: "Financeiro" },
+  { id: "raffles", label: "Sorteios", category: "Financeiro" },
+  { id: "notifications", label: "Notificações", category: "Financeiro" },
+  // Despesas
+  { id: "expenses", label: "Despesas", category: "Despesas" },
+  { id: "expense-access", label: "Acesso", category: "Despesas" },
+  // Usuários
+  { id: "users", label: "Usuários", category: "Usuários" },
+  { id: "online", label: "Online", category: "Usuários" },
+  { id: "bans", label: "Banimentos", category: "Usuários" },
+  { id: "staff", label: "Staff", category: "Usuários" },
+  // Conteúdo
+  { id: "news", label: "Notícias", category: "Conteúdo" },
+  { id: "updates", label: "Atualizações", category: "Conteúdo" },
+  { id: "downloads", label: "Downloads", category: "Conteúdo" },
+  { id: "eula", label: "EULA", category: "Conteúdo" },
+  // Comunidade
+  { id: "community", label: "Comunidade", category: "Comunidade" },
+  { id: "clans", label: "Clãs", category: "Comunidade" },
+  // Arsenal
+  { id: "weapons", label: "Armas", category: "Arsenal" },
+  { id: "featured", label: "Destaques", category: "Arsenal" },
+  { id: "weapon-voting", label: "Votação", category: "Arsenal" },
+  // Suporte
+  { id: "chatbot", label: "Chatbot IA", category: "Suporte" },
+  // GM
+  { id: "gm-shop", label: "Loja dos GMs", category: "GM" },
+  // Serviços
+  { id: "migration", label: "Migração", category: "Serviços" },
 ];
+
+const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
 const DEVELOPER_EMAILS = ["weltomtavares01@gmail.com", "warfaceoberon2025@gmail.com"];
