@@ -248,7 +248,12 @@ const AdminUsers = () => {
 
   const openCategoriesDialog = (user: UserProfile) => {
     setCategoriesDialog({ open: true, user });
-    setSelectedCategories(user.allowed_categories || []);
+    // If allowed_categories is null, it means full access - pre-select all items
+    if (!user.allowed_categories || user.allowed_categories.length === 0) {
+      setSelectedCategories(ALL_MENU_ITEMS.map(i => i.id));
+    } else {
+      setSelectedCategories(user.allowed_categories);
+    }
   };
 
   const handleSaveCategories = async () => {
