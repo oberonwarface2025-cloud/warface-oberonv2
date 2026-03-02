@@ -183,9 +183,9 @@ ${weaponLines}
       })
     }
 
-    console.log('Weapon request notification sent successfully with inline button:', !!replyMarkup)
+    console.log('Weapon request notification sent successfully with inline button:', !!replyMarkup, 'chat_id:', weaponsChatId)
 
-    return new Response(JSON.stringify({ success: true, hasButton: !!replyMarkup }), {
+    return new Response(JSON.stringify({ success: true, hasButton: !!replyMarkup, chatId: weaponsChatId }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
