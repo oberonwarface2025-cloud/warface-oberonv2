@@ -324,7 +324,7 @@ Deno.serve(async (req) => {
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${finalPinsSection}${weaponsSection}${bonusSection}
+${finalPinsSection}${weaponsNote}${bonusSection}
 👤 *Nick:* ${playerNick}
 📧 *Email:* ${playerEmail}
 🧪 Teste Admin
