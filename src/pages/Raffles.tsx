@@ -15,6 +15,8 @@ import { ptBR } from "date-fns/locale";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import AdminPrizeRoom from "@/components/admin/AdminPrizeRoom";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Raffle {
   id: string;
