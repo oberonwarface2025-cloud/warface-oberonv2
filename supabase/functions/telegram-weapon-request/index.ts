@@ -34,11 +34,11 @@ Deno.serve(async (req) => {
 
   try {
     const telegramBotToken = Deno.env.get('TELEGRAM_BOT_TOKEN')
-    const telegramChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID') || Deno.env.get('TELEGRAM_CHAT_ID')
+    const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
 
-    if (!telegramBotToken || !telegramChatId) {
-      console.error('Telegram credentials not configured')
-      return new Response(JSON.stringify({ error: 'Telegram not configured' }), { 
+    if (!telegramBotToken || !weaponsChatId) {
+      console.error('Telegram weapon chat not configured')
+      return new Response(JSON.stringify({ error: 'Telegram weapon chat not configured' }), { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       })
@@ -153,7 +153,7 @@ ${weaponLines}
 
     // Send message to Telegram
     const telegramPayload: Record<string, unknown> = {
-      chat_id: telegramChatId,
+      chat_id: weaponsChatId,
       text: message,
       parse_mode: 'Markdown',
     }
@@ -183,9 +183,9 @@ ${weaponLines}
       })
     }
 
-    console.log('Weapon request notification sent successfully with inline button:', !!replyMarkup)
+    console.log('Weapon request notification sent successfully with inline button:', !!replyMarkup, 'chat_id:', weaponsChatId)
 
-    return new Response(JSON.stringify({ success: true, hasButton: !!replyMarkup }), {
+    return new Response(JSON.stringify({ success: true, hasButton: !!replyMarkup, chatId: weaponsChatId }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
