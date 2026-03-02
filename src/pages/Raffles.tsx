@@ -772,6 +772,21 @@ const Raffles = () => {
             )}
           </div>
 
+          {/* Admin: Tabs for Sorteios and Sala Premiada */}
+          {isAdmin ? (
+            <Tabs defaultValue="sorteios" className="w-full">
+              <TabsList className="mb-6">
+                <TabsTrigger value="sorteios" className="gap-2">
+                  <Gift className="w-4 h-4" />
+                  Sorteios
+                </TabsTrigger>
+                <TabsTrigger value="sala-premiada" className="gap-2">
+                  <Trophy className="w-4 h-4" />
+                  Sala Premiada
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="sorteios">
+
           {raffles.length === 0 ? (
             <Card className="max-w-lg mx-auto">
               <CardContent className="p-12 text-center">
