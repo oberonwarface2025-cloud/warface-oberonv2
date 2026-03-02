@@ -1169,12 +1169,12 @@ const AdminPins = () => {
         </CardContent>
       </Card>
 
-      {/* Used PINs */}
+      {/* Used PINs (Regular) */}
       <Card className="border-orange-500/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-orange-500">
             <CheckSquare className="w-5 h-5" />
-            PINs Usados ({pins.filter(p => p.is_used && (
+            PINs Usados - Compras ({pins.filter(p => p.is_used && !bonusPinIds.has(p.id) && (
               searchTerm === "" ||
               p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
               getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1182,7 +1182,7 @@ const AdminPins = () => {
             )).length})
           </CardTitle>
           <CardDescription>
-            PINs já resgatados pelos jogadores
+            PINs resgatados através de compras regulares
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -1197,7 +1197,7 @@ const AdminPins = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pins.filter(p => p.is_used && (
+                {pins.filter(p => p.is_used && !bonusPinIds.has(p.id) && (
                   searchTerm === "" ||
                   p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
                   getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1205,11 +1205,77 @@ const AdminPins = () => {
                 )).length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                      Nenhum PIN usado
+                      Nenhum PIN usado por compra
                     </TableCell>
                   </TableRow>
                 ) : (
-                  pins.filter(p => p.is_used && (
+                  pins.filter(p => p.is_used && !bonusPinIds.has(p.id) && (
+                    searchTerm === "" ||
+                    p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+                  )).map((pin) => (
+                    <TableRow key={pin.id} className="opacity-60">
+                      <TableCell>{getPlanName(pin.shop_plan_id)}</TableCell>
+                      <TableCell>
+                        <Badge className={`${getCurrencyBadgeColor(pin.currency_type)} text-white`}>
+                          {pin.currency_type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono">{pin.pin_code}</TableCell>
+                      <TableCell>
+                        {new Date(pin.created_at).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </CardContent>
+      </Card>
+
+      {/* Bonus PINs */}
+      <Card className="border-purple-500/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-purple-500">
+            <Gift className="w-5 h-5" />
+            PINs Usados - Bonificação ({pins.filter(p => p.is_used && bonusPinIds.has(p.id) && (
+              searchTerm === "" ||
+              p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+              getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+              p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+            )).length})
+          </CardTitle>
+          <CardDescription>
+            PINs atribuídos como bônus de primeira compra
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-[300px] rounded-md border border-border">
+            <Table>
+              <TableHeader className="sticky top-0 bg-background z-10">
+                <TableRow>
+                  <TableHead>Pacote</TableHead>
+                  <TableHead>Moeda</TableHead>
+                  <TableHead>PIN</TableHead>
+                  <TableHead>Data de Criação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pins.filter(p => p.is_used && bonusPinIds.has(p.id) && (
+                  searchTerm === "" ||
+                  p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
+                )).length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      Nenhum PIN de bonificação usado
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  pins.filter(p => p.is_used && bonusPinIds.has(p.id) && (
                     searchTerm === "" ||
                     p.pin_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     getPlanName(p.shop_plan_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
