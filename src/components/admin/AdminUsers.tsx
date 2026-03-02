@@ -105,7 +105,7 @@ const AdminUsers = () => {
 
       const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
-        .select("user_id, role, financial_access");
+        .select("user_id, role, financial_access, allowed_categories");
 
       if (rolesError) throw rolesError;
 
@@ -115,6 +115,7 @@ const AdminUsers = () => {
           ...profile,
           role: userRole?.role || "user",
           financial_access: userRole?.financial_access || false,
+          allowed_categories: (userRole as any)?.allowed_categories || null,
         };
       });
 
