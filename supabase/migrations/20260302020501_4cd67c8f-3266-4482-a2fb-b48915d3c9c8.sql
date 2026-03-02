@@ -1,0 +1,1 @@
+ALTER TABLE public.discount_coupons ADD COLUMN min_price numeric NOT NULL DEFAULT 0;

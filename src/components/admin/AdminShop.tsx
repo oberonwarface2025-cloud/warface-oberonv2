@@ -1156,6 +1156,23 @@ const AdminShop = () => {
                       />
                     </div>
                   </div>
+                  <div>
+                    <Label htmlFor="min_price">Valor Mínimo do Plano (R$)</Label>
+                    <Input
+                      id="min_price"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={couponFormData.min_price}
+                      onChange={(e) =>
+                        setCouponFormData({ ...couponFormData, min_price: e.target.value })
+                      }
+                      placeholder="30.00"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Cupom só pode ser usado em planos acima deste valor. 0 = sem limite.
+                    </p>
+                  </div>
                   <div className="flex items-center gap-2">
                     <Switch
                       id="coupon_is_active"
