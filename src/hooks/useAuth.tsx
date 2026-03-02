@@ -151,7 +151,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, session, isAdmin, hasFinancialAccess, hasRaffleAccess, loading, signIn, signUp, signOut }}
+      value={{ user, session, isAdmin, hasFinancialAccess, hasRaffleAccess, allowedCategories, loading, signIn, signUp, signOut }}
     >
       {children}
     </AuthContext.Provider>
