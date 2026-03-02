@@ -461,6 +461,7 @@ export type Database = {
           discount_percent: number
           id: string
           is_active: boolean
+          min_price: number
           quantity: number
           updated_at: string
           used_count: number
@@ -471,6 +472,7 @@ export type Database = {
           discount_percent: number
           id?: string
           is_active?: boolean
+          min_price?: number
           quantity?: number
           updated_at?: string
           used_count?: number
@@ -481,6 +483,7 @@ export type Database = {
           discount_percent?: number
           id?: string
           is_active?: boolean
+          min_price?: number
           quantity?: number
           updated_at?: string
           used_count?: number

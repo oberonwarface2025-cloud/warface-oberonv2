@@ -37,6 +37,7 @@ interface DiscountCoupon {
   quantity: number;
   used_count: number;
   is_active: boolean;
+  min_price: number;
   created_at: string;
 }
 
@@ -123,6 +124,7 @@ const AdminShop = () => {
     code: "",
     discount_percent: "",
     quantity: "1",
+    min_price: "0",
     is_active: true,
   });
 
@@ -464,6 +466,7 @@ const AdminShop = () => {
         code: couponFormData.code.toUpperCase(),
         discount_percent: parseInt(couponFormData.discount_percent),
         quantity: parseInt(couponFormData.quantity),
+        min_price: parseFloat(couponFormData.min_price) || 0,
         is_active: couponFormData.is_active,
       };
 
@@ -510,6 +513,7 @@ const AdminShop = () => {
       code: coupon.code,
       discount_percent: coupon.discount_percent.toString(),
       quantity: coupon.quantity.toString(),
+      min_price: (coupon.min_price || 0).toString(),
       is_active: coupon.is_active,
     });
     setIsCouponDialogOpen(true);
@@ -537,6 +541,7 @@ const AdminShop = () => {
       code: "",
       discount_percent: "",
       quantity: "1",
+      min_price: "0",
       is_active: true,
     });
   };
@@ -1151,6 +1156,23 @@ const AdminShop = () => {
                       />
                     </div>
                   </div>
+                  <div>
+                    <Label htmlFor="min_price">Valor Mínimo do Plano (R$)</Label>
+                    <Input
+                      id="min_price"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={couponFormData.min_price}
+                      onChange={(e) =>
+                        setCouponFormData({ ...couponFormData, min_price: e.target.value })
+                      }
+                      placeholder="30.00"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Cupom só pode ser usado em planos acima deste valor. 0 = sem limite.
+                    </p>
+                  </div>
                   <div className="flex items-center gap-2">
                     <Switch
                       id="coupon_is_active"
@@ -1191,8 +1213,9 @@ const AdminShop = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Código</TableHead>
+                     <TableHead>Código</TableHead>
                     <TableHead>Desconto</TableHead>
+                    <TableHead>Valor Mín.</TableHead>
                     <TableHead>Quantidade</TableHead>
                     <TableHead>Usados</TableHead>
                     <TableHead>Disponíveis</TableHead>
@@ -1208,6 +1231,9 @@ const AdminShop = () => {
                         <Badge variant="outline" className="text-green-600">
                           {coupon.discount_percent}%
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {coupon.min_price > 0 ? `R$ ${Number(coupon.min_price).toFixed(2)}` : "Sem limite"}
                       </TableCell>
                       <TableCell>{coupon.quantity}</TableCell>
                       <TableCell>{coupon.used_count}</TableCell>
