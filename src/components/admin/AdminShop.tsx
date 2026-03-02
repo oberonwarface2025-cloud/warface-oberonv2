@@ -513,6 +513,7 @@ const AdminShop = () => {
       code: coupon.code,
       discount_percent: coupon.discount_percent.toString(),
       quantity: coupon.quantity.toString(),
+      min_price: (coupon.min_price || 0).toString(),
       is_active: coupon.is_active,
     });
     setIsCouponDialogOpen(true);
