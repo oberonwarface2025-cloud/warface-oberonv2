@@ -153,7 +153,7 @@ ${weaponLines}
 
     // Send message to Telegram
     const telegramPayload: Record<string, unknown> = {
-      chat_id: telegramChatId,
+      chat_id: weaponsChatId,
       text: message,
       parse_mode: 'Markdown',
     }
