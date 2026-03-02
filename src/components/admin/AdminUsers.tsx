@@ -248,13 +248,25 @@ const AdminUsers = () => {
     }
   };
 
+  const getEffectiveAccess = (user: UserProfile): string[] => {
+    // Compute which items this user can actually access based on their permission flags
+    return ALL_MENU_ITEMS
+      .filter(item => {
+        if ((item as any).requiresFinancial && !user.financial_access) return false;
+        if ((item as any).requiresRaffle && !(user.raffle_access || user.financial_access)) return false;
+        // expense access we can't check here easily, so include by default
+        return true;
+      })
+      .map(i => i.id);
+  };
+
   const openCategoriesDialog = (user: UserProfile) => {
     setCategoriesDialog({ open: true, user });
-    // If allowed_categories is null, it means full access - pre-select all items
-    if (!user.allowed_categories || user.allowed_categories.length === 0) {
-      setSelectedCategories(ALL_MENU_ITEMS.map(i => i.id));
-    } else {
+    if (user.allowed_categories && user.allowed_categories.length > 0) {
       setSelectedCategories(user.allowed_categories);
+    } else {
+      // No specific restrictions saved - show effective access based on permission flags
+      setSelectedCategories(getEffectiveAccess(user));
     }
   };
 
