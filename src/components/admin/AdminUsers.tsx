@@ -52,6 +52,7 @@ interface UserProfile {
   created_at: string;
   role?: string;
   financial_access?: boolean;
+  raffle_access?: boolean;
   allowed_categories?: string[] | null;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
@@ -61,23 +62,23 @@ interface UserProfile {
 
 const ALL_MENU_ITEMS = [
   // Sistema
-  { id: "settings", label: "Configurações", category: "Sistema" },
-  { id: "theme", label: "Tema", category: "Sistema" },
-  { id: "login-stats", label: "Login Stats", category: "Sistema" },
+  { id: "settings", label: "Configurações", category: "Sistema", requiresFinancial: true },
+  { id: "theme", label: "Tema", category: "Sistema", requiresFinancial: true },
+  { id: "login-stats", label: "Login Stats", category: "Sistema", requiresFinancial: true },
   { id: "registration-bonus", label: "Bônus Registro", category: "Sistema" },
-  { id: "security-bonus", label: "Anti-Multiconta", category: "Sistema" },
+  { id: "security-bonus", label: "Anti-Multiconta", category: "Sistema", requiresFinancial: true },
   // Financeiro
-  { id: "financial", label: "Financeiro", category: "Financeiro" },
-  { id: "shop", label: "Loja", category: "Financeiro" },
-  { id: "sponsor", label: "Patrocinador", category: "Financeiro" },
-  { id: "vip-plan", label: "Plano VIP", category: "Financeiro" },
-  { id: "pins", label: "PINs", category: "Financeiro" },
-  { id: "history", label: "Histórico", category: "Financeiro" },
-  { id: "raffles", label: "Sorteios", category: "Financeiro" },
-  { id: "notifications", label: "Notificações", category: "Financeiro" },
+  { id: "financial", label: "Financeiro", category: "Financeiro", requiresFinancial: true },
+  { id: "shop", label: "Loja", category: "Financeiro", requiresFinancial: true },
+  { id: "sponsor", label: "Patrocinador", category: "Financeiro", requiresFinancial: true },
+  { id: "vip-plan", label: "Plano VIP", category: "Financeiro", requiresFinancial: true },
+  { id: "pins", label: "PINs", category: "Financeiro", requiresFinancial: true },
+  { id: "history", label: "Histórico", category: "Financeiro", requiresFinancial: true },
+  { id: "raffles", label: "Sorteios", category: "Financeiro", requiresRaffle: true },
+  { id: "notifications", label: "Notificações", category: "Financeiro", requiresFinancial: true },
   // Despesas
-  { id: "expenses", label: "Despesas", category: "Despesas" },
-  { id: "expense-access", label: "Acesso", category: "Despesas" },
+  { id: "expenses", label: "Despesas", category: "Despesas", requiresExpense: true },
+  { id: "expense-access", label: "Acesso", category: "Despesas", requiresExpense: true },
   // Usuários
   { id: "users", label: "Usuários", category: "Usuários" },
   { id: "online", label: "Online", category: "Usuários" },
@@ -92,15 +93,15 @@ const ALL_MENU_ITEMS = [
   { id: "community", label: "Comunidade", category: "Comunidade" },
   { id: "clans", label: "Clãs", category: "Comunidade" },
   // Arsenal
-  { id: "weapons", label: "Armas", category: "Arsenal" },
-  { id: "featured", label: "Destaques", category: "Arsenal" },
-  { id: "weapon-voting", label: "Votação", category: "Arsenal" },
+  { id: "weapons", label: "Armas", category: "Arsenal", requiresFinancial: true },
+  { id: "featured", label: "Destaques", category: "Arsenal", requiresFinancial: true },
+  { id: "weapon-voting", label: "Votação", category: "Arsenal", requiresFinancial: true },
   // Suporte
-  { id: "chatbot", label: "Chatbot IA", category: "Suporte" },
+  { id: "chatbot", label: "Chatbot IA", category: "Suporte", requiresFinancial: true },
   // GM
-  { id: "gm-shop", label: "Loja dos GMs", category: "GM" },
+  { id: "gm-shop", label: "Loja dos GMs", category: "GM", requiresFinancial: true },
   // Serviços
-  { id: "migration", label: "Migração", category: "Serviços" },
+  { id: "migration", label: "Migração", category: "Serviços", requiresFinancial: true },
 ];
 
 const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
@@ -138,7 +139,7 @@ const AdminUsers = () => {
 
       const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
-        .select("user_id, role, financial_access, allowed_categories");
+        .select("user_id, role, financial_access, raffle_access, allowed_categories");
 
       if (rolesError) throw rolesError;
 
@@ -148,6 +149,7 @@ const AdminUsers = () => {
           ...profile,
           role: userRole?.role || "user",
           financial_access: userRole?.financial_access || false,
+          raffle_access: userRole?.raffle_access || false,
           allowed_categories: (userRole as any)?.allowed_categories || null,
         };
       });
@@ -246,13 +248,25 @@ const AdminUsers = () => {
     }
   };
 
+  const getEffectiveAccess = (user: UserProfile): string[] => {
+    // Compute which items this user can actually access based on their permission flags
+    return ALL_MENU_ITEMS
+      .filter(item => {
+        if ((item as any).requiresFinancial && !user.financial_access) return false;
+        if ((item as any).requiresRaffle && !(user.raffle_access || user.financial_access)) return false;
+        // expense access we can't check here easily, so include by default
+        return true;
+      })
+      .map(i => i.id);
+  };
+
   const openCategoriesDialog = (user: UserProfile) => {
     setCategoriesDialog({ open: true, user });
-    // If allowed_categories is null, it means full access - pre-select all items
-    if (!user.allowed_categories || user.allowed_categories.length === 0) {
-      setSelectedCategories(ALL_MENU_ITEMS.map(i => i.id));
-    } else {
+    if (user.allowed_categories && user.allowed_categories.length > 0) {
       setSelectedCategories(user.allowed_categories);
+    } else {
+      // No specific restrictions saved - show effective access based on permission flags
+      setSelectedCategories(getEffectiveAccess(user));
     }
   };
 
