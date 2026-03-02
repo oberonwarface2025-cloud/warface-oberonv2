@@ -101,9 +101,6 @@ const menuItems: MenuItem[] = [
   
   // Migração
   { id: "migration", label: "Migração", icon: ArrowRightLeft, category: "Serviços", requiresFinancial: true },
-  
-  // Sala Premiada
-  { id: "prize-room", label: "Sala Premiada", icon: Trophy, category: "Serviços", requiresRaffleAccess: true },
 ];
 
 interface AdminSidebarProps {
