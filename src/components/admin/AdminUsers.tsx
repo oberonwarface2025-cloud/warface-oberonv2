@@ -255,7 +255,7 @@ const AdminUsers = () => {
     if (!categoriesDialog.user) return;
     setActionLoading(categoriesDialog.user.id);
     try {
-      const valuToSave = selectedCategories.length === 0 || selectedCategories.length === ALL_CATEGORIES.length ? null : selectedCategories;
+      const valuToSave = selectedCategories.length === 0 || selectedCategories.length === ALL_MENU_ITEMS.length ? null : selectedCategories;
       const { error } = await supabase
         .from("user_roles")
         .update({ allowed_categories: valuToSave } as any)
