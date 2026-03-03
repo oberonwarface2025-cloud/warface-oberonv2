@@ -69,6 +69,7 @@ const Index = () => {
         <StaffSection />
         <CommunitySection />
         <ClanRankingSection />
+        <FaqSection />
       </main>
       <Footer />
     </div>
