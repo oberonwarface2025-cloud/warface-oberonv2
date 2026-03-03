@@ -85,11 +85,32 @@ const Admin = () => {
     if (!loading && !isAdmin) {
       navigate("/");
     }
-    // Set default tab for non-financial admins
-    if (!loading && isAdmin && !hasFinancialAccess) {
-      setActiveTab("users");
+    // Set default tab to the first allowed tab for the admin
+    if (!loading && isAdmin) {
+      const allMenuItems = [
+        { id: "settings", requiresFinancial: true, requiresExpenseAccess: false, requiresRaffleAccess: false },
+        { id: "registration-bonus", requiresFinancial: false, requiresExpenseAccess: false, requiresRaffleAccess: false },
+        { id: "users", requiresFinancial: false, requiresExpenseAccess: false, requiresRaffleAccess: false },
+        { id: "online", requiresFinancial: false, requiresExpenseAccess: false, requiresRaffleAccess: false },
+        { id: "bans", requiresFinancial: false, requiresExpenseAccess: false, requiresRaffleAccess: false },
+        { id: "news", requiresFinancial: false, requiresExpenseAccess: false, requiresRaffleAccess: false },
+        { id: "raffles", requiresFinancial: false, requiresExpenseAccess: false, requiresRaffleAccess: true },
+        { id: "expenses", requiresFinancial: false, requiresExpenseAccess: true, requiresRaffleAccess: false },
+      ];
+      
+      const firstAllowed = allMenuItems.find(item => {
+        if (item.requiresFinancial && !hasFinancialAccess) return false;
+        if (item.requiresRaffleAccess && !hasRaffleAccess) return false;
+        if (item.requiresExpenseAccess && !hasExpenseAccess) return false;
+        if (allowedCategories && allowedCategories.length > 0 && !allowedCategories.includes(item.id)) return false;
+        return true;
+      });
+      
+      if (firstAllowed) {
+        setActiveTab(firstAllowed.id);
+      }
     }
-  }, [isAdmin, hasFinancialAccess, loading, navigate]);
+  }, [isAdmin, hasFinancialAccess, hasRaffleAccess, hasExpenseAccess, allowedCategories, loading, navigate]);
 
   if (loading) {
     return (

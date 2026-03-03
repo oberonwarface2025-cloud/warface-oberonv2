@@ -13,10 +13,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Gift, Plus, Loader2, Check, X, Copy, User, Phone, Trash2, RefreshCw, Download, CheckSquare } from "lucide-react";
-import { format } from "date-fns";
+import { Gift, Plus, Loader2, Check, X, Copy, User, Phone, Trash2, RefreshCw, Download, CheckSquare, CalendarIcon } from "lucide-react";
+import { format, isSameDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import jsPDF from "jspdf";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface BonusSettings {
   id: string;
@@ -163,6 +166,7 @@ const AdminRegistrationBonus = () => {
   const [creating, setCreating] = useState(false);
   const [selectedPins, setSelectedPins] = useState<Set<string>>(new Set());
   const [deletingSelected, setDeletingSelected] = useState(false);
+  const [exportDate, setExportDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     fetchData();
@@ -402,9 +406,14 @@ const AdminRegistrationBonus = () => {
   };
 
   const exportBonusPinsToPDF = () => {
-    const availableForExport = pins.filter(p => !p.is_assigned);
+    let availableForExport = pins.filter(p => !p.is_assigned);
+    
+    if (exportDate) {
+      availableForExport = availableForExport.filter(p => isSameDay(new Date(p.created_at), exportDate));
+    }
+    
     if (availableForExport.length === 0) {
-      toast({ title: "Aviso", description: "Nenhum PIN disponível para exportar.", variant: "destructive" });
+      toast({ title: "Aviso", description: exportDate ? "Nenhum PIN disponível nessa data." : "Nenhum PIN disponível para exportar.", variant: "destructive" });
       return;
     }
 
@@ -616,6 +625,30 @@ const AdminRegistrationBonus = () => {
                 </AlertDialogContent>
               </AlertDialog>
             )}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className={cn(!exportDate && "text-muted-foreground")}>
+                  <CalendarIcon className="w-4 h-4 mr-2" />
+                  {exportDate ? format(exportDate, "dd/MM/yyyy") : "Filtrar data"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  mode="single"
+                  selected={exportDate}
+                  onSelect={setExportDate}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+                {exportDate && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setExportDate(undefined)}>
+                      Limpar filtro
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
             <Button variant="outline" size="sm" onClick={exportBonusPinsToPDF}>
               <Download className="w-4 h-4 mr-2" />
               Exportar PDF
