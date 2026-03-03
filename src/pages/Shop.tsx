@@ -833,38 +833,59 @@ const Shop = () => {
         </div>
 
         {/* Trust Badge - Compra Segura */}
-        <div className="container mx-auto px-4 mb-6">
-          <div className={`flex flex-wrap items-center justify-center gap-4 px-6 py-4 rounded-xl border ${
+        <div className="container mx-auto px-4 mb-8">
+          <div className={`relative overflow-hidden rounded-2xl border p-6 ${
             isCombat ? "border-primary/30 bg-card/60 backdrop-blur-sm" : 
             isFuturista ? "border-primary/20 bg-card/40 backdrop-blur-md" :
-            "border-border bg-muted/50"
+            "border-green-500/20 bg-gradient-to-r from-green-500/5 via-muted/30 to-blue-500/5"
           }`}>
-            <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-green-500 shrink-0" />
-              <span className={`text-sm font-bold ${isCombat ? "font-mono text-primary" : "text-foreground"}`}>
-                🔒 Compra 100% Segura
-              </span>
-            </div>
-            <div className="h-4 w-px bg-border hidden sm:block" />
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <QrCode className="w-4 h-4 text-primary" />
-                <span>PIX</span>
+            {/* Decorative glow */}
+            <div className="absolute -top-10 -left-10 w-32 h-32 bg-green-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+            
+            <div className="relative flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+              {/* Shield icon + text */}
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-green-500/15 flex items-center justify-center shrink-0">
+                  <Shield className="w-5 h-5 text-green-500" />
+                </div>
+                <div className="flex flex-col">
+                  <span className={`text-base font-black tracking-wide ${isCombat ? "font-mono text-primary" : "text-foreground"}`}>
+                    🔒 Compra 100% Segura
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    Seus dados nunca são armazenados em nosso servidor
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CreditCard className="w-4 h-4 text-primary" />
-                <span>Cartão de Crédito</span>
+
+              {/* Divider */}
+              <div className="h-px w-16 sm:h-10 sm:w-px bg-border shrink-0" />
+
+              {/* Payment methods */}
+              <div className="flex items-center gap-4">
+                <div className="flex flex-col items-center gap-1.5 px-3 py-2 rounded-lg bg-background/50 border border-border/50">
+                  <QrCode className="w-5 h-5 text-primary" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">PIX</span>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 px-3 py-2 rounded-lg bg-background/50 border border-border/50">
+                  <CreditCard className="w-5 h-5 text-primary" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Cartão</span>
+                </div>
               </div>
-            </div>
-            <div className="h-4 w-px bg-border hidden sm:block" />
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Processado por</span>
-              <svg viewBox="0 0 48 48" className="w-6 h-6 shrink-0" fill="none">
-                <rect width="48" height="48" rx="8" fill="#009EE3"/>
-                <path d="M14 24c0-5.5 4.5-10 10-10s10 4.5 10 10-4.5 10-10 10-10-4.5-10-10z" fill="#fff"/>
-                <path d="M24 17c-3.9 0-7 3.1-7 7s3.1 7 7 7 7-3.1 7-7-3.1-7-7-7z" fill="#009EE3"/>
-              </svg>
-              <span className="text-xs font-semibold text-muted-foreground">Mercado Pago</span>
+
+              {/* Divider */}
+              <div className="h-px w-16 sm:h-10 sm:w-px bg-border shrink-0" />
+
+              {/* Mercado Pago */}
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] text-muted-foreground">Processado por</span>
+                <img 
+                  src="/mercado-pago-logo.jpeg" 
+                  alt="Mercado Pago" 
+                  className="h-8 object-contain rounded"
+                />
+              </div>
             </div>
           </div>
         </div>
