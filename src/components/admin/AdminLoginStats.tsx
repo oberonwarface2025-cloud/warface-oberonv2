@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Users, Swords, Trophy, Star, Save, BarChart3, FileText, Sparkles, Zap, Box, Type } from "lucide-react";
+import { Users, Swords, Trophy, Star, Save, BarChart3, FileText, Sparkles, Zap, Box, Type, Layout, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
