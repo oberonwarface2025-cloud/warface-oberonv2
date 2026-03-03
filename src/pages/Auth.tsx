@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import warfaceLogo from "@/assets/warface-logo.png";
+import GlassmorphismLogin from "@/components/login-layouts/GlassmorphismLogin";
 
 // Lazy load animations
 const ParticlesAnimation = lazy(() => import("@/components/login-animations/ParticlesAnimation"));
@@ -21,6 +22,7 @@ const ParallaxShapesAnimation = lazy(() => import("@/components/login-animations
 const TypingSlideAnimation = lazy(() => import("@/components/login-animations/TypingSlideAnimation"));
 
 type AnimationType = "none" | "particles" | "neon" | "parallax" | "typing";
+type LoginLayout = "original" | "glassmorphism";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -32,6 +34,7 @@ const Auth = () => {
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [wallpaperLoading, setWallpaperLoading] = useState(true);
   const [animationType, setAnimationType] = useState<AnimationType>("particles");
+  const [loginLayout, setLoginLayout] = useState<LoginLayout>("original");
   const [loginStats, setLoginStats] = useState([
     { icon: Users, label: "Comunidade Ativa", value: "10K+" },
     { icon: Swords, label: "Arsenal Completo", value: "500+" },
@@ -73,6 +76,10 @@ const Auth = () => {
           // Animation type
           const animSetting = data.find(d => d.key === "login_animation_type");
           if (animSetting?.value) setAnimationType(animSetting.value as AnimationType);
+
+          // Login layout
+          const layoutSetting = data.find(d => d.key === "login_layout");
+          if (layoutSetting?.value) setLoginLayout(layoutSetting.value as LoginLayout);
 
           const stat1 = data.find(d => d.key === "login_stat_1");
           const stat2 = data.find(d => d.key === "login_stat_2");
@@ -149,6 +156,26 @@ const Auth = () => {
       </Suspense>
     );
   };
+
+  // If glassmorphism layout is selected, render that instead
+  if (loginLayout === "glassmorphism") {
+    return (
+      <GlassmorphismLogin
+        isLogin={isLogin}
+        setIsLogin={setIsLogin}
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        nick={nick}
+        setNick={setNick}
+        loading={loading}
+        showPassword={showPassword}
+        setShowPassword={setShowPassword}
+        handleAuth={handleAuth}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen relative overflow-hidden flex bg-background">

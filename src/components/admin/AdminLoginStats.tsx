@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Users, Swords, Trophy, Star, Save, BarChart3, FileText, Sparkles, Zap, Box, Type } from "lucide-react";
+import { Users, Swords, Trophy, Star, Save, BarChart3, FileText, Sparkles, Zap, Box, Type, Layout, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -18,6 +18,12 @@ interface LoginStat {
 }
 
 type AnimationType = "none" | "particles" | "neon" | "parallax" | "typing";
+type LoginLayout = "original" | "glassmorphism";
+
+const LAYOUT_OPTIONS: { value: LoginLayout; label: string; description: string; icon: React.ElementType }[] = [
+  { value: "original", label: "Original", description: "Layout padrão com branding lateral e card de login", icon: Layout },
+  { value: "glassmorphism", label: "Glassmorphism", description: "Design moderno com card de vidro fosco e formas coloridas animadas", icon: Layers },
+];
 
 const ANIMATION_OPTIONS: { value: AnimationType; label: string; description: string; icon: React.ElementType }[] = [
   { value: "none", label: "Sem Animação", description: "Fundo limpo sem efeitos", icon: Box },
@@ -41,6 +47,7 @@ const AdminLoginStats = () => {
   const [onlineCount, setOnlineCount] = useState("+2.500 jogadores online");
   const [onlineSubtext, setOnlineSubtext] = useState("Junte-se agora!");
   const [animationType, setAnimationType] = useState<AnimationType>("particles");
+  const [loginLayout, setLoginLayout] = useState<LoginLayout>("original");
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -54,7 +61,7 @@ const AdminLoginStats = () => {
           .in("key", [
             "login_stat_1", "login_stat_2", "login_stat_3", "login_stat_4",
             "login_tagline_1", "login_tagline_2", "login_description",
-            "login_online_count", "login_online_subtext", "login_animation_type"
+            "login_online_count", "login_online_subtext", "login_animation_type", "login_layout"
           ]);
 
         if (data && data.length > 0) {
@@ -74,6 +81,7 @@ const AdminLoginStats = () => {
             if (item.key === "login_online_count" && item.value) setOnlineCount(item.value);
             if (item.key === "login_online_subtext" && item.value) setOnlineSubtext(item.value);
             if (item.key === "login_animation_type" && item.value) setAnimationType(item.value as AnimationType);
+            if (item.key === "login_layout" && item.value) setLoginLayout(item.value as LoginLayout);
           });
         }
       } catch (error) {
@@ -108,6 +116,7 @@ const AdminLoginStats = () => {
         { key: "login_online_count", value: onlineCount },
         { key: "login_online_subtext", value: onlineSubtext },
         { key: "login_animation_type", value: animationType },
+        { key: "login_layout", value: loginLayout },
       ];
       
       for (const setting of textSettings) {
@@ -129,6 +138,61 @@ const AdminLoginStats = () => {
 
   return (
     <div className="space-y-6">
+      {/* Layout Selector Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Layout className="w-5 h-5 text-primary" />
+            <CardTitle>Layout da Página de Login</CardTitle>
+          </div>
+          <CardDescription>
+            Escolha o modelo visual da página de login/cadastro.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {LAYOUT_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              const isSelected = loginLayout === option.value;
+              return (
+                <button
+                  key={option.value}
+                  onClick={() => setLoginLayout(option.value)}
+                  className={`p-5 rounded-xl border-2 text-left transition-all duration-200 ${
+                    isSelected
+                      ? "border-primary bg-primary/10 shadow-lg shadow-primary/20"
+                      : "border-border hover:border-primary/40 bg-card/50 hover:bg-card"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                      isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                    }`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className={`font-semibold ${isSelected ? "text-primary" : "text-foreground"}`}>
+                      {option.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{option.description}</p>
+                  {isSelected && (
+                    <div className="mt-2 flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                      <span className="text-xs text-primary font-medium">Ativo</span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {loginLayout === "glassmorphism" && (
+            <p className="mt-3 text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
+              💡 No layout Glassmorphism, as animações e textos do layout Original não são exibidos. O card usa seu próprio estilo visual.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Animation Selector Card */}
       <Card>
         <CardHeader>
