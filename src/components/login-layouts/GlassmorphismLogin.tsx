@@ -22,7 +22,7 @@ interface GlassmorphismLoginProps {
   animationLayer?: React.ReactNode;
 }
 
-const panelTransition = { type: "spring", stiffness: 120, damping: 18, mass: 0.7 };
+const panelTransition = { type: "spring" as const, stiffness: 120, damping: 18, mass: 0.7 };
 
 const GlassmorphismLogin = ({
   isLogin,
