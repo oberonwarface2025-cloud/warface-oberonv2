@@ -33,6 +33,7 @@ const Auth = () => {
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const [wallpaperLoading, setWallpaperLoading] = useState(true);
   const [animationType, setAnimationType] = useState<AnimationType>("particles");
+  const [loginLayout, setLoginLayout] = useState<LoginLayout>("original");
   const [loginStats, setLoginStats] = useState([
     { icon: Users, label: "Comunidade Ativa", value: "10K+" },
     { icon: Swords, label: "Arsenal Completo", value: "500+" },
