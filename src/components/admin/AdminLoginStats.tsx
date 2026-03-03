@@ -138,6 +138,61 @@ const AdminLoginStats = () => {
 
   return (
     <div className="space-y-6">
+      {/* Layout Selector Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Layout className="w-5 h-5 text-primary" />
+            <CardTitle>Layout da Página de Login</CardTitle>
+          </div>
+          <CardDescription>
+            Escolha o modelo visual da página de login/cadastro.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {LAYOUT_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              const isSelected = loginLayout === option.value;
+              return (
+                <button
+                  key={option.value}
+                  onClick={() => setLoginLayout(option.value)}
+                  className={`p-5 rounded-xl border-2 text-left transition-all duration-200 ${
+                    isSelected
+                      ? "border-primary bg-primary/10 shadow-lg shadow-primary/20"
+                      : "border-border hover:border-primary/40 bg-card/50 hover:bg-card"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                      isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                    }`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className={`font-semibold ${isSelected ? "text-primary" : "text-foreground"}`}>
+                      {option.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{option.description}</p>
+                  {isSelected && (
+                    <div className="mt-2 flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                      <span className="text-xs text-primary font-medium">Ativo</span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {loginLayout === "glassmorphism" && (
+            <p className="mt-3 text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
+              💡 No layout Glassmorphism, as animações e textos do layout Original não são exibidos. O card usa seu próprio estilo visual.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Animation Selector Card */}
       <Card>
         <CardHeader>
