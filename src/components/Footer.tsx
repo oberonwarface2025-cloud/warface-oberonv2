@@ -113,11 +113,11 @@ const Footer = () => {
                 Pagamentos processados exclusivamente pelo Mercado Pago
               </span>
             </div>
-            <svg viewBox="0 0 48 48" className="w-8 h-8 shrink-0 ml-2" fill="none">
-              <rect width="48" height="48" rx="8" fill="#009EE3"/>
-              <path d="M14 24c0-5.5 4.5-10 10-10s10 4.5 10 10-4.5 10-10 10-10-4.5-10-10z" fill="#fff"/>
-              <path d="M24 17c-3.9 0-7 3.1-7 7s3.1 7 7 7 7-3.1 7-7-3.1-7-7-7z" fill="#009EE3"/>
-            </svg>
+            <img 
+              src="/mercado-pago-logo.jpeg" 
+              alt="Mercado Pago - Compra Segura" 
+              className="h-8 object-contain rounded ml-2"
+            />
           </div>
           <p className={`text-xs ${isCombat ? "font-mono" : ""} text-muted-foreground/70`}>
             Seus dados financeiros nunca são armazenados em nosso servidor
