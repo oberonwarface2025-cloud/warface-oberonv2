@@ -695,17 +695,29 @@ Deno.serve(async (req) => {
           let shopPlanId: string | undefined;
           let quantity = 1;
           
+          const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          
           // Try to parse as JSON first (new format)
           try {
             const parsed = JSON.parse(externalRef);
-            userId = parsed.userId;
-            shopPlanId = parsed.shopPlanId;
-            quantity = parsed.quantity || 1;
+            
+            // Strict type and format validation
+            if (typeof parsed.userId === 'string' && uuidRegex.test(parsed.userId)) {
+              userId = parsed.userId;
+            }
+            if (typeof parsed.shopPlanId === 'string' && uuidRegex.test(parsed.shopPlanId)) {
+              shopPlanId = parsed.shopPlanId;
+            }
+            if (typeof parsed.quantity === 'number' && Number.isInteger(parsed.quantity) && parsed.quantity >= 1 && parsed.quantity <= 100) {
+              quantity = parsed.quantity;
+            }
           } catch {
             // Fallback to old pipe-separated format
             const parts = externalRef.split('|');
-            userId = parts[0];
-            shopPlanId = parts[1];
+            if (parts.length >= 2) {
+              if (uuidRegex.test(parts[0])) userId = parts[0];
+              if (uuidRegex.test(parts[1])) shopPlanId = parts[1];
+            }
           }
           
           if (userId && shopPlanId) {
