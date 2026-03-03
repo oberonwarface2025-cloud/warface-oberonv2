@@ -61,7 +61,7 @@ const AdminLoginStats = () => {
           .in("key", [
             "login_stat_1", "login_stat_2", "login_stat_3", "login_stat_4",
             "login_tagline_1", "login_tagline_2", "login_description",
-            "login_online_count", "login_online_subtext", "login_animation_type"
+            "login_online_count", "login_online_subtext", "login_animation_type", "login_layout"
           ]);
 
         if (data && data.length > 0) {
