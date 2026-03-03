@@ -47,6 +47,7 @@ const AdminLoginStats = () => {
   const [onlineCount, setOnlineCount] = useState("+2.500 jogadores online");
   const [onlineSubtext, setOnlineSubtext] = useState("Junte-se agora!");
   const [animationType, setAnimationType] = useState<AnimationType>("particles");
+  const [loginLayout, setLoginLayout] = useState<LoginLayout>("original");
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
