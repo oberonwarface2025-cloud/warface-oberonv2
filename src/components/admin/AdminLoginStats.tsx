@@ -18,6 +18,12 @@ interface LoginStat {
 }
 
 type AnimationType = "none" | "particles" | "neon" | "parallax" | "typing";
+type LoginLayout = "original" | "glassmorphism";
+
+const LAYOUT_OPTIONS: { value: LoginLayout; label: string; description: string; icon: React.ElementType }[] = [
+  { value: "original", label: "Original", description: "Layout padrão com branding lateral e card de login", icon: Layout },
+  { value: "glassmorphism", label: "Glassmorphism", description: "Design moderno com card de vidro fosco e formas coloridas animadas", icon: Layers },
+];
 
 const ANIMATION_OPTIONS: { value: AnimationType; label: string; description: string; icon: React.ElementType }[] = [
   { value: "none", label: "Sem Animação", description: "Fundo limpo sem efeitos", icon: Box },
