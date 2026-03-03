@@ -116,6 +116,7 @@ const AdminLoginStats = () => {
         { key: "login_online_count", value: onlineCount },
         { key: "login_online_subtext", value: onlineSubtext },
         { key: "login_animation_type", value: animationType },
+        { key: "login_layout", value: loginLayout },
       ];
       
       for (const setting of textSettings) {
