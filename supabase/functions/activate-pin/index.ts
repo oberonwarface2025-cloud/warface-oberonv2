@@ -10,11 +10,7 @@ interface ActivatePinRequest {
   pinCodes: Array<{ pinCode: string; currencyType: string }>
 }
 
-async function getActivationConfig() {
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  const supabase = createClient(supabaseUrl, supabaseKey)
-
+async function getActivationConfig(supabase: any) {
   const { data } = await supabase
     .from('site_settings')
     .select('key, value')
@@ -118,7 +114,35 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const config = await getActivationConfig()
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    })
+
+    // Authenticate the caller
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const token = authHeader.replace('Bearer ', '')
+    const { data: claimsData, error: claimsError } = await supabaseAdmin.auth.getUser(token)
+    
+    if (claimsError || !claimsData?.user) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const userId = claimsData.user.id
+    console.log(`Authenticated user: ${userId}`)
+
+    const config = await getActivationConfig(supabaseAdmin)
 
     // Check if at least one method is configured
     const hasGameServer = config.gameServerEnabled && config.gameServerUrl
@@ -140,6 +164,42 @@ Deno.serve(async (req) => {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    // Verify user owns the PINs being activated (or is admin)
+    const { data: isAdmin } = await supabaseAdmin.rpc('has_role', { _user_id: userId, _role: 'admin' })
+    
+    if (!isAdmin) {
+      // Verify PIN ownership - user must own all PINs
+      const pinCodeValues = pinCodes.map(p => p.pinCode)
+      const { data: ownedPins, error: pinError } = await supabaseAdmin
+        .from('cash_pins')
+        .select('pin_code')
+        .in('pin_code', pinCodeValues)
+        .eq('purchased_by', userId)
+
+      if (pinError || !ownedPins || ownedPins.length !== pinCodeValues.length) {
+        // Also check registration bonus pins
+        const { data: bonusPins } = await supabaseAdmin
+          .from('registration_bonus_pins')
+          .select('pin_code')
+          .in('pin_code', pinCodeValues)
+          .eq('assigned_to', userId)
+
+        const allOwnedCodes = new Set([
+          ...(ownedPins || []).map(p => p.pin_code),
+          ...(bonusPins || []).map(p => p.pin_code),
+        ])
+
+        const unownedPins = pinCodeValues.filter(code => !allOwnedCodes.has(code))
+        if (unownedPins.length > 0) {
+          console.error(`User ${userId} does not own PINs: ${unownedPins.join(', ')}`)
+          return new Response(JSON.stringify({ error: 'You do not own one or more of the specified PINs' }), {
+            status: 403,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
+      }
     }
 
     console.log(`Activating ${pinCodes.length} PIN(s) for player: ${playerNick}`)
@@ -189,7 +249,7 @@ Deno.serve(async (req) => {
     })
   } catch (error: unknown) {
     console.error('Error in activate-pin:', error)
-    return new Response(JSON.stringify({ error: String(error) }), {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
