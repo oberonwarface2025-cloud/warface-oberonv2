@@ -21,6 +21,7 @@ const ParallaxShapesAnimation = lazy(() => import("@/components/login-animations
 const TypingSlideAnimation = lazy(() => import("@/components/login-animations/TypingSlideAnimation"));
 
 type AnimationType = "none" | "particles" | "neon" | "parallax" | "typing";
+type LoginLayout = "original" | "glassmorphism";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
