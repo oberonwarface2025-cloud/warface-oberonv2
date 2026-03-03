@@ -832,6 +832,43 @@ const Shop = () => {
           </div>
         </div>
 
+        {/* Trust Badge - Compra Segura */}
+        <div className="container mx-auto px-4 mb-6">
+          <div className={`flex flex-wrap items-center justify-center gap-4 px-6 py-4 rounded-xl border ${
+            isCombat ? "border-primary/30 bg-card/60 backdrop-blur-sm" : 
+            isFuturista ? "border-primary/20 bg-card/40 backdrop-blur-md" :
+            "border-border bg-muted/50"
+          }`}>
+            <div className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-green-500 shrink-0" />
+              <span className={`text-sm font-bold ${isCombat ? "font-mono text-primary" : "text-foreground"}`}>
+                🔒 Compra 100% Segura
+              </span>
+            </div>
+            <div className="h-4 w-px bg-border hidden sm:block" />
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <QrCode className="w-4 h-4 text-primary" />
+                <span>PIX</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CreditCard className="w-4 h-4 text-primary" />
+                <span>Cartão de Crédito</span>
+              </div>
+            </div>
+            <div className="h-4 w-px bg-border hidden sm:block" />
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Processado por</span>
+              <svg viewBox="0 0 48 48" className="w-6 h-6 shrink-0" fill="none">
+                <rect width="48" height="48" rx="8" fill="#009EE3"/>
+                <path d="M14 24c0-5.5 4.5-10 10-10s10 4.5 10 10-4.5 10-10 10-10-4.5-10-10z" fill="#fff"/>
+                <path d="M24 17c-3.9 0-7 3.1-7 7s3.1 7 7 7 7-3.1 7-7-3.1-7-7-7z" fill="#009EE3"/>
+              </svg>
+              <span className="text-xs font-semibold text-muted-foreground">Mercado Pago</span>
+            </div>
+          </div>
+        </div>
+
         <div className="container mx-auto px-4">
           {/* Weapons Shop Section */}
           {activeShop === 'weapons' && weaponShopEnabled && (
