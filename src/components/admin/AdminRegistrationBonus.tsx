@@ -166,6 +166,7 @@ const AdminRegistrationBonus = () => {
   const [creating, setCreating] = useState(false);
   const [selectedPins, setSelectedPins] = useState<Set<string>>(new Set());
   const [deletingSelected, setDeletingSelected] = useState(false);
+  const [exportDate, setExportDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     fetchData();
