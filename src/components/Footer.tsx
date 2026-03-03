@@ -116,7 +116,7 @@ const Footer = () => {
             <img 
               src="/mercado-pago-logo.jpeg" 
               alt="Mercado Pago - Compra Segura" 
-              className="h-8 object-contain rounded ml-2"
+              className="h-12 object-contain rounded ml-2"
             />
           </div>
           <p className={`text-xs ${isCombat ? "font-mono" : ""} text-muted-foreground/70`}>
