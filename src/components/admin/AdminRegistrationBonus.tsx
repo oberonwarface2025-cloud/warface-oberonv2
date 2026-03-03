@@ -625,6 +625,30 @@ const AdminRegistrationBonus = () => {
                 </AlertDialogContent>
               </AlertDialog>
             )}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className={cn(!exportDate && "text-muted-foreground")}>
+                  <CalendarIcon className="w-4 h-4 mr-2" />
+                  {exportDate ? format(exportDate, "dd/MM/yyyy") : "Filtrar data"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar
+                  mode="single"
+                  selected={exportDate}
+                  onSelect={setExportDate}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+                {exportDate && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setExportDate(undefined)}>
+                      Limpar filtro
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
             <Button variant="outline" size="sm" onClick={exportBonusPinsToPDF}>
               <Download className="w-4 h-4 mr-2" />
               Exportar PDF
