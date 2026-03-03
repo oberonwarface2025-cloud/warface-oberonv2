@@ -406,9 +406,14 @@ const AdminRegistrationBonus = () => {
   };
 
   const exportBonusPinsToPDF = () => {
-    const availableForExport = pins.filter(p => !p.is_assigned);
+    let availableForExport = pins.filter(p => !p.is_assigned);
+    
+    if (exportDate) {
+      availableForExport = availableForExport.filter(p => isSameDay(new Date(p.created_at), exportDate));
+    }
+    
     if (availableForExport.length === 0) {
-      toast({ title: "Aviso", description: "Nenhum PIN disponível para exportar.", variant: "destructive" });
+      toast({ title: "Aviso", description: exportDate ? "Nenhum PIN disponível nessa data." : "Nenhum PIN disponível para exportar.", variant: "destructive" });
       return;
     }
 
