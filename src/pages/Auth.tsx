@@ -76,6 +76,10 @@ const Auth = () => {
           const animSetting = data.find(d => d.key === "login_animation_type");
           if (animSetting?.value) setAnimationType(animSetting.value as AnimationType);
 
+          // Login layout
+          const layoutSetting = data.find(d => d.key === "login_layout");
+          if (layoutSetting?.value) setLoginLayout(layoutSetting.value as LoginLayout);
+
           const stat1 = data.find(d => d.key === "login_stat_1");
           const stat2 = data.find(d => d.key === "login_stat_2");
           const stat3 = data.find(d => d.key === "login_stat_3");
