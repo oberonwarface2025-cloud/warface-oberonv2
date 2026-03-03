@@ -81,6 +81,7 @@ const AdminLoginStats = () => {
             if (item.key === "login_online_count" && item.value) setOnlineCount(item.value);
             if (item.key === "login_online_subtext" && item.value) setOnlineSubtext(item.value);
             if (item.key === "login_animation_type" && item.value) setAnimationType(item.value as AnimationType);
+            if (item.key === "login_layout" && item.value) setLoginLayout(item.value as LoginLayout);
           });
         }
       } catch (error) {
