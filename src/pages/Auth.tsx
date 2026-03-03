@@ -157,6 +157,26 @@ const Auth = () => {
     );
   };
 
+  // If glassmorphism layout is selected, render that instead
+  if (loginLayout === "glassmorphism") {
+    return (
+      <GlassmorphismLogin
+        isLogin={isLogin}
+        setIsLogin={setIsLogin}
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        nick={nick}
+        setNick={setNick}
+        loading={loading}
+        showPassword={showPassword}
+        setShowPassword={setShowPassword}
+        handleAuth={handleAuth}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen relative overflow-hidden flex bg-background">
       {/* Background */}
