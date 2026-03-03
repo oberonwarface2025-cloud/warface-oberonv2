@@ -98,6 +98,33 @@ const Footer = () => {
           </div>
         </div>
 
+        {/* Selo de Compra Segura */}
+        <div className="flex flex-col items-center gap-3 mb-8">
+          <div className={`flex items-center gap-3 px-6 py-3 rounded-lg border ${isCombat ? "border-primary/30 bg-secondary/30" : "border-border bg-muted/50"}`}>
+            <svg viewBox="0 0 24 24" className="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <div className="flex flex-col items-start">
+              <span className={`text-sm font-bold ${isCombat ? "font-mono text-primary" : "text-foreground"}`}>
+                🔒 Compra 100% Segura
+              </span>
+              <span className={`text-xs ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
+                Pagamentos processados exclusivamente pelo Mercado Pago
+              </span>
+            </div>
+            <img 
+              src="https://http2.mlstatic.com/frontend-assets/mp-web-navigation/badge.png" 
+              alt="Mercado Pago - Compra Segura" 
+              className="h-8 object-contain ml-2"
+              loading="lazy"
+            />
+          </div>
+          <p className={`text-xs ${isCombat ? "font-mono" : ""} text-muted-foreground/70`}>
+            Seus dados financeiros nunca são armazenados em nosso servidor
+          </p>
+        </div>
+
         <div className={`border-t border-border/50 pt-8 text-center text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
           <p>© 2025 Oberon Project.</p>
           <p className="mt-2">
