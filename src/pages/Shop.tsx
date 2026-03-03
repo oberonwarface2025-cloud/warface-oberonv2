@@ -883,7 +883,7 @@ const Shop = () => {
                 <img 
                   src="/mercado-pago-logo.jpeg" 
                   alt="Mercado Pago" 
-                  className="h-12 object-contain rounded"
+                  className="h-16 object-contain rounded"
                 />
               </div>
             </div>
