@@ -157,7 +157,6 @@ const Auth = () => {
     );
   };
 
-  // If glassmorphism layout is selected, render that instead
   if (loginLayout === "glassmorphism") {
     return (
       <GlassmorphismLogin
@@ -173,6 +172,7 @@ const Auth = () => {
         showPassword={showPassword}
         setShowPassword={setShowPassword}
         handleAuth={handleAuth}
+        animationLayer={renderAnimation()}
       />
     );
   }
