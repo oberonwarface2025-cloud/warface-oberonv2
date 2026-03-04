@@ -869,65 +869,117 @@ const Vip = () => {
             </CardContent>
           </Card>
 
-          {/* PINs History Card */}
+          {/* Sponsor Benefits Description Card */}
           <Card className="border-amber-500/30 bg-gradient-to-br from-amber-950/20 to-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-orbitron text-amber-300">
-                <Gift className="w-5 h-5" />
-                PINs Liberados
+                <Shield className="w-5 h-5" />
+                Benefícios do Patrocinador
               </CardTitle>
               <CardDescription>
-                Histórico de PINs do seu patrocínio
+                Confira o que você recebe na ativação e nas renovações
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              {pins.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Gift className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                  <p className="font-rajdhani">Nenhum PIN liberado ainda</p>
-                  <p className="text-xs mt-1">Os PINs serão liberados após a renovação</p>
-                </div>
-              ) : (
-                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
-                  {pins.map((pin) => (
-                    <div 
-                      key={pin.id}
-                      className="bg-card/50 rounded-lg p-3 border border-amber-500/10 hover:border-amber-500/30 transition-colors"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <Badge 
-                          variant="outline"
-                          className={`text-xs ${
-                            pin.currency_type === "CASH" 
-                              ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                              : pin.currency_type === "CROWN"
-                                ? "bg-purple-500/10 text-purple-400 border-purple-500/30"
-                                : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
-                          }`}
-                        >
-                          {pin.currency_type}
-                        </Badge>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 w-7 p-0"
-                          onClick={() => copyPin(pin.pin_code)}
-                        >
-                          {copiedPin === pin.pin_code ? (
-                            <Check className="w-3.5 h-3.5 text-green-400" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                        </Button>
-                      </div>
-                      <code className="text-sm font-mono text-amber-300 block mb-1">
-                        {pin.pin_code}
-                      </code>
-                      <p className="text-[10px] text-muted-foreground">
-                        {format(new Date(pin.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                      </p>
+            <CardContent className="space-y-6">
+              {/* Activation Benefits */}
+              <div>
+                <p className="text-sm font-bold text-amber-400 font-rajdhani mb-3 flex items-center gap-2">
+                  <Star className="w-4 h-4" /> Na Ativação (1ª compra)
+                </p>
+                <div className="space-y-2">
+                  {subscription?.shop_plans?.cash_amount && subscription.shop_plans.cash_amount > 0 && (
+                    <div className="flex items-center justify-between bg-amber-500/10 rounded-lg px-4 py-2 border border-amber-500/20">
+                      <span className="text-sm text-amber-300/80 font-rajdhani flex items-center gap-2">
+                        <Coins className="w-4 h-4 text-amber-400" /> Cash
+                      </span>
+                      <span className="font-bold text-amber-400 font-orbitron">
+                        {subscription.shop_plans.cash_amount.toLocaleString()}
+                      </span>
                     </div>
-                  ))}
+                  )}
+                  {subscription?.shop_plans?.crown_amount && subscription.shop_plans.crown_amount > 0 && (
+                    <div className="flex items-center justify-between bg-purple-500/10 rounded-lg px-4 py-2 border border-purple-500/20">
+                      <span className="text-sm text-purple-300/80 font-rajdhani flex items-center gap-2">
+                        <Crown className="w-4 h-4 text-purple-400" /> Crown
+                      </span>
+                      <span className="font-bold text-purple-400 font-orbitron">
+                        {subscription.shop_plans.crown_amount.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                  {subscription?.shop_plans?.gp_amount && subscription.shop_plans.gp_amount > 0 && (
+                    <div className="flex items-center justify-between bg-cyan-500/10 rounded-lg px-4 py-2 border border-cyan-500/20">
+                      <span className="text-sm text-cyan-300/80 font-rajdhani flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-cyan-400" /> GP
+                      </span>
+                      <span className="font-bold text-cyan-400 font-orbitron">
+                        {subscription.shop_plans.gp_amount.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                  {subscription?.shop_plans?.has_permanent_weapons && (
+                    <div className="flex items-center justify-between bg-orange-500/10 rounded-lg px-4 py-2 border border-orange-500/20">
+                      <span className="text-sm text-orange-300/80 font-rajdhani flex items-center gap-2">
+                        <Sword className="w-4 h-4 text-orange-400" /> Armas Permanentes
+                      </span>
+                      <span className="font-bold text-orange-400 font-orbitron">
+                        {subscription.shop_plans.weapon_count}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <Separator className="bg-amber-500/20" />
+
+              {/* Renewal Benefits */}
+              {renewalPlanData && (
+                <div>
+                  <p className="text-sm font-bold text-green-400 font-rajdhani mb-3 flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4" /> Na Renovação (mensal)
+                  </p>
+                  <div className="space-y-2">
+                    {renewalPlanData.cash_amount > 0 && (
+                      <div className="flex items-center justify-between bg-green-500/10 rounded-lg px-4 py-2 border border-green-500/20">
+                        <span className="text-sm text-green-300/80 font-rajdhani flex items-center gap-2">
+                          <Coins className="w-4 h-4 text-green-400" /> Cash
+                        </span>
+                        <span className="font-bold text-green-400 font-orbitron">
+                          {renewalPlanData.cash_amount.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    {renewalPlanData.crown_amount > 0 && (
+                      <div className="flex items-center justify-between bg-green-500/10 rounded-lg px-4 py-2 border border-green-500/20">
+                        <span className="text-sm text-green-300/80 font-rajdhani flex items-center gap-2">
+                          <Crown className="w-4 h-4 text-green-400" /> Crown
+                        </span>
+                        <span className="font-bold text-green-400 font-orbitron">
+                          {renewalPlanData.crown_amount.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    {renewalPlanData.gp_amount > 0 && (
+                      <div className="flex items-center justify-between bg-green-500/10 rounded-lg px-4 py-2 border border-green-500/20">
+                        <span className="text-sm text-green-300/80 font-rajdhani flex items-center gap-2">
+                          <Zap className="w-4 h-4 text-green-400" /> GP
+                        </span>
+                        <span className="font-bold text-green-400 font-orbitron">
+                          {renewalPlanData.gp_amount.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    {(renewalPlanData.renewal_weapon_count > 0 || renewalPlanData.weapon_count > 0) && (
+                      <div className="flex items-center justify-between bg-green-500/10 rounded-lg px-4 py-2 border border-green-500/20">
+                        <span className="text-sm text-green-300/80 font-rajdhani flex items-center gap-2">
+                          <Sword className="w-4 h-4 text-green-400" /> Armas Permanentes
+                        </span>
+                        <span className="font-bold text-green-400 font-orbitron">
+                          {renewalPlanData.renewal_weapon_count || renewalPlanData.weapon_count}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>
