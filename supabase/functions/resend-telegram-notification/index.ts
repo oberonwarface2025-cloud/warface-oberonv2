@@ -262,14 +262,11 @@ ${paymentMethodDisplay}
       }
     }
 
+    // Send to sales group
     const telegramPayload: Record<string, unknown> = {
       chat_id: telegramChatId,
       text: message,
       parse_mode: 'Markdown',
-    }
-
-    if (replyMarkup) {
-      telegramPayload.reply_markup = replyMarkup
     }
 
     const telegramResponse = await fetch(
@@ -282,6 +279,57 @@ ${paymentMethodDisplay}
     )
 
     const responseData = await telegramResponse.json()
+
+    // Also resend to weapons group with temporary/permanent sections
+    if ((shopPlan.has_permanent_weapons || isWeaponOnlyPlan) && selectedWeapons && selectedWeapons.length > 0 && weaponRequestId) {
+      const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
+      if (weaponsChatId) {
+        const permanentWeapons = selectedWeapons.filter((w) => !w.isTemporary)
+        const temporaryWeapons = selectedWeapons.filter((w) => w.isTemporary)
+
+        const formatWeapons = (weapons: Array<{ name: string; category: string; order_index?: number | null }>) =>
+          weapons
+            .map((w, i) => {
+              const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+              return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+            })
+            .join('\n')
+
+        const permanentSection = permanentWeapons.length > 0
+          ? `🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${formatWeapons(permanentWeapons)}`
+          : '🔫 *Armas Permanentes:* Nenhuma selecionada'
+
+        const temporarySection = temporaryWeapons.length > 0
+          ? `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${formatWeapons(temporaryWeapons)}`
+          : '\n\n⏳ *Armas Temporárias:* Nenhuma selecionada'
+
+        const weaponMessage = `
+🔄 *REENVIO - PEDIDO DE ARMAS* 🔄
+
+📦 *Produto:* ${shopPlan.name}
+👤 *Nick:* ${userProfile?.nick || 'Não informado'}
+
+${permanentSection}${temporarySection}
+
+📅 *Data Original:* ${formattedDate}
+⏰ *Hora:* ${formattedTime}
+        `.trim()
+
+        await fetch(
+          `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: weaponsChatId,
+              text: weaponMessage,
+              parse_mode: 'Markdown',
+              ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+            }),
+          }
+        )
+      }
+    }
 
     // Log the resend
     await supabaseAdmin
