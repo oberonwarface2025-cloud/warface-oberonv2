@@ -550,9 +550,11 @@ const Vip = () => {
                         <p className="text-xs text-muted-foreground">
                           {subscription.weapons_claimed 
                             ? "Armas já selecionadas este mês" 
-                            : isRenewal 
-                              ? `Selecione ${permanentWeaponCount} arma(s) permanente(s)`
-                              : `Selecione ${permanentWeaponCount} permanente(s) + ${tempWeaponCount} temporária(s)`}
+                            : !renewalPaid
+                              ? "Realize o pagamento da renovação para liberar a seleção de armas"
+                              : isRenewal 
+                                ? `Selecione ${permanentWeaponCount} arma(s) permanente(s)`
+                                : `Selecione ${permanentWeaponCount} permanente(s) + ${tempWeaponCount} temporária(s)`}
                         </p>
                       </div>
                     </div>
