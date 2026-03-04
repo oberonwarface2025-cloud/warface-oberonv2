@@ -1008,8 +1008,8 @@ Deno.serve(async (req) => {
         console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
 
         const activationPrice = Number(shopPlan.activation_price || 0)
-        const paidAmount = Number(paymentData.transaction_amount ?? purchase.price_paid ?? 0)
-        const isSponsorActivationPurchase = shopPlan.plan_type === 'sponsor' && activationPrice > 0 && paidAmount >= activationPrice
+        const sponsorPaidAmount = Number(paymentData.transaction_amount ?? purchase.price_paid ?? 0)
+        const isSponsorActivationPurchase = shopPlan.plan_type === 'sponsor' && activationPrice > 0 && sponsorPaidAmount >= activationPrice
 
         // Auto-activate PINs if enabled OR if this is a sponsor activation purchase
         if ((shopPlan.auto_activate || isSponsorActivationPurchase) && assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
