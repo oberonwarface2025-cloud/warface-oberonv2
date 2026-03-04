@@ -212,7 +212,9 @@ Deno.serve(async (req) => {
       // For sales group: only a simple note about weapons
       let weaponsNote = ''
       if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0) {
-        weaponsNote = `\n🔫 *Armas Permanentes:* ${selectedWeapons.length} arma(s) - Ver grupo de armas\n`
+        const permCount = selectedWeapons.filter((w: any) => !w.isTemporary).length
+        const tempCount = selectedWeapons.filter((w: any) => w.isTemporary).length
+        weaponsNote = `\n🔫 *Armas:* ${permCount} permanentes + ${tempCount} temporárias - Ver grupo de armas\n`
       }
 
       let pinsSection = ''
@@ -361,18 +363,32 @@ ${finalPinsSection}${weaponsNote}${bonusSection}
       if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0 && weaponRequestId) {
         const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
         if (weaponsChatId) {
-          const weaponsList = selectedWeapons.map((w: any, i: number) => {
-            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-            return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
-          }).join('\n')
+          const permanentWeapons = selectedWeapons.filter((w: any) => !w.isTemporary)
+          const temporaryWeapons = selectedWeapons.filter((w: any) => w.isTemporary)
+
+          const formatWeapons = (weapons: any[]) =>
+            weapons
+              .map((w: any, i: number) => {
+                const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+                return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+              })
+              .join('\n')
+
+          const permanentSection = permanentWeapons.length > 0
+            ? `🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${formatWeapons(permanentWeapons)}`
+            : '🔫 *Armas Permanentes:* Nenhuma selecionada'
+
+          const temporarySection = temporaryWeapons.length > 0
+            ? `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${formatWeapons(temporaryWeapons)}`
+            : '\n\n⏳ *Armas Temporárias:* Nenhuma selecionada'
+
           const weaponMessage = `
 🔫 *PEDIDO DE ARMAS (TESTE GM)* 🔫
 
 📦 *Produto:* ${shopPlan.name}
 👤 *Nick:* ${playerNick}
 
-🔫 *Armas Permanentes (${selectedWeapons.length}/${shopPlan.weapon_count}):*
-${weaponsList}
+${permanentSection}${temporarySection}
 
 📅 *Data:* ${formattedDate}
 ⏰ *Hora:* ${formattedTime}
