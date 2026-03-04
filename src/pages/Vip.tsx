@@ -71,6 +71,9 @@ const Vip = () => {
   const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
   const [claimingWeapons, setClaimingWeapons] = useState(false);
   const [renewLoading, setRenewLoading] = useState(false);
+  const [renewalPaid, setRenewalPaid] = useState(false);
+  const [showRenewalPayment, setShowRenewalPayment] = useState(false);
+  const [pixData, setPixData] = useState<any>(null);
 
   const { theme } = useTheme();
   const { user } = useAuth();
