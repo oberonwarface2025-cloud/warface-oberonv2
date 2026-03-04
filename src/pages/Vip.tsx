@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { 
   Crown, Shield, Calendar, Clock, Gift, Sword, 
   Copy, Check, AlertTriangle, ArrowLeft, Sparkles,
-  Coins, CreditCard, RefreshCw, Star, Zap, Trophy
+  Coins, CreditCard, RefreshCw, Star, Zap, Trophy, FlaskConical
 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -87,9 +87,13 @@ const Vip = () => {
   const [activatingPins, setActivatingPins] = useState(false);
   const [renewalPurchaseId, setRenewalPurchaseId] = useState<string | null>(null);
   const [pollingPayment, setPollingPayment] = useState(false);
-
+  
+  // Test renewal state (admin only)
+  const [showTestRenewal, setShowTestRenewal] = useState(false);
+  const [testNickInput, setTestNickInput] = useState("");
+  const [testRenewalLoading, setTestRenewalLoading] = useState(false);
   const { theme } = useTheme();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const isEsports = theme === "esports";
   const isFuturista = theme === "futurista";
@@ -473,6 +477,44 @@ const Vip = () => {
     setCardUrl(null);
   };
 
+  const handleTestRenewal = async () => {
+    if (!testNickInput.trim() || !subscription) return;
+    setTestRenewalLoading(true);
+    try {
+      // Pre-fill nick on profile
+      await supabase
+        .from("profiles")
+        .update({ nick: testNickInput.trim() })
+        .eq("id", user?.id);
+
+      const { data, error } = await supabase.functions.invoke("gm-test-renewal", {
+        body: {
+          playerNick: testNickInput.trim(),
+          subscriptionId: subscription.id,
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        toast.success(data.message || "Renovação de teste realizada!");
+        setShowTestRenewal(false);
+        setTestNickInput("");
+        setRenewalPaid(true);
+        // Refresh data
+        fetchSubscription();
+        fetchPins();
+      } else {
+        toast.error(data?.error || "Erro na renovação de teste");
+      }
+    } catch (error: any) {
+      console.error("Error in test renewal:", error);
+      toast.error(error.message || "Erro na renovação de teste");
+    } finally {
+      setTestRenewalLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -589,23 +631,44 @@ const Vip = () => {
                     </CardDescription>
                   </div>
                 </div>
-                <Button
-                  onClick={handleRenew}
-                  disabled={renewLoading}
-                  className={`gap-2 ${
-                    isExpiringSoon 
-                      ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black animate-pulse" 
-                      : "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
-                  }`}
-                  variant={isExpiringSoon ? "default" : "outline"}
-                >
-                  {renewLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <CreditCard className="w-4 h-4" />
+                <div className="flex items-center gap-2">
+                  {isAdmin && (
+                    <Button
+                      onClick={async () => {
+                        const { data: profile } = await supabase
+                          .from("profiles")
+                          .select("nick")
+                          .eq("id", user?.id)
+                          .maybeSingle();
+                        setTestNickInput(profile?.nick || "");
+                        setShowTestRenewal(true);
+                      }}
+                      variant="outline"
+                      className="gap-2 border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+                      size="sm"
+                    >
+                      <FlaskConical className="w-4 h-4" />
+                      Teste
+                    </Button>
                   )}
-                  Renovar Agora
-                </Button>
+                  <Button
+                    onClick={handleRenew}
+                    disabled={renewLoading}
+                    className={`gap-2 ${
+                      isExpiringSoon 
+                        ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black animate-pulse" 
+                        : "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+                    }`}
+                    variant={isExpiringSoon ? "default" : "outline"}
+                  >
+                    {renewLoading ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CreditCard className="w-4 h-4" />
+                    )}
+                    Renovar Agora
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -994,6 +1057,49 @@ const Vip = () => {
                 <Zap className="w-4 h-4" />
               )}
               {activatingPins ? "Ativando..." : "Ativar PINs"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Test Renewal Dialog (Admin Only) */}
+      <Dialog open={showTestRenewal} onOpenChange={setShowTestRenewal}>
+        <DialogContent className="border-purple-500/30 bg-gradient-to-br from-purple-950/30 to-card sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-orbitron text-purple-400 flex items-center gap-2">
+              <FlaskConical className="w-5 h-5" />
+              Teste de Renovação (Admin)
+            </DialogTitle>
+            <DialogDescription>
+              Simula uma renovação sem pagamento. PINs serão atribuídos, ativados e a notificação será enviada ao Telegram.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/30">
+              <p className="text-xs text-purple-300 font-rajdhani">
+                🧪 Isso irá: atribuir PINs de renovação, enviar notificação no Telegram de vendas, ativar PINs no servidor e liberar a seleção de armas.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-purple-300 font-rajdhani">Nick do Jogador</Label>
+              <Input
+                value={testNickInput}
+                onChange={(e) => setTestNickInput(e.target.value)}
+                placeholder="Digite o nick do jogo"
+                className="border-purple-500/30 focus:border-purple-500"
+              />
+            </div>
+            <Button
+              onClick={handleTestRenewal}
+              disabled={testRenewalLoading || !testNickInput.trim()}
+              className="w-full gap-2 bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-400 hover:to-violet-400 text-white font-rajdhani"
+            >
+              {testRenewalLoading ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <FlaskConical className="w-4 h-4" />
+              )}
+              {testRenewalLoading ? "Processando..." : "Executar Teste de Renovação"}
             </Button>
           </div>
         </DialogContent>

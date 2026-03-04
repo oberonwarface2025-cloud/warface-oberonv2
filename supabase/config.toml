@@ -35,3 +35,6 @@ verify_jwt = false
 
 [functions.fetch-youtube-videos]
 verify_jwt = false
+
+[functions.gm-test-renewal]
+verify_jwt = false
