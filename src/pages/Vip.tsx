@@ -257,7 +257,11 @@ const Vip = () => {
     }
   };
 
-  const handleRenew = async () => {
+  const handleRenew = () => {
+    setShowRenewalPayment(true);
+  };
+
+  const handlePixRenewal = async () => {
     if (!subscription) return;
     setRenewLoading(true);
     
@@ -273,13 +277,40 @@ const Vip = () => {
       if (error) throw error;
 
       if (data.qrCode) {
-        // Open PIX payment flow
+        setShowRenewalPayment(false);
         navigate("/shop", { 
           state: { 
             pixData: data,
             isRenewal: true 
           }
         });
+      }
+    } catch (error: any) {
+      console.error("Error renewing:", error);
+      toast.error(error.message || "Erro ao renovar");
+    } finally {
+      setRenewLoading(false);
+    }
+  };
+
+  const handleCardRenewal = async () => {
+    if (!subscription) return;
+    setRenewLoading(true);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke("create-card-payment", {
+        body: {
+          shopPlanId: subscription.shop_plan_id,
+          isSponsorRenewal: true,
+          subscriptionId: subscription.id
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.init_point) {
+        setShowRenewalPayment(false);
+        window.open(data.init_point, "_blank");
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
