@@ -113,7 +113,7 @@ const Vip = () => {
   const fetchRenewalPlan = async () => {
     const { data } = await supabase
       .from("shop_plans")
-      .select("id, cash_amount, crown_amount, gp_amount, weapon_count, renewal_weapon_count, price")
+      .select("id, cash_amount, crown_amount, gp_amount, weapon_count, renewal_weapon_count, temp_weapon_count, price")
       .eq("plan_type", "sponsor_renewal")
       .maybeSingle();
     if (data) {
@@ -927,6 +927,16 @@ const Vip = () => {
                       </span>
                     </div>
                   )}
+                  {subscription?.shop_plans?.temp_weapon_count && subscription.shop_plans.temp_weapon_count > 0 && (
+                    <div className="flex items-center justify-between bg-yellow-500/10 rounded-lg px-4 py-2 border border-yellow-500/20">
+                      <span className="text-sm text-yellow-300/80 font-rajdhani flex items-center gap-2">
+                        <Sword className="w-4 h-4 text-yellow-400" /> Armas Temporárias
+                      </span>
+                      <span className="font-bold text-yellow-400 font-orbitron">
+                        {subscription.shop_plans.temp_weapon_count}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -976,6 +986,16 @@ const Vip = () => {
                         </span>
                         <span className="font-bold text-green-400 font-orbitron">
                           {renewalPlanData.renewal_weapon_count || renewalPlanData.weapon_count}
+                        </span>
+                      </div>
+                    )}
+                    {renewalPlanData.temp_weapon_count > 0 && (
+                      <div className="flex items-center justify-between bg-yellow-500/10 rounded-lg px-4 py-2 border border-yellow-500/20">
+                        <span className="text-sm text-yellow-300/80 font-rajdhani flex items-center gap-2">
+                          <Sword className="w-4 h-4 text-yellow-400" /> Armas Temporárias
+                        </span>
+                        <span className="font-bold text-yellow-400 font-orbitron">
+                          {renewalPlanData.temp_weapon_count}
                         </span>
                       </div>
                     )}

@@ -105,6 +105,7 @@ const AdminSponsor = () => {
     gp_amount: 0,
     has_permanent_weapons: true,
     weapon_count: 2,
+    temp_weapon_count: 0,
     is_active: true,
   });
   const [isEditingRenewal, setIsEditingRenewal] = useState(false);
@@ -303,7 +304,6 @@ const AdminSponsor = () => {
         plan_type: "sponsor_renewal",
         order_index: -1,
         admin_only: true,
-        temp_weapon_count: 0,
         renewal_weapon_count: 0,
       };
 
@@ -482,6 +482,7 @@ const AdminSponsor = () => {
         gp_amount: renewalPlan.gp_amount,
         has_permanent_weapons: renewalPlan.has_permanent_weapons,
         weapon_count: renewalPlan.weapon_count,
+        temp_weapon_count: renewalPlan.temp_weapon_count || 0,
         is_active: renewalPlan.is_active,
       });
     }
@@ -1249,6 +1250,15 @@ const AdminSponsor = () => {
                         min="0"
                         value={renewalFormData.weapon_count}
                         onChange={(e) => setRenewalFormData({ ...renewalFormData, weapon_count: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Armas Temporárias na Renovação</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={renewalFormData.temp_weapon_count}
+                        onChange={(e) => setRenewalFormData({ ...renewalFormData, temp_weapon_count: parseInt(e.target.value) || 0 })}
                       />
                     </div>
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
