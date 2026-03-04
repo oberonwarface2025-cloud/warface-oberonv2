@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
       if (weaponRequest) {
         weaponRequestId = weaponRequest.id
         if (weaponRequest.weapons_selected) {
-          selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string }>
+          selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string; order_index?: number | null; isTemporary?: boolean }>
         }
       }
     }
