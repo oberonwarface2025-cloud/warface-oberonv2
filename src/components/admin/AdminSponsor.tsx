@@ -105,6 +105,7 @@ const AdminSponsor = () => {
     gp_amount: 0,
     has_permanent_weapons: true,
     weapon_count: 2,
+    temp_weapon_count: 0,
     is_active: true,
   });
   const [isEditingRenewal, setIsEditingRenewal] = useState(false);
