@@ -36,9 +36,26 @@ Deno.serve(async (req) => {
       }
     )
 
-    const { data: claimsData, error: authError } = await supabaseAuth.auth.getClaims(token)
+    let userId: string | null = null
+    let userEmail: string | undefined
 
-    if (authError || !claimsData?.claims?.sub) {
+    // 1) Try JWT claims validation (new signing-keys flow)
+    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims(token)
+    if (!claimsError && claimsData?.claims?.sub) {
+      userId = claimsData.claims.sub
+      userEmail = claimsData.claims.email as string | undefined
+    } else {
+      console.warn('getClaims failed, falling back to getUser')
+
+      // 2) Fallback: resolve user from token
+      const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token)
+      if (!userError && userData?.user?.id) {
+        userId = userData.user.id
+        userEmail = userData.user.email
+      }
+    }
+
+    if (!userId) {
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -46,8 +63,8 @@ Deno.serve(async (req) => {
     }
 
     const user = {
-      id: claimsData.claims.sub,
-      email: claimsData.claims.email as string | undefined,
+      id: userId,
+      email: userEmail,
     }
 
     const body = await req.json()
