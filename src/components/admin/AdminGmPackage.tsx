@@ -295,18 +295,9 @@ const AdminGmPackage = () => {
           <Card>
             <CardContent className="pt-6">
               {availablePins.length > 0 && (
-                <div className="flex items-end gap-3 mb-4 p-3 rounded-lg border bg-muted/30">
-                  <div className="w-28">
-                    <label className="text-sm font-medium mb-1 block">Quantidade</label>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={exportAmount}
-                      onChange={(e) => setExportAmount(Math.max(1, parseInt(e.target.value) || 1))}
-                    />
-                  </div>
+                <div className="flex items-end gap-3 mb-4">
                   <Button variant="outline" onClick={() => exportPins(availablePins)}>
-                    <Download className="w-4 h-4 mr-1" /> Exportar Todos ({availablePins.length})
+                    <Download className="w-4 h-4 mr-1" /> Exportar Todos em PDF ({availablePins.length})
                   </Button>
                 </div>
               )}
