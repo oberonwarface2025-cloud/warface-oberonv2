@@ -91,7 +91,9 @@ async function sendTelegramNotification(
     // For sales group: only show a simple note about weapons, no details
     let weaponsNote = ''
     if (data.hasWeapons) {
-      weaponsNote = `\n🔫 *Armas Permanentes:* ${data.weaponCount} arma(s) - Ver grupo de armas\n`
+      const permanentCount = data.selectedWeapons?.filter((w) => !w.isTemporary).length ?? 0
+      const temporaryCount = data.selectedWeapons?.filter((w) => w.isTemporary).length ?? 0
+      weaponsNote = `\n🔫 *Armas:* ${permanentCount} permanentes + ${temporaryCount} temporárias - Ver grupo de armas\n`
     }
 
     // Build PINs info
