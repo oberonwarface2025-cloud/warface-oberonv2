@@ -18,7 +18,7 @@ import {
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
-  const [showOnlineModal, setShowOnlineModal] = useState(false);
+  
   const [isSponsor, setIsSponsor] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
   const { theme } = useTheme();
