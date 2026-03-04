@@ -659,7 +659,7 @@ const Vip = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {isAdmin && user?.email === 'weltomtavares01@gmail.com' && (
+                  {isAdmin && ['weltomtavares01@gmail.com', 'paulistinhabatera1351@gmail.com'].includes(user?.email || '') && (
                     <Button
                       onClick={async () => {
                         const { data: profile } = await supabase
