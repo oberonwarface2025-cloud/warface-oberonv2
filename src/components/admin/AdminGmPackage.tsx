@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Send, Package, Users, Copy } from "lucide-react";
+import { Plus, Trash2, Send, Package, Users, Copy, Download } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -54,6 +55,7 @@ const AdminGmPackage = () => {
   const [newCurrencyType, setNewCurrencyType] = useState("CASH");
   const [quantity, setQuantity] = useState(1);
   const [winnerInputs, setWinnerInputs] = useState<Record<string, string>>({});
+  const [exportAmount, setExportAmount] = useState(1000);
 
   const generateRandomPin = (): string => {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -163,6 +165,24 @@ const AdminGmPackage = () => {
     toast({ title: "PIN copiado!" });
   };
 
+  const getCurrencyCode = (type: string): string => {
+    switch (type) {
+      case 'CASH': return 'cry';
+      case 'GP': return 'game';
+      case 'CROWN': return 'crown';
+      default: return 'cry';
+    }
+  };
+
+  const exportPins = (pinsToExport: GmPackagePin[]) => {
+    const commands = pinsToExport.map((pin) => {
+      const code = getCurrencyCode(pin.currency_type);
+      return `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${exportAmount}`;
+    }).join('\n');
+    navigator.clipboard.writeText(commands);
+    toast({ title: `${pinsToExport.length} comando(s) copiado(s)!` });
+  };
+
   return (
     <div className="space-y-6">
       {/* Gerar PINs */}
@@ -228,6 +248,22 @@ const AdminGmPackage = () => {
         <TabsContent value="available">
           <Card>
             <CardContent className="pt-6">
+              {availablePins.length > 0 && (
+                <div className="flex items-end gap-3 mb-4 p-3 rounded-lg border bg-muted/30">
+                  <div className="w-28">
+                    <label className="text-sm font-medium mb-1 block">Quantidade</label>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={exportAmount}
+                      onChange={(e) => setExportAmount(Math.max(1, parseInt(e.target.value) || 1))}
+                    />
+                  </div>
+                  <Button variant="outline" onClick={() => exportPins(availablePins)}>
+                    <Download className="w-4 h-4 mr-1" /> Exportar Todos ({availablePins.length})
+                  </Button>
+                </div>
+              )}
               {isLoading ? (
                 <p className="text-muted-foreground text-center py-4">Carregando...</p>
               ) : availablePins.length === 0 ? (
