@@ -48,7 +48,7 @@ async function sendTelegramNotification(
   purchaseDate: string
   hasWeapons: boolean
   weaponCount: number
-  selectedWeapons: Array<{ name: string; category: string; order_index?: number | null }> | null
+  selectedWeapons: Array<{ name: string; category: string; order_index?: number | null; isTemporary?: boolean }> | null
   assignedPins: Array<{ pinCode: string; currencyType: string }> | null
   weaponRequestId?: string | null
   bonusGranted?: boolean
