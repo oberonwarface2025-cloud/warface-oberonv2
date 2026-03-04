@@ -887,16 +887,28 @@ Deno.serve(async (req) => {
         }
 
         // Ensure sponsor subscription lifecycle is correct (activation/renewal)
-        if (shopPlan.plan_type === 'sponsor') {
+        if (shopPlan.plan_type === 'sponsor' || shopPlan.plan_type === 'sponsor_renewal') {
           try {
             const nowIso = new Date().toISOString()
             const nowDate = new Date(nowIso)
+
+            // Find the main sponsor plan id (for subscriptions)
+            let mainSponsorPlanId = shopPlan.plan_type === 'sponsor' ? purchase.shop_plan_id : null
+            if (!mainSponsorPlanId) {
+              // If paying with sponsor_renewal plan, find the main sponsor plan
+              const { data: mainPlan } = await supabaseAdmin
+                .from('shop_plans')
+                .select('id')
+                .eq('plan_type', 'sponsor')
+                .maybeSingle()
+              mainSponsorPlanId = mainPlan?.id || purchase.shop_plan_id
+            }
 
             const { data: existingSubscription } = await supabaseAdmin
               .from('sponsor_subscriptions')
               .select('id, expires_at, status')
               .eq('user_id', purchase.user_id)
-              .eq('shop_plan_id', purchase.shop_plan_id)
+              .eq('shop_plan_id', mainSponsorPlanId)
               .order('expires_at', { ascending: false })
               .limit(1)
               .maybeSingle()
@@ -913,7 +925,7 @@ Deno.serve(async (req) => {
                 .from('sponsor_subscriptions')
                 .insert({
                   user_id: purchase.user_id,
-                  shop_plan_id: purchase.shop_plan_id,
+                  shop_plan_id: mainSponsorPlanId,
                   purchase_id: purchase.id,
                   started_at: nowIso,
                   expires_at: expiresAt,
@@ -939,13 +951,15 @@ Deno.serve(async (req) => {
                   expires_at: newExpiresAt,
                   purchase_id: purchase.id,
                   updated_at: nowIso,
+                  weapons_claimed: false,
+                  weapons_selected: [],
                 })
                 .eq('id', existingSubscription.id)
 
               if (sponsorUpdateError) {
                 console.error('Error updating sponsor subscription:', sponsorUpdateError)
               } else {
-                console.log('Sponsor subscription renewed:', existingSubscription.id)
+                console.log('Sponsor subscription renewed (weapons_claimed reset):', existingSubscription.id)
               }
             }
           } catch (sponsorErr) {

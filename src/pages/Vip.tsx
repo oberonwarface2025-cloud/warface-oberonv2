@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { 
@@ -77,6 +79,14 @@ const Vip = () => {
   const [pixData, setPixData] = useState<any>(null);
   const [cardUrl, setCardUrl] = useState<string | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
+  const [renewalPlanId, setRenewalPlanId] = useState<string | null>(null);
+  
+  // Nick prompt + PIN activation state
+  const [showNickPrompt, setShowNickPrompt] = useState(false);
+  const [nickInput, setNickInput] = useState("");
+  const [activatingPins, setActivatingPins] = useState(false);
+  const [renewalPurchaseId, setRenewalPurchaseId] = useState<string | null>(null);
+  const [pollingPayment, setPollingPayment] = useState(false);
 
   const { theme } = useTheme();
   const { user } = useAuth();
@@ -92,7 +102,17 @@ const Vip = () => {
     }
     fetchSubscription();
     fetchPins();
+    fetchRenewalPlan();
   }, [user]);
+
+  const fetchRenewalPlan = async () => {
+    const { data } = await supabase
+      .from("shop_plans")
+      .select("id")
+      .eq("plan_type", "sponsor_renewal")
+      .maybeSingle();
+    if (data) setRenewalPlanId(data.id);
+  };
 
   const fetchSubscription = async () => {
     if (!user) return;
@@ -276,12 +296,13 @@ const Vip = () => {
 
   const handlePixRenewal = async () => {
     if (!subscription) return;
+    const planId = renewalPlanId || subscription.shop_plan_id;
     setRenewLoading(true);
     
     try {
       const { data, error } = await supabase.functions.invoke("create-pix-payment", {
         body: {
-          shopPlanId: subscription.shop_plan_id,
+          shopPlanId: planId,
           isSponsorRenewal: true,
           subscriptionId: subscription.id
         }
@@ -291,6 +312,10 @@ const Vip = () => {
 
       if (data.qrCode) {
         setPixData(data);
+        if (data.purchaseId) {
+          setRenewalPurchaseId(data.purchaseId);
+          startPollingPayment(data.purchaseId);
+        }
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
@@ -302,12 +327,13 @@ const Vip = () => {
 
   const handleCardRenewal = async () => {
     if (!subscription) return;
+    const planId = renewalPlanId || subscription.shop_plan_id;
     setRenewLoading(true);
     
     try {
       const { data, error } = await supabase.functions.invoke("create-card-payment", {
         body: {
-          shopPlanId: subscription.shop_plan_id,
+          shopPlanId: planId,
           isSponsorRenewal: true,
           subscriptionId: subscription.id
         }
@@ -317,12 +343,115 @@ const Vip = () => {
 
       if (data.init_point) {
         setCardUrl(data.init_point);
+        if (data.purchaseId) {
+          setRenewalPurchaseId(data.purchaseId);
+          startPollingPayment(data.purchaseId);
+        }
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
       toast.error(error.message || "Erro ao renovar");
     } finally {
       setRenewLoading(false);
+    }
+  };
+
+  const startPollingPayment = (purchaseId: string) => {
+    setPollingPayment(true);
+    const interval = setInterval(async () => {
+      const { data } = await supabase
+        .from("purchases")
+        .select("payment_status")
+        .eq("id", purchaseId)
+        .maybeSingle();
+
+      if (data?.payment_status === "approved") {
+        clearInterval(interval);
+        setPollingPayment(false);
+        setShowRenewalPayment(false);
+        setPixData(null);
+        setCardUrl(null);
+        setRenewalPaid(true);
+        
+        // Pre-fill nick from profile
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("nick")
+          .eq("id", user?.id)
+          .maybeSingle();
+        setNickInput(profile?.nick || "");
+        setShowNickPrompt(true);
+        
+        toast.success("Pagamento aprovado! Informe seu nick para ativar os PINs.");
+        fetchSubscription();
+        fetchPins();
+      }
+    }, 5000); // Poll every 5 seconds
+
+    // Stop polling after 10 minutes
+    setTimeout(() => {
+      clearInterval(interval);
+      setPollingPayment(false);
+    }, 600000);
+  };
+
+  const handleActivateRenewalPins = async () => {
+    if (!nickInput.trim()) {
+      toast.error("Informe o nick do jogador");
+      return;
+    }
+    if (!renewalPurchaseId) return;
+
+    setActivatingPins(true);
+    try {
+      // Get the PINs assigned to this purchase
+      const { data: purchasePins } = await supabase
+        .from("purchase_pins")
+        .select("cash_pin_id, cash_pins(pin_code, currency_type)")
+        .eq("purchase_id", renewalPurchaseId);
+
+      if (!purchasePins || purchasePins.length === 0) {
+        toast.info("Nenhum PIN encontrado para ativar. Os PINs serão ativados automaticamente.");
+        setShowNickPrompt(false);
+        return;
+      }
+
+      const pinCodes = purchasePins
+        .filter((pp: any) => pp.cash_pins)
+        .map((pp: any) => ({
+          pinCode: pp.cash_pins.pin_code,
+          currencyType: pp.cash_pins.currency_type,
+        }));
+
+      if (pinCodes.length === 0) {
+        toast.info("Nenhum PIN para ativar.");
+        setShowNickPrompt(false);
+        return;
+      }
+
+      await supabase.auth.refreshSession();
+      const { data, error } = await supabase.functions.invoke("activate-pin", {
+        body: {
+          playerNick: nickInput.trim(),
+          pinCodes,
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        toast.success(`${pinCodes.length} PIN(s) ativado(s) para ${nickInput.trim()}!`);
+      } else {
+        toast.error("Alguns PINs falharam na ativação. Verifique no histórico.");
+      }
+
+      setShowNickPrompt(false);
+      fetchPins();
+    } catch (error: any) {
+      console.error("Error activating pins:", error);
+      toast.error(error.message || "Erro ao ativar PINs");
+    } finally {
+      setActivatingPins(false);
     }
   };
 
@@ -824,6 +953,59 @@ const Vip = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Nick Prompt Dialog - After Payment Approved */}
+      <Dialog open={showNickPrompt} onOpenChange={setShowNickPrompt}>
+        <DialogContent className="border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-card sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-orbitron text-amber-400 flex items-center gap-2">
+              <Sparkles className="w-5 h-5" />
+              Ativar PINs de Renovação
+            </DialogTitle>
+            <DialogDescription>
+              Pagamento aprovado! Informe o nick do jogador para ativar os PINs no servidor.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-center">
+              <Check className="w-6 h-6 text-green-400 mx-auto mb-1" />
+              <p className="text-green-400 font-bold font-rajdhani">Pagamento Confirmado!</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-amber-300 font-rajdhani">Nick do Jogador</Label>
+              <Input
+                value={nickInput}
+                onChange={(e) => setNickInput(e.target.value)}
+                placeholder="Digite o nick exato do jogo"
+                className="border-amber-500/30 focus:border-amber-500"
+              />
+              <p className="text-xs text-muted-foreground">
+                ⚠️ Certifique-se de que o nick está correto. PINs ativados com nick errado precisam de suporte.
+              </p>
+            </div>
+            <Button
+              onClick={handleActivateRenewalPins}
+              disabled={activatingPins || !nickInput.trim()}
+              className="w-full gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-rajdhani"
+            >
+              {activatingPins ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <Zap className="w-4 h-4" />
+              )}
+              {activatingPins ? "Ativando..." : "Ativar PINs"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Polling indicator */}
+      {pollingPayment && (
+        <div className="fixed bottom-4 right-4 bg-amber-500/20 border border-amber-500/30 rounded-lg p-3 flex items-center gap-2 z-50">
+          <RefreshCw className="w-4 h-4 text-amber-400 animate-spin" />
+          <span className="text-sm text-amber-300 font-rajdhani">Aguardando pagamento...</span>
+        </div>
+      )}
     </div>
   );
 };

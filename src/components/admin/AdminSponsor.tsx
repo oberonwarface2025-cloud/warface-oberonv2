@@ -95,6 +95,20 @@ const AdminSponsor = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedUserLabel, setSelectedUserLabel] = useState<string | null>(null);
 
+  // Renewal package state
+  const [renewalFormData, setRenewalFormData] = useState({
+    name: "Pacote Renovação Patrocinador",
+    description: "",
+    price: 0,
+    cash_amount: 0,
+    crown_amount: 0,
+    gp_amount: 0,
+    has_permanent_weapons: true,
+    weapon_count: 2,
+    is_active: true,
+  });
+  const [isEditingRenewal, setIsEditingRenewal] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "Patrocinador",
     description: "",
@@ -119,6 +133,21 @@ const AdminSponsor = () => {
         .from("shop_plans")
         .select("*")
         .eq("plan_type", "sponsor")
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as SponsorPlan | null;
+    },
+  });
+
+  // Fetch renewal plan
+  const { data: renewalPlan } = useQuery({
+    queryKey: ["sponsor-renewal-plan"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("shop_plans")
+        .select("*")
+        .eq("plan_type", "sponsor_renewal")
         .maybeSingle();
 
       if (error) throw error;
@@ -266,6 +295,66 @@ const AdminSponsor = () => {
     },
   });
 
+  // Save renewal plan mutation
+  const saveRenewalMutation = useMutation({
+    mutationFn: async (data: typeof renewalFormData) => {
+      const planData = {
+        ...data,
+        plan_type: "sponsor_renewal",
+        order_index: -1,
+        admin_only: true,
+        temp_weapon_count: 0,
+        renewal_weapon_count: 0,
+      };
+
+      if (renewalPlan) {
+        const { error } = await supabase
+          .from("shop_plans")
+          .update(planData)
+          .eq("id", renewalPlan.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("shop_plans")
+          .insert(planData);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sponsor-renewal-plan"] });
+      toast({
+        title: "Sucesso!",
+        description: "Pacote de renovação salvo.",
+      });
+      setIsEditingRenewal(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro",
+        description: "Falha ao salvar: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteRenewalMutation = useMutation({
+    mutationFn: async () => {
+      if (!renewalPlan) return;
+      const { error } = await supabase
+        .from("shop_plans")
+        .delete()
+        .eq("id", renewalPlan.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sponsor-renewal-plan"] });
+      toast({ title: "Removido", description: "Pacote de renovação removido." });
+    },
+    onError: (error) => {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    },
+  });
+
   // Add subscription manually
   const addSubMutation = useMutation({
     mutationFn: async ({ userId, expiresAt }: { userId: string; expiresAt: string }) => {
@@ -382,9 +471,30 @@ const AdminSponsor = () => {
     }
   };
 
+  const loadRenewalToForm = () => {
+    if (renewalPlan) {
+      setRenewalFormData({
+        name: renewalPlan.name,
+        description: renewalPlan.description || "",
+        price: renewalPlan.price,
+        cash_amount: renewalPlan.cash_amount,
+        crown_amount: renewalPlan.crown_amount,
+        gp_amount: renewalPlan.gp_amount,
+        has_permanent_weapons: renewalPlan.has_permanent_weapons,
+        weapon_count: renewalPlan.weapon_count,
+        is_active: renewalPlan.is_active,
+      });
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     saveMutation.mutate(formData);
+  };
+
+  const handleRenewalSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveRenewalMutation.mutate(renewalFormData);
   };
 
   const getDaysUntilExpiry = (expiresAt: string) => {
@@ -1012,6 +1122,162 @@ const AdminSponsor = () => {
                     </div>
                   </div>
                 )}
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ============ RENEWAL PACKAGE CONFIG ============ */}
+      {activeSection === "config" && (
+        <Card className="mt-6">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <RefreshCw className="w-5 h-5 text-green-500" />
+                  Pacote de Renovação
+                </CardTitle>
+                <CardDescription>
+                  Configure os benefícios que o patrocinador recebe a cada renovação mensal. 
+                  Gere PINs separados para este pacote na aba de PINs.
+                </CardDescription>
+              </div>
+              {renewalPlan && !isEditingRenewal && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm">
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Remover
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Remover Pacote de Renovação?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Isso removerá o pacote de renovação. PINs existentes não serão afetados.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => deleteRenewalMutation.mutate()}
+                        className="bg-destructive text-destructive-foreground"
+                      >
+                        Remover
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {!renewalPlan && !isEditingRenewal ? (
+              <div className="text-center py-8">
+                <RefreshCw className="w-12 h-12 mx-auto text-muted-foreground/30 mb-4" />
+                <h3 className="text-lg font-medium mb-2">Nenhum pacote de renovação configurado</h3>
+                <p className="text-muted-foreground mb-4 text-sm">
+                  Configure quanto de Cash, Crown, GP e armas o patrocinador recebe ao renovar
+                </p>
+                <Button onClick={() => setIsEditingRenewal(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Criar Pacote de Renovação
+                </Button>
+              </div>
+            ) : renewalPlan && !isEditingRenewal ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Cash</p>
+                    <p className="text-xl font-bold">{renewalPlan.cash_amount.toLocaleString()}</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Crown</p>
+                    <p className="text-xl font-bold">{renewalPlan.crown_amount.toLocaleString()}</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-xs text-muted-foreground mb-1">GP</p>
+                    <p className="text-xl font-bold">{renewalPlan.gp_amount.toLocaleString()}</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50 text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Armas</p>
+                    <p className="text-xl font-bold">{renewalPlan.weapon_count}</p>
+                  </div>
+                </div>
+                <Button onClick={() => { loadRenewalToForm(); setIsEditingRenewal(true); }}>
+                  Editar Pacote
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleRenewalSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Cash na Renovação</Label>
+                      <Input
+                        type="number"
+                        value={renewalFormData.cash_amount}
+                        onChange={(e) => setRenewalFormData({ ...renewalFormData, cash_amount: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Crown na Renovação</Label>
+                      <Input
+                        type="number"
+                        value={renewalFormData.crown_amount}
+                        onChange={(e) => setRenewalFormData({ ...renewalFormData, crown_amount: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>GP na Renovação</Label>
+                      <Input
+                        type="number"
+                        value={renewalFormData.gp_amount}
+                        onChange={(e) => setRenewalFormData({ ...renewalFormData, gp_amount: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Armas Permanentes na Renovação</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={renewalFormData.weapon_count}
+                        onChange={(e) => setRenewalFormData({ ...renewalFormData, weapon_count: parseInt(e.target.value) || 0 })}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div>
+                        <Label>Permitir Seleção de Armas</Label>
+                        <p className="text-xs text-muted-foreground">Habilitar escolha de armas na renovação</p>
+                      </div>
+                      <Switch
+                        checked={renewalFormData.has_permanent_weapons}
+                        onCheckedChange={(checked) => setRenewalFormData({ ...renewalFormData, has_permanent_weapons: checked })}
+                      />
+                    </div>
+                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm">
+                      <p className="text-amber-500 font-medium flex items-center gap-1">
+                        <AlertCircle className="w-4 h-4" /> Importante
+                      </p>
+                      <p className="text-muted-foreground mt-1">
+                        Gere os PINs de renovação na aba "PINs de Cash" selecionando o plano "Pacote Renovação Patrocinador".
+                        Esses PINs serão atribuídos automaticamente quando o pagamento da renovação for aprovado.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <Button type="submit" disabled={saveRenewalMutation.isPending}>
+                    <Save className="w-4 h-4 mr-2" />
+                    {saveRenewalMutation.isPending ? "Salvando..." : renewalPlan ? "Atualizar" : "Criar"}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setIsEditingRenewal(false)}>
+                    Cancelar
+                  </Button>
+                </div>
               </form>
             )}
           </CardContent>
