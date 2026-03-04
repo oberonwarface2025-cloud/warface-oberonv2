@@ -906,7 +906,8 @@ Deno.serve(async (req) => {
         }
 
         const purchaseQuantity = (purchase as any)._quantity || 1;
-        const planPrice = Number(shopPlan.price) * purchaseQuantity
+        const paidPrice = Number(purchase.price_paid ?? paymentData.transaction_amount ?? 0)
+        const planPrice = paidPrice > 0 ? paidPrice : Number(shopPlan.price) * purchaseQuantity
         
         // Send Telegram notification for ALL sales
         const playerNick = userProfile?.nick || 'Não informado'
