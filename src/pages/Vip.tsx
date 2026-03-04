@@ -634,16 +634,14 @@ const Vip = () => {
                 <div className="flex items-center gap-2">
                   {isAdmin && (
                     <Button
-                      onClick={() => {
-                        const { data: profile } = supabase
+                      onClick={async () => {
+                        const { data: profile } = await supabase
                           .from("profiles")
                           .select("nick")
                           .eq("id", user?.id)
-                          .maybeSingle()
-                          .then(({ data }) => {
-                            setTestNickInput(data?.nick || "");
-                            setShowTestRenewal(true);
-                          });
+                          .maybeSingle();
+                        setTestNickInput(profile?.nick || "");
+                        setShowTestRenewal(true);
                       }}
                       variant="outline"
                       className="gap-2 border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
