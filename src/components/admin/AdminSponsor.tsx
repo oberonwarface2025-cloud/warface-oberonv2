@@ -482,6 +482,7 @@ const AdminSponsor = () => {
         gp_amount: renewalPlan.gp_amount,
         has_permanent_weapons: renewalPlan.has_permanent_weapons,
         weapon_count: renewalPlan.weapon_count,
+        temp_weapon_count: renewalPlan.temp_weapon_count || 0,
         is_active: renewalPlan.is_active,
       });
     }
