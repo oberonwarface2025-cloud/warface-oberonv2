@@ -75,6 +75,8 @@ const Vip = () => {
   const [renewalPaid, setRenewalPaid] = useState(false);
   const [showRenewalPayment, setShowRenewalPayment] = useState(false);
   const [pixData, setPixData] = useState<any>(null);
+  const [cardUrl, setCardUrl] = useState<string | null>(null);
+  const [copiedPix, setCopiedPix] = useState(false);
 
   const { theme } = useTheme();
   const { user } = useAuth();
@@ -288,13 +290,7 @@ const Vip = () => {
       if (error) throw error;
 
       if (data.qrCode) {
-        setShowRenewalPayment(false);
-        navigate("/shop", { 
-          state: { 
-            pixData: data,
-            isRenewal: true 
-          }
-        });
+        setPixData(data);
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
@@ -320,8 +316,7 @@ const Vip = () => {
       if (error) throw error;
 
       if (data.init_point) {
-        setShowRenewalPayment(false);
-        window.open(data.init_point, "_blank");
+        setCardUrl(data.init_point);
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
@@ -329,6 +324,24 @@ const Vip = () => {
     } finally {
       setRenewLoading(false);
     }
+  };
+
+  const copyPixCode = async () => {
+    if (!pixData?.qrCode) return;
+    try {
+      await navigator.clipboard.writeText(pixData.qrCode);
+      setCopiedPix(true);
+      toast.success("Código PIX copiado!");
+      setTimeout(() => setCopiedPix(false), 3000);
+    } catch {
+      toast.error("Erro ao copiar");
+    }
+  };
+
+  const closeRenewalPayment = () => {
+    setShowRenewalPayment(false);
+    setPixData(null);
+    setCardUrl(null);
   };
 
   if (loading) {
@@ -697,50 +710,118 @@ const Vip = () => {
       />
 
       {/* Renewal Payment Dialog */}
-      <Dialog open={showRenewalPayment} onOpenChange={setShowRenewalPayment}>
-        <DialogContent className="sm:max-w-md border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-card">
+      <Dialog open={showRenewalPayment} onOpenChange={(open) => { if (!open) closeRenewalPayment(); else setShowRenewalPayment(true); }}>
+        <DialogContent className={`border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-card ${cardUrl ? 'sm:max-w-[95vw] h-[90vh]' : 'sm:max-w-md'}`}>
           <DialogHeader>
             <DialogTitle className="font-orbitron text-amber-400 flex items-center gap-2">
               <CreditCard className="w-5 h-5" />
               Renovar Patrocínio
             </DialogTitle>
             <DialogDescription>
-              Escolha a forma de pagamento para renovar sua assinatura
+              {pixData ? "Escaneie o QR Code ou copie o código PIX" : cardUrl ? "Complete o pagamento abaixo" : "Escolha a forma de pagamento para renovar sua assinatura"}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div className="text-center mb-4">
-              <p className="text-sm text-muted-foreground font-rajdhani">Valor da renovação</p>
-              <p className="text-3xl font-black text-amber-400 font-orbitron">
-                R$ {subscription?.shop_plans?.price?.toFixed(2) || "0.00"}
-              </p>
+
+          {/* Payment Method Selection */}
+          {!pixData && !cardUrl && (
+            <div className="space-y-4 pt-4">
+              <div className="text-center mb-4">
+                <p className="text-sm text-muted-foreground font-rajdhani">Valor da renovação</p>
+                <p className="text-3xl font-black text-amber-400 font-orbitron">
+                  R$ {subscription?.shop_plans?.price?.toFixed(2) || "0.00"}
+                </p>
+              </div>
+              <Button
+                onClick={handlePixRenewal}
+                disabled={renewLoading}
+                className="w-full gap-3 h-14 bg-emerald-600 hover:bg-emerald-500 text-white font-rajdhani text-lg"
+              >
+                {renewLoading ? (
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                ) : (
+                  <img src="/mercado-pago-logo.jpeg" alt="PIX" className="w-6 h-6 rounded" />
+                )}
+                Pagar com PIX
+              </Button>
+              <Button
+                onClick={handleCardRenewal}
+                disabled={renewLoading}
+                variant="outline"
+                className="w-full gap-3 h-14 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 font-rajdhani text-lg"
+              >
+                {renewLoading ? (
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                ) : (
+                  <CreditCard className="w-5 h-5" />
+                )}
+                Pagar com Cartão
+              </Button>
             </div>
-            <Button
-              onClick={handlePixRenewal}
-              disabled={renewLoading}
-              className="w-full gap-3 h-14 bg-emerald-600 hover:bg-emerald-500 text-white font-rajdhani text-lg"
-            >
-              {renewLoading ? (
-                <RefreshCw className="w-5 h-5 animate-spin" />
-              ) : (
-                <img src="/mercado-pago-logo.jpeg" alt="PIX" className="w-6 h-6 rounded" />
-              )}
-              Pagar com PIX
-            </Button>
-            <Button
-              onClick={handleCardRenewal}
-              disabled={renewLoading}
-              variant="outline"
-              className="w-full gap-3 h-14 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 font-rajdhani text-lg"
-            >
-              {renewLoading ? (
-                <RefreshCw className="w-5 h-5 animate-spin" />
-              ) : (
-                <CreditCard className="w-5 h-5" />
-              )}
-              Pagar com Cartão
-            </Button>
-          </div>
+          )}
+
+          {/* PIX QR Code View */}
+          {pixData && (
+            <div className="space-y-4 pt-4">
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground font-rajdhani mb-2">Valor</p>
+                <p className="text-2xl font-black text-amber-400 font-orbitron mb-4">
+                  R$ {subscription?.shop_plans?.price?.toFixed(2) || "0.00"}
+                </p>
+                {pixData.qrCodeBase64 && (
+                  <div className="flex justify-center mb-4">
+                    <img 
+                      src={`data:image/png;base64,${pixData.qrCodeBase64}`} 
+                      alt="QR Code PIX" 
+                      className="w-48 h-48 rounded-lg border border-amber-500/20 bg-white p-2"
+                    />
+                  </div>
+                )}
+                <div className="bg-card/50 rounded-lg p-3 border border-amber-500/10">
+                  <p className="text-xs text-muted-foreground mb-2 font-rajdhani">Código PIX (Copia e Cola)</p>
+                  <code className="text-xs text-amber-300 break-all block mb-3 max-h-20 overflow-y-auto">
+                    {pixData.qrCode}
+                  </code>
+                  <Button
+                    onClick={copyPixCode}
+                    className="w-full gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-rajdhani"
+                  >
+                    {copiedPix ? (
+                      <><Check className="w-4 h-4" /> Copiado!</>
+                    ) : (
+                      <><Copy className="w-4 h-4" /> Copiar Código PIX</>
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                onClick={() => setPixData(null)}
+                className="w-full gap-2 text-muted-foreground font-rajdhani"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Voltar
+              </Button>
+            </div>
+          )}
+
+          {/* Card Payment iFrame */}
+          {cardUrl && (
+            <div className="flex-1 flex flex-col min-h-0">
+              <iframe
+                src={cardUrl}
+                className="flex-1 w-full rounded-lg border-0 min-h-[70vh]"
+                title="Pagamento com Cartão"
+              />
+              <Button
+                variant="ghost"
+                onClick={() => setCardUrl(null)}
+                className="mt-2 gap-2 text-muted-foreground font-rajdhani"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Voltar
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
