@@ -90,43 +90,30 @@ const AdminGmPackage = () => {
   });
   const sortedWinners = Object.entries(winnerCounts).sort((a, b) => b[1] - a[1]);
 
-  const addPin = useMutation({
-    mutationFn: async ({ code, currency }: { code: string; currency: string }) => {
-      const { error } = await supabase.from("gm_package_pins").insert({
-        pin_code: code.trim(),
-        currency_type: currency,
-        created_by: user?.id,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["gm-package-pins"] });
-      setNewPinCode("");
-      toast({ title: "PIN adicionado!" });
-    },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
-  });
-
-  const addBulkPins = useMutation({
+  const generatePins = useMutation({
     mutationFn: async () => {
-      const codes = bulkPins
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean);
-      if (!codes.length) throw new Error("Nenhum PIN válido");
-      const rows = codes.map((code) => ({
+      const existingCodes = new Set(pins.map((p) => p.pin_code));
+      const newCodes: string[] = [];
+      let attempts = 0;
+      while (newCodes.length < quantity && attempts < quantity * 10) {
+        const pin = generateRandomPin();
+        if (!existingCodes.has(pin) && !newCodes.includes(pin)) {
+          newCodes.push(pin);
+        }
+        attempts++;
+      }
+      const rows = newCodes.map((code) => ({
         pin_code: code,
         currency_type: newCurrencyType,
         created_by: user?.id,
       }));
       const { error } = await supabase.from("gm_package_pins").insert(rows);
       if (error) throw error;
-      return codes.length;
+      return newCodes.length;
     },
     onSuccess: (count) => {
       queryClient.invalidateQueries({ queryKey: ["gm-package-pins"] });
-      setBulkPins("");
-      toast({ title: `${count} PINs adicionados!` });
+      toast({ title: `${count} PIN${count > 1 ? "s" : ""} gerado${count > 1 ? "s" : ""}!` });
     },
     onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
   });
