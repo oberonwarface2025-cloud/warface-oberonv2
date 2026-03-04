@@ -226,6 +226,20 @@ const AdminGmPackage = () => {
             >
               <Plus className="w-4 h-4 mr-1" /> Gerar {quantity > 1 ? `${quantity} PINs` : "PIN"}
             </Button>
+            {lastGeneratedCodes.length > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const lastPins = pins.filter((p) => lastGeneratedCodes.includes(p.pin_code));
+                  exportPins(lastPins.length > 0 ? lastPins : lastGeneratedCodes.map(code => {
+                    const found = pins.find(p => p.pin_code === code);
+                    return found || { pin_code: code, currency_type: newCurrencyType } as GmPackagePin;
+                  }));
+                }}
+              >
+                <Download className="w-4 h-4 mr-1" /> Exportar Últimos ({lastGeneratedCodes.length})
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
