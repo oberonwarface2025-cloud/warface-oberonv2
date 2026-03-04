@@ -156,9 +156,35 @@ const Vip = () => {
     return ((total - remaining) / total) * 100;
   };
 
+  const [renewalPaid, setRenewalPaid] = useState(false);
+  const [showRenewalPayment, setShowRenewalPayment] = useState(false);
+  const [pixData, setPixData] = useState<any>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'pix' | 'card' | null>(null);
+
+  // Check if the current period's payment was confirmed
+  useEffect(() => {
+    const checkPaymentStatus = async () => {
+      if (!subscription?.purchase_id) return;
+      const { data } = await supabase
+        .from("purchases")
+        .select("payment_status")
+        .eq("id", subscription.purchase_id)
+        .maybeSingle();
+      
+      if (data?.payment_status === "approved") {
+        setRenewalPaid(true);
+      }
+    };
+    checkPaymentStatus();
+  }, [subscription]);
+
   const canClaimWeapons = () => {
     if (!subscription) return false;
-    return subscription.shop_plans?.has_permanent_weapons && !subscription.weapons_claimed;
+    if (!subscription.shop_plans?.has_permanent_weapons) return false;
+    if (subscription.weapons_claimed) return false;
+    // Must have confirmed payment for the current period
+    if (!renewalPaid) return false;
+    return true;
   };
 
   // Determine weapon counts based on whether this is first activation or renewal
