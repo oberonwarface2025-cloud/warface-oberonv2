@@ -1062,6 +1062,49 @@ const Vip = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Test Renewal Dialog (Admin Only) */}
+      <Dialog open={showTestRenewal} onOpenChange={setShowTestRenewal}>
+        <DialogContent className="border-purple-500/30 bg-gradient-to-br from-purple-950/30 to-card sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-orbitron text-purple-400 flex items-center gap-2">
+              <FlaskConical className="w-5 h-5" />
+              Teste de Renovação (Admin)
+            </DialogTitle>
+            <DialogDescription>
+              Simula uma renovação sem pagamento. PINs serão atribuídos, ativados e a notificação será enviada ao Telegram.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/30">
+              <p className="text-xs text-purple-300 font-rajdhani">
+                🧪 Isso irá: atribuir PINs de renovação, enviar notificação no Telegram de vendas, ativar PINs no servidor e liberar a seleção de armas.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-purple-300 font-rajdhani">Nick do Jogador</Label>
+              <Input
+                value={testNickInput}
+                onChange={(e) => setTestNickInput(e.target.value)}
+                placeholder="Digite o nick do jogo"
+                className="border-purple-500/30 focus:border-purple-500"
+              />
+            </div>
+            <Button
+              onClick={handleTestRenewal}
+              disabled={testRenewalLoading || !testNickInput.trim()}
+              className="w-full gap-2 bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-400 hover:to-violet-400 text-white font-rajdhani"
+            >
+              {testRenewalLoading ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <FlaskConical className="w-4 h-4" />
+              )}
+              {testRenewalLoading ? "Processando..." : "Executar Teste de Renovação"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Polling indicator */}
       {pollingPayment && (
         <div className="fixed bottom-4 right-4 bg-amber-500/20 border border-amber-500/30 rounded-lg p-3 flex items-center gap-2 z-50">
