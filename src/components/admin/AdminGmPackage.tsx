@@ -173,14 +173,16 @@ const AdminGmPackage = () => {
             Gerar PINs - Pacote Eddyinho
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent>
           <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <label className="text-sm font-medium mb-1 block">PIN individual</label>
+            <div className="w-28">
+              <label className="text-sm font-medium mb-1 block">Quantidade</label>
               <Input
-                placeholder="Código do PIN"
-                value={newPinCode}
-                onChange={(e) => setNewPinCode(e.target.value)}
+                type="number"
+                min={1}
+                max={100}
+                value={quantity}
+                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
               />
             </div>
             <div className="w-32">
@@ -197,28 +199,10 @@ const AdminGmPackage = () => {
               </Select>
             </div>
             <Button
-              onClick={() => addPin.mutate({ code: newPinCode, currency: newCurrencyType })}
-              disabled={!newPinCode.trim() || addPin.isPending}
+              onClick={() => generatePins.mutate()}
+              disabled={generatePins.isPending}
             >
-              <Plus className="w-4 h-4 mr-1" /> Adicionar
-            </Button>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium mb-1 block">Adicionar em lote (um por linha)</label>
-            <textarea
-              className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
-              placeholder={"PIN1\nPIN2\nPIN3"}
-              value={bulkPins}
-              onChange={(e) => setBulkPins(e.target.value)}
-            />
-            <Button
-              variant="outline"
-              className="mt-2"
-              onClick={() => addBulkPins.mutate()}
-              disabled={!bulkPins.trim() || addBulkPins.isPending}
-            >
-              Adicionar em lote
+              <Plus className="w-4 h-4 mr-1" /> Gerar {quantity > 1 ? `${quantity} PINs` : "PIN"}
             </Button>
           </div>
         </CardContent>
