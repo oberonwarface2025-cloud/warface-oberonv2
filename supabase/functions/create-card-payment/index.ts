@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { shopPlanId, couponCode, quantity = 1, loyaltyMode = false } = body
+    const { shopPlanId, couponCode, selectedWeapons, quantity = 1, loyaltyMode = false } = body
 
     if (!shopPlanId) {
       return new Response(
