@@ -1252,6 +1252,14 @@ const AdminSponsor = () => {
                         onChange={(e) => setRenewalFormData({ ...renewalFormData, weapon_count: parseInt(e.target.value) || 0 })}
                       />
                     </div>
+                    <div className="space-y-2">
+                      <Label>Armas Temporárias na Renovação</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={renewalFormData.temp_weapon_count}
+                        onChange={(e) => setRenewalFormData({ ...renewalFormData, temp_weapon_count: parseInt(e.target.value) || 0 })}
+                      />
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                       <div>
                         <Label>Permitir Seleção de Armas</Label>
