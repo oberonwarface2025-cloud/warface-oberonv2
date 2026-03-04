@@ -267,22 +267,44 @@ const Vip = () => {
         .eq("id", user?.id)
         .maybeSingle();
 
+      // Create weapon_request record for confirm button
+      let weaponRequestId: string | null = null;
+      const { data: insertData, error: insertError } = await supabase
+        .from("weapon_requests")
+        .insert([{
+          purchase_id: subscription.purchase_id || subscription.id,
+          shop_plan_id: subscription.shop_plan_id,
+          user_id: user?.id!,
+          weapon_count: taggedWeapons.length,
+          weapons_selected: taggedWeapons as any,
+          status: 'pending'
+        }])
+        .select('id')
+        .single();
+
+      if (!insertError && insertData) {
+        weaponRequestId = insertData.id;
+      }
+
       // Send Telegram notification with temp/permanent tags
       await supabase.functions.invoke("telegram-weapon-request", {
         body: {
           playerNick: profile?.nick || user?.email,
           planName: subscription.shop_plans?.name || "Patrocinador",
-          planPrice: subscription.shop_plans?.price || 0,
-          cashAmount: subscription.shop_plans?.cash_amount || 0,
-          crownAmount: subscription.shop_plans?.crown_amount || 0,
-          gpAmount: subscription.shop_plans?.gp_amount || 0,
+          planPrice: isRenewal ? undefined : (subscription.shop_plans?.price || 0),
+          cashAmount: isRenewal ? undefined : (subscription.shop_plans?.cash_amount || 0),
+          crownAmount: isRenewal ? undefined : (subscription.shop_plans?.crown_amount || 0),
+          gpAmount: isRenewal ? undefined : (subscription.shop_plans?.gp_amount || 0),
           weapons: taggedWeapons.map(w => ({
             name: w.name,
             category: w.category,
+            order_index: w.order_index,
             isTemporary: w.isTemporary
           })),
           requestDate: new Date().toISOString(),
-          isSponsor: true
+          isSponsor: true,
+          isRenewal,
+          weaponRequestId
         }
       });
 
