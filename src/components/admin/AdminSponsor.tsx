@@ -471,9 +471,30 @@ const AdminSponsor = () => {
     }
   };
 
+  const loadRenewalToForm = () => {
+    if (renewalPlan) {
+      setRenewalFormData({
+        name: renewalPlan.name,
+        description: renewalPlan.description || "",
+        price: renewalPlan.price,
+        cash_amount: renewalPlan.cash_amount,
+        crown_amount: renewalPlan.crown_amount,
+        gp_amount: renewalPlan.gp_amount,
+        has_permanent_weapons: renewalPlan.has_permanent_weapons,
+        weapon_count: renewalPlan.weapon_count,
+        is_active: renewalPlan.is_active,
+      });
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     saveMutation.mutate(formData);
+  };
+
+  const handleRenewalSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveRenewalMutation.mutate(renewalFormData);
   };
 
   const getDaysUntilExpiry = (expiresAt: string) => {
