@@ -268,7 +268,67 @@ const AdminSponsor = () => {
       toast({
         title: "Removido",
         description: "Plano patrocinador removido da loja.",
+  });
+
+  // Save renewal plan mutation
+  const saveRenewalMutation = useMutation({
+    mutationFn: async (data: typeof renewalFormData) => {
+      const planData = {
+        ...data,
+        plan_type: "sponsor_renewal",
+        order_index: -1,
+        admin_only: true,
+        temp_weapon_count: 0,
+        renewal_weapon_count: 0,
+      };
+
+      if (renewalPlan) {
+        const { error } = await supabase
+          .from("shop_plans")
+          .update(planData)
+          .eq("id", renewalPlan.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("shop_plans")
+          .insert(planData);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sponsor-renewal-plan"] });
+      toast({
+        title: "Sucesso!",
+        description: "Pacote de renovação salvo.",
       });
+      setIsEditingRenewal(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro",
+        description: "Falha ao salvar: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteRenewalMutation = useMutation({
+    mutationFn: async () => {
+      if (!renewalPlan) return;
+      const { error } = await supabase
+        .from("shop_plans")
+        .delete()
+        .eq("id", renewalPlan.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sponsor-renewal-plan"] });
+      toast({ title: "Removido", description: "Pacote de renovação removido." });
+    },
+    onError: (error) => {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    },
+  });
       setFormData({
         name: "Patrocinador",
         description: "",
