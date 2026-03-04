@@ -177,13 +177,33 @@ const AdminGmPackage = () => {
     }
   };
 
-  const exportPins = (pinsToExport: GmPackagePin[]) => {
-    const commands = pinsToExport.map((pin) => {
+  const exportPins = (pinsToExport: GmPackagePin[], label: string = "Pacote Eddyinho") => {
+    const doc = new jsPDF();
+    const marginLeft = 10;
+    const lineHeight = 7;
+    let yPosition = 20;
+
+    doc.setFontSize(14);
+    doc.text(`${label} - ${pinsToExport.length} PIN(s)`, marginLeft, yPosition);
+    yPosition += 10;
+    doc.setFontSize(8);
+    doc.text(`Exportado em: ${new Date().toLocaleString("pt-BR")}`, marginLeft, yPosition);
+    yPosition += 10;
+
+    doc.setFontSize(9);
+    pinsToExport.forEach((pin) => {
+      if (yPosition > 280) {
+        doc.addPage();
+        yPosition = 20;
+      }
       const code = getCurrencyCode(pin.currency_type);
-      return `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${exportAmount}`;
-    }).join('\n');
-    navigator.clipboard.writeText(commands);
-    toast({ title: `${pinsToExport.length} comando(s) copiado(s)!` });
+      const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${exportAmount}`;
+      doc.text(command, marginLeft, yPosition);
+      yPosition += lineHeight;
+    });
+
+    doc.save(`pacote-eddyinho-${Date.now()}.pdf`);
+    toast({ title: `PDF exportado com ${pinsToExport.length} PIN(s)!` });
   };
 
   return (
