@@ -631,23 +631,46 @@ const Vip = () => {
                     </CardDescription>
                   </div>
                 </div>
-                <Button
-                  onClick={handleRenew}
-                  disabled={renewLoading}
-                  className={`gap-2 ${
-                    isExpiringSoon 
-                      ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black animate-pulse" 
-                      : "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
-                  }`}
-                  variant={isExpiringSoon ? "default" : "outline"}
-                >
-                  {renewLoading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <CreditCard className="w-4 h-4" />
+                <div className="flex items-center gap-2">
+                  {isAdmin && (
+                    <Button
+                      onClick={() => {
+                        const { data: profile } = supabase
+                          .from("profiles")
+                          .select("nick")
+                          .eq("id", user?.id)
+                          .maybeSingle()
+                          .then(({ data }) => {
+                            setTestNickInput(data?.nick || "");
+                            setShowTestRenewal(true);
+                          });
+                      }}
+                      variant="outline"
+                      className="gap-2 border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+                      size="sm"
+                    >
+                      <FlaskConical className="w-4 h-4" />
+                      Teste
+                    </Button>
                   )}
-                  Renovar Agora
-                </Button>
+                  <Button
+                    onClick={handleRenew}
+                    disabled={renewLoading}
+                    className={`gap-2 ${
+                      isExpiringSoon 
+                        ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black animate-pulse" 
+                        : "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+                    }`}
+                    variant={isExpiringSoon ? "default" : "outline"}
+                  >
+                    {renewLoading ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CreditCard className="w-4 h-4" />
+                    )}
+                    Renovar Agora
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
