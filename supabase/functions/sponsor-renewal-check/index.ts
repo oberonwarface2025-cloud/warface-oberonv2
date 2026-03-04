@@ -44,7 +44,6 @@ Deno.serve(async (req) => {
     const results = {
       checked: 0,
       notified_7_days: 0,
-      notified_3_days: 0,
       notified_1_day: 0,
       expired: 0
     }
@@ -109,23 +108,13 @@ Deno.serve(async (req) => {
       }
 
       // Check for 7-day notification
-      if (daysUntilExpiry <= 7 && daysUntilExpiry > 3 && !sub.notified_7_days) {
+      if (daysUntilExpiry <= 7 && daysUntilExpiry > 1 && !sub.notified_7_days) {
         await sendRenewalNotification(supabaseAdmin, sub, playerNick, playerPhone, planName, planPrice, daysUntilExpiry, '7_days', TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
         await supabaseAdmin
           .from('sponsor_subscriptions')
           .update({ notified_7_days: true })
           .eq('id', sub.id)
         results.notified_7_days++
-      }
-
-      // Check for 3-day notification
-      if (daysUntilExpiry <= 3 && daysUntilExpiry > 1 && !sub.notified_3_days) {
-        await sendRenewalNotification(supabaseAdmin, sub, playerNick, playerPhone, planName, planPrice, daysUntilExpiry, '3_days', TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
-        await supabaseAdmin
-          .from('sponsor_subscriptions')
-          .update({ notified_3_days: true })
-          .eq('id', sub.id)
-        results.notified_3_days++
       }
 
       // Check for 1-day notification
