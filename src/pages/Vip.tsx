@@ -162,17 +162,26 @@ const Vip = () => {
   };
 
 
-  // Check if the current period's payment was confirmed
+  // Check if the current period's renewal payment was confirmed
+  // For first activation: check if the activation purchase is approved
+  // For renewals (weapons_claimed reset after renewal): check if there's an approved purchase in the current period
   useEffect(() => {
     const checkPaymentStatus = async () => {
-      if (!subscription?.purchase_id) return;
-      const { data } = await supabase
+      if (!subscription) return;
+      
+      // Check if there's an approved purchase for the current subscription period
+      const { data: recentPurchase } = await supabase
         .from("purchases")
-        .select("payment_status")
-        .eq("id", subscription.purchase_id)
+        .select("payment_status, created_at")
+        .eq("user_id", subscription.user_id)
+        .eq("shop_plan_id", subscription.shop_plan_id)
+        .eq("payment_status", "approved")
+        .gte("created_at", subscription.started_at)
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
       
-      if (data?.payment_status === "approved") {
+      if (recentPurchase) {
         setRenewalPaid(true);
       }
     };
