@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     }
 
     // Get weapon request if applicable
-    let selectedWeapons: Array<{ name: string; category: string }> | null = null
+    let selectedWeapons: Array<{ name: string; category: string; order_index?: number | null; isTemporary?: boolean }> | null = null
     let weaponRequestId: string | null = null
     
     const shopPlan = purchase.shop_plans
