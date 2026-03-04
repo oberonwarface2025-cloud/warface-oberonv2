@@ -25,7 +25,7 @@ const Header = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const onlineCount = useOnlinePresence();
+  
 
   const isHomePage = location.pathname === "/";
   const isFuturista = theme === "futurista";
