@@ -124,7 +124,7 @@ const Shop = () => {
   const { user, isAdmin, hasFinancialAccess } = useAuth();
   const navigate = useNavigate();
   
-  const TEST_PURCHASE_EMAILS = ["weltomtavares01@gmail.com", "patricke985@gmail.com", "denisgabrielreis@gmail.com"];
+  const TEST_PURCHASE_EMAILS = ["weltomtavares01@gmail.com", "patricke985@gmail.com", "denisgabrielreis@gmail.com", "paulistinhabatera1351@gmail.com"];
   const canTestPurchase = isAdmin && hasFinancialAccess && !!user?.email && TEST_PURCHASE_EMAILS.includes(user.email);
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
