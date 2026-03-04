@@ -51,10 +51,18 @@ interface GmPackagePin {
 const AdminGmPackage = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [newPinCode, setNewPinCode] = useState("");
   const [newCurrencyType, setNewCurrencyType] = useState("CASH");
-  const [bulkPins, setBulkPins] = useState("");
+  const [quantity, setQuantity] = useState(1);
   const [winnerInputs, setWinnerInputs] = useState<Record<string, string>>({});
+
+  const generateRandomPin = (): string => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let pin = "";
+    for (let i = 0; i < 9; i++) {
+      pin += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return pin;
+  };
 
   const isAllowed = user?.email && ALLOWED_EMAILS.includes(user.email);
 
@@ -82,43 +90,30 @@ const AdminGmPackage = () => {
   });
   const sortedWinners = Object.entries(winnerCounts).sort((a, b) => b[1] - a[1]);
 
-  const addPin = useMutation({
-    mutationFn: async ({ code, currency }: { code: string; currency: string }) => {
-      const { error } = await supabase.from("gm_package_pins").insert({
-        pin_code: code.trim(),
-        currency_type: currency,
-        created_by: user?.id,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["gm-package-pins"] });
-      setNewPinCode("");
-      toast({ title: "PIN adicionado!" });
-    },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
-  });
-
-  const addBulkPins = useMutation({
+  const generatePins = useMutation({
     mutationFn: async () => {
-      const codes = bulkPins
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean);
-      if (!codes.length) throw new Error("Nenhum PIN válido");
-      const rows = codes.map((code) => ({
+      const existingCodes = new Set(pins.map((p) => p.pin_code));
+      const newCodes: string[] = [];
+      let attempts = 0;
+      while (newCodes.length < quantity && attempts < quantity * 10) {
+        const pin = generateRandomPin();
+        if (!existingCodes.has(pin) && !newCodes.includes(pin)) {
+          newCodes.push(pin);
+        }
+        attempts++;
+      }
+      const rows = newCodes.map((code) => ({
         pin_code: code,
         currency_type: newCurrencyType,
         created_by: user?.id,
       }));
       const { error } = await supabase.from("gm_package_pins").insert(rows);
       if (error) throw error;
-      return codes.length;
+      return newCodes.length;
     },
     onSuccess: (count) => {
       queryClient.invalidateQueries({ queryKey: ["gm-package-pins"] });
-      setBulkPins("");
-      toast({ title: `${count} PINs adicionados!` });
+      toast({ title: `${count} PIN${count > 1 ? "s" : ""} gerado${count > 1 ? "s" : ""}!` });
     },
     onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
   });
@@ -178,14 +173,16 @@ const AdminGmPackage = () => {
             Gerar PINs - Pacote Eddyinho
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent>
           <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <label className="text-sm font-medium mb-1 block">PIN individual</label>
+            <div className="w-28">
+              <label className="text-sm font-medium mb-1 block">Quantidade</label>
               <Input
-                placeholder="Código do PIN"
-                value={newPinCode}
-                onChange={(e) => setNewPinCode(e.target.value)}
+                type="number"
+                min={1}
+                max={100}
+                value={quantity}
+                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
               />
             </div>
             <div className="w-32">
@@ -202,28 +199,10 @@ const AdminGmPackage = () => {
               </Select>
             </div>
             <Button
-              onClick={() => addPin.mutate({ code: newPinCode, currency: newCurrencyType })}
-              disabled={!newPinCode.trim() || addPin.isPending}
+              onClick={() => generatePins.mutate()}
+              disabled={generatePins.isPending}
             >
-              <Plus className="w-4 h-4 mr-1" /> Adicionar
-            </Button>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium mb-1 block">Adicionar em lote (um por linha)</label>
-            <textarea
-              className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
-              placeholder={"PIN1\nPIN2\nPIN3"}
-              value={bulkPins}
-              onChange={(e) => setBulkPins(e.target.value)}
-            />
-            <Button
-              variant="outline"
-              className="mt-2"
-              onClick={() => addBulkPins.mutate()}
-              disabled={!bulkPins.trim() || addBulkPins.isPending}
-            >
-              Adicionar em lote
+              <Plus className="w-4 h-4 mr-1" /> Gerar {quantity > 1 ? `${quantity} PINs` : "PIN"}
             </Button>
           </div>
         </CardContent>
