@@ -654,6 +654,36 @@ export type Database = {
         }
         Relationships: []
       }
+      gm_package_pins: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          currency_type: string
+          id: string
+          pin_code: string
+          sent_at: string | null
+          winner_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          currency_type?: string
+          id?: string
+          pin_code: string
+          sent_at?: string | null
+          winner_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          currency_type?: string
+          id?: string
+          pin_code?: string
+          sent_at?: string | null
+          winner_name?: string | null
+        }
+        Relationships: []
+      }
       ip_allowlist: {
         Row: {
           admin_notes: string | null
