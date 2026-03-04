@@ -75,6 +75,8 @@ const Vip = () => {
   const [renewalPaid, setRenewalPaid] = useState(false);
   const [showRenewalPayment, setShowRenewalPayment] = useState(false);
   const [pixData, setPixData] = useState<any>(null);
+  const [cardUrl, setCardUrl] = useState<string | null>(null);
+  const [copiedPix, setCopiedPix] = useState(false);
 
   const { theme } = useTheme();
   const { user } = useAuth();
