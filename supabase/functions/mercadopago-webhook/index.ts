@@ -887,7 +887,7 @@ Deno.serve(async (req) => {
         console.log(`Purchase completed. PINs: ${assignedPins.length}, Weapon plan: ${isWeaponOnlyPlan}`);
 
         // Fetch weapon request if plan has permanent weapons
-        let selectedWeapons: Array<{ name: string; category: string }> | null = null;
+        let selectedWeapons: Array<{ name: string; category: string; order_index?: number | null; isTemporary?: boolean }> | null = null;
         let weaponRequestId: string | null = null;
         if (shopPlan.has_permanent_weapons || isWeaponOnlyPlan) {
           const { data: weaponRequest } = await supabaseAdmin
