@@ -160,10 +160,6 @@ const Vip = () => {
     return ((total - remaining) / total) * 100;
   };
 
-  const [renewalPaid, setRenewalPaid] = useState(false);
-  const [showRenewalPayment, setShowRenewalPayment] = useState(false);
-  const [pixData, setPixData] = useState<any>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'pix' | 'card' | null>(null);
 
   // Check if the current period's payment was confirmed
   useEffect(() => {
