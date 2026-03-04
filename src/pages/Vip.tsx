@@ -316,8 +316,7 @@ const Vip = () => {
       if (error) throw error;
 
       if (data.init_point) {
-        setShowRenewalPayment(false);
-        window.open(data.init_point, "_blank");
+        setCardUrl(data.init_point);
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
@@ -325,6 +324,24 @@ const Vip = () => {
     } finally {
       setRenewLoading(false);
     }
+  };
+
+  const copyPixCode = async () => {
+    if (!pixData?.qrCode) return;
+    try {
+      await navigator.clipboard.writeText(pixData.qrCode);
+      setCopiedPix(true);
+      toast.success("Código PIX copiado!");
+      setTimeout(() => setCopiedPix(false), 3000);
+    } catch {
+      toast.error("Erro ao copiar");
+    }
+  };
+
+  const closeRenewalPayment = () => {
+    setShowRenewalPayment(false);
+    setPixData(null);
+    setCardUrl(null);
   };
 
   if (loading) {
