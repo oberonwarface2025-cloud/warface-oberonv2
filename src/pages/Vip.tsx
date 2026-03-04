@@ -989,6 +989,16 @@ const Vip = () => {
                         </span>
                       </div>
                     )}
+                    {renewalPlanData.temp_weapon_count > 0 && (
+                      <div className="flex items-center justify-between bg-yellow-500/10 rounded-lg px-4 py-2 border border-yellow-500/20">
+                        <span className="text-sm text-yellow-300/80 font-rajdhani flex items-center gap-2">
+                          <Sword className="w-4 h-4 text-yellow-400" /> Armas Temporárias
+                        </span>
+                        <span className="font-bold text-yellow-400 font-orbitron">
+                          {renewalPlanData.temp_weapon_count}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
