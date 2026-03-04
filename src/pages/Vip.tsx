@@ -953,6 +953,59 @@ const Vip = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Nick Prompt Dialog - After Payment Approved */}
+      <Dialog open={showNickPrompt} onOpenChange={setShowNickPrompt}>
+        <DialogContent className="border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-card sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-orbitron text-amber-400 flex items-center gap-2">
+              <Sparkles className="w-5 h-5" />
+              Ativar PINs de Renovação
+            </DialogTitle>
+            <DialogDescription>
+              Pagamento aprovado! Informe o nick do jogador para ativar os PINs no servidor.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-center">
+              <Check className="w-6 h-6 text-green-400 mx-auto mb-1" />
+              <p className="text-green-400 font-bold font-rajdhani">Pagamento Confirmado!</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-amber-300 font-rajdhani">Nick do Jogador</Label>
+              <Input
+                value={nickInput}
+                onChange={(e) => setNickInput(e.target.value)}
+                placeholder="Digite o nick exato do jogo"
+                className="border-amber-500/30 focus:border-amber-500"
+              />
+              <p className="text-xs text-muted-foreground">
+                ⚠️ Certifique-se de que o nick está correto. PINs ativados com nick errado precisam de suporte.
+              </p>
+            </div>
+            <Button
+              onClick={handleActivateRenewalPins}
+              disabled={activatingPins || !nickInput.trim()}
+              className="w-full gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-rajdhani"
+            >
+              {activatingPins ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <Zap className="w-4 h-4" />
+              )}
+              {activatingPins ? "Ativando..." : "Ativar PINs"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Polling indicator */}
+      {pollingPayment && (
+        <div className="fixed bottom-4 right-4 bg-amber-500/20 border border-amber-500/30 rounded-lg p-3 flex items-center gap-2 z-50">
+          <RefreshCw className="w-4 h-4 text-amber-400 animate-spin" />
+          <span className="text-sm text-amber-300 font-rajdhani">Aguardando pagamento...</span>
+        </div>
+      )}
     </div>
   );
 };
