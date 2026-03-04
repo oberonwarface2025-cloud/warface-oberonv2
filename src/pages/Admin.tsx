@@ -201,6 +201,8 @@ const Admin = () => {
         return <AdminGmShop />;
       case "migration":
         return <AdminMigration />;
+      case "gm-package":
+        return <AdminGmPackage />;
       default:
         return <AdminSettings />;
     }
