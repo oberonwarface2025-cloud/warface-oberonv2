@@ -102,7 +102,17 @@ const Vip = () => {
     }
     fetchSubscription();
     fetchPins();
+    fetchRenewalPlan();
   }, [user]);
+
+  const fetchRenewalPlan = async () => {
+    const { data } = await supabase
+      .from("shop_plans")
+      .select("id")
+      .eq("plan_type", "sponsor_renewal")
+      .maybeSingle();
+    if (data) setRenewalPlanId(data.id);
+  };
 
   const fetchSubscription = async () => {
     if (!user) return;
