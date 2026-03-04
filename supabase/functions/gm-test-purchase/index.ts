@@ -212,7 +212,9 @@ Deno.serve(async (req) => {
       // For sales group: only a simple note about weapons
       let weaponsNote = ''
       if (shopPlan.has_permanent_weapons && selectedWeapons && selectedWeapons.length > 0) {
-        weaponsNote = `\n🔫 *Armas Permanentes:* ${selectedWeapons.length} arma(s) - Ver grupo de armas\n`
+        const permCount = selectedWeapons.filter((w: any) => !w.isTemporary).length
+        const tempCount = selectedWeapons.filter((w: any) => w.isTemporary).length
+        weaponsNote = `\n🔫 *Armas:* ${permCount} permanentes + ${tempCount} temporárias - Ver grupo de armas\n`
       }
 
       let pinsSection = ''
