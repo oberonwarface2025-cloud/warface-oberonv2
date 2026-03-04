@@ -865,9 +865,11 @@ Deno.serve(async (req) => {
         }
 
         // Update purchase with approved status
+        const paidAmount = Number(paymentData.transaction_amount ?? 0)
         const updateData: any = {
           payment_status: 'approved',
           updated_at: new Date().toISOString(),
+          ...(paidAmount > 0 ? { price_paid: paidAmount } : {}),
         };
         
         // Only set cash_pin_id if we have assigned PINs
