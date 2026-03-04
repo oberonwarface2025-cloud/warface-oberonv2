@@ -477,6 +477,44 @@ const Vip = () => {
     setCardUrl(null);
   };
 
+  const handleTestRenewal = async () => {
+    if (!testNickInput.trim() || !subscription) return;
+    setTestRenewalLoading(true);
+    try {
+      // Pre-fill nick on profile
+      await supabase
+        .from("profiles")
+        .update({ nick: testNickInput.trim() })
+        .eq("id", user?.id);
+
+      const { data, error } = await supabase.functions.invoke("gm-test-renewal", {
+        body: {
+          playerNick: testNickInput.trim(),
+          subscriptionId: subscription.id,
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        toast.success(data.message || "Renovação de teste realizada!");
+        setShowTestRenewal(false);
+        setTestNickInput("");
+        setRenewalPaid(true);
+        // Refresh data
+        fetchSubscription();
+        fetchPins();
+      } else {
+        toast.error(data?.error || "Erro na renovação de teste");
+      }
+    } catch (error: any) {
+      console.error("Error in test renewal:", error);
+      toast.error(error.message || "Erro na renovação de teste");
+    } finally {
+      setTestRenewalLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
