@@ -223,11 +223,16 @@ ${pinsList}
 `
     }
 
+    const paidPrice = Number(purchase.price_paid ?? 0)
+    const fallbackPrice = shopPlan.plan_type === 'sponsor'
+      ? Number(shopPlan.activation_price || shopPlan.price)
+      : Number(shopPlan.price)
+
     const message = `
 🔄 *REENVIO DE NOTIFICAÇÃO* 🔄
 
 📦 *Produto:* ${shopPlan.name}
-💰 *Valor:* R$ ${Number(shopPlan.price).toFixed(2)}
+💰 *Valor:* R$ ${(paidPrice > 0 ? paidPrice : fallbackPrice).toFixed(2)}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
