@@ -886,6 +886,73 @@ Deno.serve(async (req) => {
           console.error('Error updating purchase:', updatePurchaseError)
         }
 
+        // Ensure sponsor subscription lifecycle is correct (activation/renewal)
+        if (shopPlan.plan_type === 'sponsor') {
+          try {
+            const nowIso = new Date().toISOString()
+            const nowDate = new Date(nowIso)
+
+            const { data: existingSubscription } = await supabaseAdmin
+              .from('sponsor_subscriptions')
+              .select('id, expires_at, status')
+              .eq('user_id', purchase.user_id)
+              .eq('shop_plan_id', purchase.shop_plan_id)
+              .order('expires_at', { ascending: false })
+              .limit(1)
+              .maybeSingle()
+
+            const addOneMonth = (dateInput: string | Date) => {
+              const d = new Date(dateInput)
+              d.setMonth(d.getMonth() + 1)
+              return d.toISOString()
+            }
+
+            if (!existingSubscription) {
+              const expiresAt = addOneMonth(nowIso)
+              const { error: sponsorInsertError } = await supabaseAdmin
+                .from('sponsor_subscriptions')
+                .insert({
+                  user_id: purchase.user_id,
+                  shop_plan_id: purchase.shop_plan_id,
+                  purchase_id: purchase.id,
+                  started_at: nowIso,
+                  expires_at: expiresAt,
+                  status: 'active',
+                })
+
+              if (sponsorInsertError) {
+                console.error('Error creating sponsor subscription:', sponsorInsertError)
+              } else {
+                console.log('Sponsor subscription created (activation):', purchase.user_id)
+              }
+            } else {
+              const baseDate = new Date(existingSubscription.expires_at) > nowDate
+                ? existingSubscription.expires_at
+                : nowIso
+              const newExpiresAt = addOneMonth(baseDate)
+
+              const { error: sponsorUpdateError } = await supabaseAdmin
+                .from('sponsor_subscriptions')
+                .update({
+                  status: 'active',
+                  renewed_at: nowIso,
+                  expires_at: newExpiresAt,
+                  purchase_id: purchase.id,
+                  updated_at: nowIso,
+                })
+                .eq('id', existingSubscription.id)
+
+              if (sponsorUpdateError) {
+                console.error('Error updating sponsor subscription:', sponsorUpdateError)
+              } else {
+                console.log('Sponsor subscription renewed:', existingSubscription.id)
+              }
+            }
+          } catch (sponsorErr) {
+            console.error('Error processing sponsor subscription:', sponsorErr)
+          }
+        }
+
         console.log(`Purchase completed. PINs: ${assignedPins.length}, Weapon plan: ${isWeaponOnlyPlan}`);
 
         // Fetch weapon request if plan has permanent weapons
