@@ -115,7 +115,9 @@ Deno.serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
       auth: { autoRefreshToken: false, persistSession: false }
     })
@@ -129,17 +131,22 @@ Deno.serve(async (req) => {
       })
     }
 
+    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+
     const token = authHeader.replace('Bearer ', '')
-    const { data: claimsData, error: claimsError } = await supabaseAdmin.auth.getUser(token)
-    
-    if (claimsError || !claimsData?.user) {
+    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims(token)
+
+    if (claimsError || !claimsData?.claims?.sub) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    const userId = claimsData.user.id
+    const userId = claimsData.claims.sub
     console.log(`Authenticated user: ${userId}`)
 
     const config = await getActivationConfig(supabaseAdmin)
