@@ -176,16 +176,29 @@ Deno.serve(async (req) => {
     // Build weapons section
     let weaponsSection = ''
     if ((shopPlan.has_permanent_weapons || isWeaponOnlyPlan) && selectedWeapons && selectedWeapons.length > 0) {
-      const weaponsList = selectedWeapons
-        .map((w, i) => `  ${i + 1}. ${w.name} (${w.category})`)
-        .join('\n')
-      weaponsSection = `
-🔫 *Armas Permanentes (${selectedWeapons.length}/${shopPlan.weapon_count}):*
-${weaponsList}
-`
+      const permanentWeapons = selectedWeapons.filter((w) => !w.isTemporary)
+      const temporaryWeapons = selectedWeapons.filter((w) => w.isTemporary)
+      const formatWeapons = (weapons: Array<{ name: string; category: string; order_index?: number | null }>) =>
+        weapons
+          .map((w, i) => {
+            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+            return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+          })
+          .join('\n')
+
+      const permanentSection = permanentWeapons.length > 0
+        ? `🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${formatWeapons(permanentWeapons)}`
+        : '🔫 *Armas Permanentes:* Nenhuma selecionada'
+
+      const temporarySection = temporaryWeapons.length > 0
+        ? `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${formatWeapons(temporaryWeapons)}`
+        : '\n\n⏳ *Armas Temporárias:* Nenhuma selecionada'
+
+      weaponsSection = `\n${permanentSection}${temporarySection}\n`
     } else if (shopPlan.has_permanent_weapons || isWeaponOnlyPlan) {
       weaponsSection = `
 🔫 *Armas Permanentes:* ${shopPlan.weapon_count} arma(s) - Aguardando seleção
+⏳ *Armas Temporárias:* ${shopPlan.temp_weapon_count || 0} arma(s)
 `
     }
 
