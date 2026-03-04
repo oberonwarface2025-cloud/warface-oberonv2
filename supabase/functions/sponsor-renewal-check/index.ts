@@ -44,7 +44,6 @@ Deno.serve(async (req) => {
     const results = {
       checked: 0,
       notified_7_days: 0,
-      notified_3_days: 0,
       notified_1_day: 0,
       expired: 0
     }
