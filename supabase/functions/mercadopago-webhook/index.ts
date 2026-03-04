@@ -48,7 +48,7 @@ async function sendTelegramNotification(
   purchaseDate: string
   hasWeapons: boolean
   weaponCount: number
-  selectedWeapons: Array<{ name: string; category: string; order_index?: number | null }> | null
+  selectedWeapons: Array<{ name: string; category: string; order_index?: number | null; isTemporary?: boolean }> | null
   assignedPins: Array<{ pinCode: string; currencyType: string }> | null
   weaponRequestId?: string | null
   bonusGranted?: boolean
@@ -91,7 +91,9 @@ async function sendTelegramNotification(
     // For sales group: only show a simple note about weapons, no details
     let weaponsNote = ''
     if (data.hasWeapons) {
-      weaponsNote = `\n🔫 *Armas Permanentes:* ${data.weaponCount} arma(s) - Ver grupo de armas\n`
+      const permanentCount = data.selectedWeapons?.filter((w) => !w.isTemporary).length ?? 0
+      const temporaryCount = data.selectedWeapons?.filter((w) => w.isTemporary).length ?? 0
+      weaponsNote = `\n🔫 *Armas:* ${permanentCount} permanentes + ${temporaryCount} temporárias - Ver grupo de armas\n`
     }
 
     // Build PINs info
@@ -170,12 +172,24 @@ ${paymentMethodDisplay}
     if (data.hasWeapons && data.selectedWeapons && data.selectedWeapons.length > 0 && data.weaponRequestId) {
       const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
       if (weaponsChatId) {
-        const weaponsList = data.selectedWeapons
-          .map((w, i) => {
-            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-            return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
-          })
-          .join('\n')
+        const permanentWeapons = data.selectedWeapons.filter((w) => !w.isTemporary)
+        const temporaryWeapons = data.selectedWeapons.filter((w) => w.isTemporary)
+
+        const formatWeapons = (weapons: Array<{ name: string; category: string; order_index?: number | null }>) =>
+          weapons
+            .map((w, i) => {
+              const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+              return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+            })
+            .join('\n')
+
+        const permanentSection = permanentWeapons.length > 0
+          ? `🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${formatWeapons(permanentWeapons)}`
+          : '🔫 *Armas Permanentes:* Nenhuma selecionada'
+
+        const temporarySection = temporaryWeapons.length > 0
+          ? `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${formatWeapons(temporaryWeapons)}`
+          : '\n\n⏳ *Armas Temporárias:* Nenhuma selecionada'
 
         const weaponMessage = `
 🔫 *PEDIDO DE ARMAS* 🔫
@@ -183,8 +197,7 @@ ${paymentMethodDisplay}
 📦 *Produto:* ${data.planName}
 👤 *Nick:* ${data.playerNick}
 
-🔫 *Armas Permanentes (${data.selectedWeapons.length}/${data.weaponCount}):*
-${weaponsList}
+${permanentSection}${temporarySection}
 
 📅 *Data:* ${formattedDate}
 ⏰ *Hora:* ${formattedTime}
@@ -852,9 +865,11 @@ Deno.serve(async (req) => {
         }
 
         // Update purchase with approved status
+        const paidAmount = Number(paymentData.transaction_amount ?? 0)
         const updateData: any = {
           payment_status: 'approved',
           updated_at: new Date().toISOString(),
+          ...(paidAmount > 0 ? { price_paid: paidAmount } : {}),
         };
         
         // Only set cash_pin_id if we have assigned PINs
@@ -871,10 +886,77 @@ Deno.serve(async (req) => {
           console.error('Error updating purchase:', updatePurchaseError)
         }
 
+        // Ensure sponsor subscription lifecycle is correct (activation/renewal)
+        if (shopPlan.plan_type === 'sponsor') {
+          try {
+            const nowIso = new Date().toISOString()
+            const nowDate = new Date(nowIso)
+
+            const { data: existingSubscription } = await supabaseAdmin
+              .from('sponsor_subscriptions')
+              .select('id, expires_at, status')
+              .eq('user_id', purchase.user_id)
+              .eq('shop_plan_id', purchase.shop_plan_id)
+              .order('expires_at', { ascending: false })
+              .limit(1)
+              .maybeSingle()
+
+            const addOneMonth = (dateInput: string | Date) => {
+              const d = new Date(dateInput)
+              d.setMonth(d.getMonth() + 1)
+              return d.toISOString()
+            }
+
+            if (!existingSubscription) {
+              const expiresAt = addOneMonth(nowIso)
+              const { error: sponsorInsertError } = await supabaseAdmin
+                .from('sponsor_subscriptions')
+                .insert({
+                  user_id: purchase.user_id,
+                  shop_plan_id: purchase.shop_plan_id,
+                  purchase_id: purchase.id,
+                  started_at: nowIso,
+                  expires_at: expiresAt,
+                  status: 'active',
+                })
+
+              if (sponsorInsertError) {
+                console.error('Error creating sponsor subscription:', sponsorInsertError)
+              } else {
+                console.log('Sponsor subscription created (activation):', purchase.user_id)
+              }
+            } else {
+              const baseDate = new Date(existingSubscription.expires_at) > nowDate
+                ? existingSubscription.expires_at
+                : nowIso
+              const newExpiresAt = addOneMonth(baseDate)
+
+              const { error: sponsorUpdateError } = await supabaseAdmin
+                .from('sponsor_subscriptions')
+                .update({
+                  status: 'active',
+                  renewed_at: nowIso,
+                  expires_at: newExpiresAt,
+                  purchase_id: purchase.id,
+                  updated_at: nowIso,
+                })
+                .eq('id', existingSubscription.id)
+
+              if (sponsorUpdateError) {
+                console.error('Error updating sponsor subscription:', sponsorUpdateError)
+              } else {
+                console.log('Sponsor subscription renewed:', existingSubscription.id)
+              }
+            }
+          } catch (sponsorErr) {
+            console.error('Error processing sponsor subscription:', sponsorErr)
+          }
+        }
+
         console.log(`Purchase completed. PINs: ${assignedPins.length}, Weapon plan: ${isWeaponOnlyPlan}`);
 
         // Fetch weapon request if plan has permanent weapons
-        let selectedWeapons: Array<{ name: string; category: string }> | null = null;
+        let selectedWeapons: Array<{ name: string; category: string; order_index?: number | null; isTemporary?: boolean }> | null = null;
         let weaponRequestId: string | null = null;
         if (shopPlan.has_permanent_weapons || isWeaponOnlyPlan) {
           const { data: weaponRequest } = await supabaseAdmin
@@ -886,14 +968,15 @@ Deno.serve(async (req) => {
           if (weaponRequest) {
             weaponRequestId = weaponRequest.id;
             if (weaponRequest.weapons_selected) {
-              selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string }>;
+              selectedWeapons = weaponRequest.weapons_selected as Array<{ name: string; category: string; order_index?: number | null; isTemporary?: boolean }>;
             }
             console.log('Found weapon request:', weaponRequestId, 'with weapons:', selectedWeapons?.length);
           }
         }
 
         const purchaseQuantity = (purchase as any)._quantity || 1;
-        const planPrice = Number(shopPlan.price) * purchaseQuantity
+        const paidPrice = Number(purchase.price_paid ?? paymentData.transaction_amount ?? 0)
+        const planPrice = paidPrice > 0 ? paidPrice : Number(shopPlan.price) * purchaseQuantity
         
         // Send Telegram notification for ALL sales
         const playerNick = userProfile?.nick || 'Não informado'
@@ -924,8 +1007,12 @@ Deno.serve(async (req) => {
         })
         console.log('Telegram notification sent for purchase with weaponRequestId:', weaponRequestId, 'quantity:', purchaseQuantity)
 
-        // Auto-activate PINs if plan has auto_activate enabled
-        if (shopPlan.auto_activate && assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
+        const activationPrice = Number(shopPlan.activation_price || 0)
+        const paidAmount = Number(paymentData.transaction_amount ?? purchase.price_paid ?? 0)
+        const isSponsorActivationPurchase = shopPlan.plan_type === 'sponsor' && activationPrice > 0 && paidAmount >= activationPrice
+
+        // Auto-activate PINs if enabled OR if this is a sponsor activation purchase
+        if ((shopPlan.auto_activate || isSponsorActivationPurchase) && assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
           console.log('Auto-activate enabled for plan:', shopPlan.name, 'Sending activation commands...')
           try {
             // Read activation settings from database
