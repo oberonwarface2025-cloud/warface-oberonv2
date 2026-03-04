@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { 
@@ -25,6 +26,7 @@ interface SponsorSubscription {
   id: string;
   user_id: string;
   shop_plan_id: string;
+  purchase_id: string | null;
   status: string;
   started_at: string;
   expires_at: string;
@@ -70,6 +72,9 @@ const Vip = () => {
   const [selectedWeapons, setSelectedWeapons] = useState<SelectedWeapon[]>([]);
   const [claimingWeapons, setClaimingWeapons] = useState(false);
   const [renewLoading, setRenewLoading] = useState(false);
+  const [renewalPaid, setRenewalPaid] = useState(false);
+  const [showRenewalPayment, setShowRenewalPayment] = useState(false);
+  const [pixData, setPixData] = useState<any>(null);
 
   const { theme } = useTheme();
   const { user } = useAuth();
@@ -156,9 +161,31 @@ const Vip = () => {
     return ((total - remaining) / total) * 100;
   };
 
+
+  // Check if the current period's payment was confirmed
+  useEffect(() => {
+    const checkPaymentStatus = async () => {
+      if (!subscription?.purchase_id) return;
+      const { data } = await supabase
+        .from("purchases")
+        .select("payment_status")
+        .eq("id", subscription.purchase_id)
+        .maybeSingle();
+      
+      if (data?.payment_status === "approved") {
+        setRenewalPaid(true);
+      }
+    };
+    checkPaymentStatus();
+  }, [subscription]);
+
   const canClaimWeapons = () => {
     if (!subscription) return false;
-    return subscription.shop_plans?.has_permanent_weapons && !subscription.weapons_claimed;
+    if (!subscription.shop_plans?.has_permanent_weapons) return false;
+    if (subscription.weapons_claimed) return false;
+    // Must have confirmed payment for the current period
+    if (!renewalPaid) return false;
+    return true;
   };
 
   // Determine weapon counts based on whether this is first activation or renewal
@@ -231,7 +258,11 @@ const Vip = () => {
     }
   };
 
-  const handleRenew = async () => {
+  const handleRenew = () => {
+    setShowRenewalPayment(true);
+  };
+
+  const handlePixRenewal = async () => {
     if (!subscription) return;
     setRenewLoading(true);
     
@@ -247,13 +278,40 @@ const Vip = () => {
       if (error) throw error;
 
       if (data.qrCode) {
-        // Open PIX payment flow
+        setShowRenewalPayment(false);
         navigate("/shop", { 
           state: { 
             pixData: data,
             isRenewal: true 
           }
         });
+      }
+    } catch (error: any) {
+      console.error("Error renewing:", error);
+      toast.error(error.message || "Erro ao renovar");
+    } finally {
+      setRenewLoading(false);
+    }
+  };
+
+  const handleCardRenewal = async () => {
+    if (!subscription) return;
+    setRenewLoading(true);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke("create-card-payment", {
+        body: {
+          shopPlanId: subscription.shop_plan_id,
+          isSponsorRenewal: true,
+          subscriptionId: subscription.id
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.init_point) {
+        setShowRenewalPayment(false);
+        window.open(data.init_point, "_blank");
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
@@ -492,9 +550,11 @@ const Vip = () => {
                         <p className="text-xs text-muted-foreground">
                           {subscription.weapons_claimed 
                             ? "Armas já selecionadas este mês" 
-                            : isRenewal 
-                              ? `Selecione ${permanentWeaponCount} arma(s) permanente(s)`
-                              : `Selecione ${permanentWeaponCount} permanente(s) + ${tempWeaponCount} temporária(s)`}
+                            : !renewalPaid
+                              ? "Realize o pagamento da renovação para liberar a seleção de armas"
+                              : isRenewal 
+                                ? `Selecione ${permanentWeaponCount} arma(s) permanente(s)`
+                                : `Selecione ${permanentWeaponCount} permanente(s) + ${tempWeaponCount} temporária(s)`}
                         </p>
                       </div>
                     </div>
@@ -625,6 +685,54 @@ const Vip = () => {
         planName={subscription?.shop_plans?.name || "Patrocinador"}
         mode="selection"
       />
+
+      {/* Renewal Payment Dialog */}
+      <Dialog open={showRenewalPayment} onOpenChange={setShowRenewalPayment}>
+        <DialogContent className="sm:max-w-md border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-card">
+          <DialogHeader>
+            <DialogTitle className="font-orbitron text-amber-400 flex items-center gap-2">
+              <CreditCard className="w-5 h-5" />
+              Renovar Patrocínio
+            </DialogTitle>
+            <DialogDescription>
+              Escolha a forma de pagamento para renovar sua assinatura
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="text-center mb-4">
+              <p className="text-sm text-muted-foreground font-rajdhani">Valor da renovação</p>
+              <p className="text-3xl font-black text-amber-400 font-orbitron">
+                R$ {subscription?.shop_plans?.price?.toFixed(2) || "0.00"}
+              </p>
+            </div>
+            <Button
+              onClick={handlePixRenewal}
+              disabled={renewLoading}
+              className="w-full gap-3 h-14 bg-emerald-600 hover:bg-emerald-500 text-white font-rajdhani text-lg"
+            >
+              {renewLoading ? (
+                <RefreshCw className="w-5 h-5 animate-spin" />
+              ) : (
+                <img src="/mercado-pago-logo.jpeg" alt="PIX" className="w-6 h-6 rounded" />
+              )}
+              Pagar com PIX
+            </Button>
+            <Button
+              onClick={handleCardRenewal}
+              disabled={renewLoading}
+              variant="outline"
+              className="w-full gap-3 h-14 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 font-rajdhani text-lg"
+            >
+              {renewLoading ? (
+                <RefreshCw className="w-5 h-5 animate-spin" />
+              ) : (
+                <CreditCard className="w-5 h-5" />
+              )}
+              Pagar com Cartão
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
