@@ -492,9 +492,6 @@ const Header = () => {
           </div>
         )}
       </nav>
-      
-      {/* Online Users Modal */}
-      <OnlineUsersModal open={showOnlineModal} onOpenChange={setShowOnlineModal} />
     </header>
   );
 };
