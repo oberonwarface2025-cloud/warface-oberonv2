@@ -112,9 +112,10 @@ const AdminGmPackage = () => {
       }));
       const { error } = await supabase.from("gm_package_pins").insert(rows);
       if (error) throw error;
-      return newCodes.length;
+      return { count: newCodes.length, codes: newCodes, currency: newCurrencyType };
     },
-    onSuccess: (count) => {
+    onSuccess: ({ count, codes, currency }) => {
+      setLastGeneratedCodes(codes);
       queryClient.invalidateQueries({ queryKey: ["gm-package-pins"] });
       toast({ title: `${count} PIN${count > 1 ? "s" : ""} gerado${count > 1 ? "s" : ""}!` });
     },
