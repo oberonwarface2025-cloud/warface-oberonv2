@@ -165,6 +165,24 @@ const AdminGmPackage = () => {
     toast({ title: "PIN copiado!" });
   };
 
+  const getCurrencyCode = (type: string): string => {
+    switch (type) {
+      case 'CASH': return 'cry';
+      case 'GP': return 'game';
+      case 'CROWN': return 'crown';
+      default: return 'cry';
+    }
+  };
+
+  const exportPins = (pinsToExport: GmPackagePin[]) => {
+    const commands = pinsToExport.map((pin) => {
+      const code = getCurrencyCode(pin.currency_type);
+      return `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${exportAmount}`;
+    }).join('\n');
+    navigator.clipboard.writeText(commands);
+    toast({ title: `${pinsToExport.length} comando(s) copiado(s)!` });
+  };
+
   return (
     <div className="space-y-6">
       {/* Gerar PINs */}
