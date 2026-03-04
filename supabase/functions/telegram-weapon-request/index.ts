@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     const body: WeaponRequestData = await req.json()
     console.log('Sending weapon request notification:', JSON.stringify(body))
 
-    const { weaponName, weaponDescription, weapons, playerNick, planName, planPrice, cashAmount, crownAmount, gpAmount, requestDate, isTest, weaponRequestId } = body
+    const { weaponName, weaponDescription, weapons, playerNick, planName, planPrice, cashAmount, crownAmount, gpAmount, requestDate, isTest, isRenewal, weaponRequestId } = body
 
     // Format date for Brazil timezone
     const date = new Date(requestDate || new Date().toISOString())
