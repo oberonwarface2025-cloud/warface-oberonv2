@@ -685,6 +685,54 @@ const Vip = () => {
         planName={subscription?.shop_plans?.name || "Patrocinador"}
         mode="selection"
       />
+
+      {/* Renewal Payment Dialog */}
+      <Dialog open={showRenewalPayment} onOpenChange={setShowRenewalPayment}>
+        <DialogContent className="sm:max-w-md border-amber-500/30 bg-gradient-to-br from-amber-950/30 to-card">
+          <DialogHeader>
+            <DialogTitle className="font-orbitron text-amber-400 flex items-center gap-2">
+              <CreditCard className="w-5 h-5" />
+              Renovar Patrocínio
+            </DialogTitle>
+            <DialogDescription>
+              Escolha a forma de pagamento para renovar sua assinatura
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="text-center mb-4">
+              <p className="text-sm text-muted-foreground font-rajdhani">Valor da renovação</p>
+              <p className="text-3xl font-black text-amber-400 font-orbitron">
+                R$ {subscription?.shop_plans?.price?.toFixed(2) || "0.00"}
+              </p>
+            </div>
+            <Button
+              onClick={handlePixRenewal}
+              disabled={renewLoading}
+              className="w-full gap-3 h-14 bg-emerald-600 hover:bg-emerald-500 text-white font-rajdhani text-lg"
+            >
+              {renewLoading ? (
+                <RefreshCw className="w-5 h-5 animate-spin" />
+              ) : (
+                <img src="/mercado-pago-logo.jpeg" alt="PIX" className="w-6 h-6 rounded" />
+              )}
+              Pagar com PIX
+            </Button>
+            <Button
+              onClick={handleCardRenewal}
+              disabled={renewLoading}
+              variant="outline"
+              className="w-full gap-3 h-14 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 font-rajdhani text-lg"
+            >
+              {renewLoading ? (
+                <RefreshCw className="w-5 h-5 animate-spin" />
+              ) : (
+                <CreditCard className="w-5 h-5" />
+              )}
+              Pagar com Cartão
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
