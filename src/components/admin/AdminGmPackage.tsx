@@ -51,10 +51,18 @@ interface GmPackagePin {
 const AdminGmPackage = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [newPinCode, setNewPinCode] = useState("");
   const [newCurrencyType, setNewCurrencyType] = useState("CASH");
-  const [bulkPins, setBulkPins] = useState("");
+  const [quantity, setQuantity] = useState(1);
   const [winnerInputs, setWinnerInputs] = useState<Record<string, string>>({});
+
+  const generateRandomPin = (): string => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let pin = "";
+    for (let i = 0; i < 9; i++) {
+      pin += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return pin;
+  };
 
   const isAllowed = user?.email && ALLOWED_EMAILS.includes(user.email);
 
