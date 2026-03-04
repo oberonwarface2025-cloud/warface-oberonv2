@@ -288,13 +288,7 @@ const Vip = () => {
       if (error) throw error;
 
       if (data.qrCode) {
-        setShowRenewalPayment(false);
-        navigate("/shop", { 
-          state: { 
-            pixData: data,
-            isRenewal: true 
-          }
-        });
+        setPixData(data);
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
