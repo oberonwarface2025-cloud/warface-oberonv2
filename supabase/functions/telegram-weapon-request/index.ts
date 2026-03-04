@@ -24,6 +24,7 @@ interface WeaponRequestData {
   gpAmount?: number
   requestDate?: string
   isTest?: boolean
+  isRenewal?: boolean
   weaponRequestId?: string // ID to link with confirmation button
 }
 
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
     const body: WeaponRequestData = await req.json()
     console.log('Sending weapon request notification:', JSON.stringify(body))
 
-    const { weaponName, weaponDescription, weapons, playerNick, planName, planPrice, cashAmount, crownAmount, gpAmount, requestDate, isTest, weaponRequestId } = body
+    const { weaponName, weaponDescription, weapons, playerNick, planName, planPrice, cashAmount, crownAmount, gpAmount, requestDate, isTest, isRenewal, weaponRequestId } = body
 
     // Format date for Brazil timezone
     const date = new Date(requestDate || new Date().toISOString())
@@ -66,45 +67,66 @@ Deno.serve(async (req) => {
 
     let message: string
     const testLabel = isTest ? ' _(TESTE)_' : ''
+    const renewalLabel = isRenewal ? ' _(RENOVAÇÃO)_' : ''
     const hasWeapons = (weapons && weapons.length > 0) || weaponName
 
     // Check if multiple weapons were sent
     if (weapons && weapons.length > 0) {
-      // Separate permanent and temporary weapons
-      const permanentWeapons = weapons.filter(w => !w.isTemporary)
-      const temporaryWeapons = weapons.filter(w => w.isTemporary)
-
-      let weaponLines = ''
-
-      if (permanentWeapons.length > 0) {
-        const permLines = permanentWeapons.map((w) => {
+      if (isRenewal) {
+        // RENEWAL: Show only weapons with catalog number, no currency info
+        const weaponLines = weapons.map((w) => {
           const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-          return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
+          const tempLabel = w.isTemporary ? ' ⏳' : ''
+          return `• ${positionLabel}${w.name}${tempLabel}`
         }).join('\n')
-        weaponLines += `\n🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${permLines}`
-      }
 
-      if (temporaryWeapons.length > 0) {
-        const tempLines = temporaryWeapons.map((w) => {
-          const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-          return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
-        }).join('\n')
-        weaponLines += `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${tempLines}`
-      }
+        message = `
+🔄 *PEDIDO DE ARMAS - RENOVAÇÃO*${testLabel}
 
-      // Build currency info
-      let currencyInfo = ''
-      if (cashAmount && cashAmount > 0) {
-        currencyInfo += `\n💰 *Cash:* ${cashAmount.toLocaleString('pt-BR')}`
-      }
-      if (crownAmount && crownAmount > 0) {
-        currencyInfo += `\n👑 *Crowns:* ${crownAmount.toLocaleString('pt-BR')}`
-      }
-      if (gpAmount && gpAmount > 0) {
-        currencyInfo += `\n🎖 *GP:* ${gpAmount.toLocaleString('pt-BR')}`
-      }
+*Jogador:* ${playerNick}
+*Pacote:* ${planName}
 
-      message = `
+🔫 *Armas (${weapons.length}):*
+${weaponLines}
+
+📅 ${formattedDate} às ${formattedTime}
+        `.trim()
+      } else {
+        // Separate permanent and temporary weapons
+        const permanentWeapons = weapons.filter(w => !w.isTemporary)
+        const temporaryWeapons = weapons.filter(w => w.isTemporary)
+
+        let weaponLines = ''
+
+        if (permanentWeapons.length > 0) {
+          const permLines = permanentWeapons.map((w) => {
+            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+            return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
+          }).join('\n')
+          weaponLines += `\n🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${permLines}`
+        }
+
+        if (temporaryWeapons.length > 0) {
+          const tempLines = temporaryWeapons.map((w) => {
+            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+            return `• ${positionLabel}${w.name}${w.category ? ` _(${w.category})_` : ''}`
+          }).join('\n')
+          weaponLines += `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${tempLines}`
+        }
+
+        // Build currency info
+        let currencyInfo = ''
+        if (cashAmount && cashAmount > 0) {
+          currencyInfo += `\n💰 *Cash:* ${cashAmount.toLocaleString('pt-BR')}`
+        }
+        if (crownAmount && crownAmount > 0) {
+          currencyInfo += `\n👑 *Crowns:* ${crownAmount.toLocaleString('pt-BR')}`
+        }
+        if (gpAmount && gpAmount > 0) {
+          currencyInfo += `\n🎖 *GP:* ${gpAmount.toLocaleString('pt-BR')}`
+        }
+
+        message = `
 🔫 *PEDIDO DE ARMAS*${testLabel}
 
 *Jogador:* ${playerNick}
@@ -112,7 +134,8 @@ Deno.serve(async (req) => {
 ${weaponLines}
 
 📅 ${formattedDate} às ${formattedTime}
-      `.trim()
+        `.trim()
+      }
     } else if (weaponName) {
       // Legacy single weapon format
       message = `
