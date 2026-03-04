@@ -83,9 +83,17 @@ const Bans = () => {
       }));
 
       // Combine and sort by date
-      const allBans = [...mappedLegacy, ...mappedHistory].sort((a, b) => 
-        new Date(b.banned_at).getTime() - new Date(a.banned_at).getTime()
-      );
+      const allBans = [...mappedLegacy, ...mappedHistory]
+        // Auto-remove expired chat bans (temporary bans whose period has ended)
+        .filter(ban => {
+          if (ban.category === 'chat' && !ban.is_permanent && ban.expires_at) {
+            return new Date(ban.expires_at) > new Date();
+          }
+          return true;
+        })
+        .sort((a, b) => 
+          new Date(b.banned_at).getTime() - new Date(a.banned_at).getTime()
+        );
 
       setBans(allBans);
     } catch (error) {
