@@ -140,6 +140,21 @@ const AdminSponsor = () => {
     },
   });
 
+  // Fetch renewal plan
+  const { data: renewalPlan } = useQuery({
+    queryKey: ["sponsor-renewal-plan"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("shop_plans")
+        .select("*")
+        .eq("plan_type", "sponsor_renewal")
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as SponsorPlan | null;
+    },
+  });
+
   const { data: activeSubscriptions } = useQuery({
     queryKey: ["sponsor-subscriptions-count"],
     queryFn: async () => {
