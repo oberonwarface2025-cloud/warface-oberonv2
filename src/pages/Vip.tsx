@@ -77,6 +77,14 @@ const Vip = () => {
   const [pixData, setPixData] = useState<any>(null);
   const [cardUrl, setCardUrl] = useState<string | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
+  const [renewalPlanId, setRenewalPlanId] = useState<string | null>(null);
+  
+  // Nick prompt + PIN activation state
+  const [showNickPrompt, setShowNickPrompt] = useState(false);
+  const [nickInput, setNickInput] = useState("");
+  const [activatingPins, setActivatingPins] = useState(false);
+  const [renewalPurchaseId, setRenewalPurchaseId] = useState<string | null>(null);
+  const [pollingPayment, setPollingPayment] = useState(false);
 
   const { theme } = useTheme();
   const { user } = useAuth();
