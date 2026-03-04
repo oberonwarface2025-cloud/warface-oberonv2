@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { 
   Crown, Shield, Calendar, Clock, Gift, Sword, 
   Copy, Check, AlertTriangle, ArrowLeft, Sparkles,
-  Coins, CreditCard, RefreshCw, Star, Zap, Trophy
+  Coins, CreditCard, RefreshCw, Star, Zap, Trophy, FlaskConical
 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
