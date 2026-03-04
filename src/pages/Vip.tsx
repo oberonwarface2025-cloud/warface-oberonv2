@@ -62,6 +62,7 @@ interface SelectedWeapon {
   id: string;
   name: string;
   category: string;
+  order_index?: number | null;
   isTemporary?: boolean;
 }
 
