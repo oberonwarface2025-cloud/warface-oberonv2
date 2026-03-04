@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
 
     let message: string
     const testLabel = isTest ? ' _(TESTE)_' : ''
+    const renewalLabel = isRenewal ? ' _(RENOVAÇÃO)_' : ''
     const hasWeapons = (weapons && weapons.length > 0) || weaponName
 
     // Check if multiple weapons were sent
