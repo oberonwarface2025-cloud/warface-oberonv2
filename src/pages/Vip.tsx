@@ -87,7 +87,11 @@ const Vip = () => {
   const [activatingPins, setActivatingPins] = useState(false);
   const [renewalPurchaseId, setRenewalPurchaseId] = useState<string | null>(null);
   const [pollingPayment, setPollingPayment] = useState(false);
-
+  
+  // Test renewal state (admin only)
+  const [showTestRenewal, setShowTestRenewal] = useState(false);
+  const [testNickInput, setTestNickInput] = useState("");
+  const [testRenewalLoading, setTestRenewalLoading] = useState(false);
   const { theme } = useTheme();
   const { user } = useAuth();
   const navigate = useNavigate();
