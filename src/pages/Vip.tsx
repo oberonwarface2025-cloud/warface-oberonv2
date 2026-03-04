@@ -25,6 +25,7 @@ interface SponsorSubscription {
   id: string;
   user_id: string;
   shop_plan_id: string;
+  purchase_id: string | null;
   status: string;
   started_at: string;
   expires_at: string;
