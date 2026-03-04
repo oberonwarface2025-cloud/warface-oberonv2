@@ -304,7 +304,6 @@ const AdminSponsor = () => {
         plan_type: "sponsor_renewal",
         order_index: -1,
         admin_only: true,
-        temp_weapon_count: 0,
         renewal_weapon_count: 0,
       };
 
