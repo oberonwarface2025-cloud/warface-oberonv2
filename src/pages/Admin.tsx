@@ -38,6 +38,7 @@ import AdminRegistrationBonus from "@/components/admin/AdminRegistrationBonus";
 import AdminSecurityBonus from "@/components/admin/AdminSecurityBonus";
 import AdminGmShop from "@/components/admin/AdminGmShop";
 import AdminMigration from "@/components/admin/AdminMigration";
+import AdminGmPackage from "@/components/admin/AdminGmPackage";
 
 const tabTitles: Record<string, { title: string; description: string }> = {
   settings: { title: "Configurações", description: "Configurações gerais do sistema" },
