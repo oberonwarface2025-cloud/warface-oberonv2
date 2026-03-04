@@ -268,6 +268,31 @@ const AdminSponsor = () => {
       toast({
         title: "Removido",
         description: "Plano patrocinador removido da loja.",
+      });
+      setFormData({
+        name: "Patrocinador",
+        description: "",
+        activation_price: 200,
+        price: 150,
+        cash_amount: 0,
+        crown_amount: 0,
+        gp_amount: 0,
+        has_permanent_weapons: true,
+        weapon_count: 6,
+        temp_weapon_count: 3,
+        renewal_weapon_count: 2,
+        is_active: true,
+        loyalty_months: 12,
+        loyalty_discount_percent: 0,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro",
+        description: "Falha ao remover: " + error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   // Save renewal plan mutation
@@ -327,31 +352,6 @@ const AdminSponsor = () => {
     },
     onError: (error) => {
       toast({ title: "Erro", description: error.message, variant: "destructive" });
-    },
-  });
-      setFormData({
-        name: "Patrocinador",
-        description: "",
-        activation_price: 200,
-        price: 150,
-        cash_amount: 0,
-        crown_amount: 0,
-        gp_amount: 0,
-        has_permanent_weapons: true,
-        weapon_count: 6,
-        temp_weapon_count: 3,
-        renewal_weapon_count: 2,
-        is_active: true,
-        loyalty_months: 12,
-        loyalty_discount_percent: 0,
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Erro",
-        description: "Falha ao remover: " + error.message,
-        variant: "destructive",
-      });
     },
   });
 
