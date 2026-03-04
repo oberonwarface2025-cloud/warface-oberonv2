@@ -80,6 +80,7 @@ const Vip = () => {
   const [cardUrl, setCardUrl] = useState<string | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
   const [renewalPlanId, setRenewalPlanId] = useState<string | null>(null);
+  const [renewalPlanData, setRenewalPlanData] = useState<any>(null);
   
   // Nick prompt + PIN activation state
   const [showNickPrompt, setShowNickPrompt] = useState(false);
@@ -112,10 +113,13 @@ const Vip = () => {
   const fetchRenewalPlan = async () => {
     const { data } = await supabase
       .from("shop_plans")
-      .select("id")
+      .select("id, cash_amount, crown_amount, gp_amount, weapon_count, renewal_weapon_count, price")
       .eq("plan_type", "sponsor_renewal")
       .maybeSingle();
-    if (data) setRenewalPlanId(data.id);
+    if (data) {
+      setRenewalPlanId(data.id);
+      setRenewalPlanData(data);
+    }
   };
 
   const fetchSubscription = async () => {
@@ -720,36 +724,79 @@ const Vip = () => {
 
               <Separator className="bg-amber-500/20" />
 
-              {/* Monthly Benefits */}
-              <div className="grid sm:grid-cols-3 gap-4">
-                {subscription.shop_plans?.cash_amount && subscription.shop_plans.cash_amount > 0 && (
-                  <div className="bg-amber-500/10 rounded-xl p-4 border border-amber-500/20 text-center">
-                    <Coins className="w-6 h-6 text-amber-400 mx-auto mb-2" />
-                    <div className="text-2xl font-black text-amber-400 font-orbitron">
-                      {subscription.shop_plans.cash_amount.toLocaleString()}
+              {/* Activation Benefits */}
+              <div>
+                <p className="text-sm font-bold text-amber-400 font-rajdhani mb-3 flex items-center gap-2">
+                  <Star className="w-4 h-4" /> Benefícios da Ativação
+                </p>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  {subscription.shop_plans?.cash_amount && subscription.shop_plans.cash_amount > 0 && (
+                    <div className="bg-amber-500/10 rounded-xl p-4 border border-amber-500/20 text-center">
+                      <Coins className="w-6 h-6 text-amber-400 mx-auto mb-2" />
+                      <div className="text-2xl font-black text-amber-400 font-orbitron">
+                        {subscription.shop_plans.cash_amount.toLocaleString()}
+                      </div>
+                      <div className="text-xs text-amber-300/70 font-rajdhani">Cash na Ativação</div>
                     </div>
-                    <div className="text-xs text-amber-300/70 font-rajdhani">Cash/mês</div>
-                  </div>
-                )}
-                {subscription.shop_plans?.crown_amount && subscription.shop_plans.crown_amount > 0 && (
-                  <div className="bg-purple-500/10 rounded-xl p-4 border border-purple-500/20 text-center">
-                    <Crown className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-                    <div className="text-2xl font-black text-purple-400 font-orbitron">
-                      {subscription.shop_plans.crown_amount.toLocaleString()}
+                  )}
+                  {subscription.shop_plans?.crown_amount && subscription.shop_plans.crown_amount > 0 && (
+                    <div className="bg-purple-500/10 rounded-xl p-4 border border-purple-500/20 text-center">
+                      <Crown className="w-6 h-6 text-purple-400 mx-auto mb-2" />
+                      <div className="text-2xl font-black text-purple-400 font-orbitron">
+                        {subscription.shop_plans.crown_amount.toLocaleString()}
+                      </div>
+                      <div className="text-xs text-purple-300/70 font-rajdhani">Crown na Ativação</div>
                     </div>
-                    <div className="text-xs text-purple-300/70 font-rajdhani">Crown/mês</div>
-                  </div>
-                )}
-                {subscription.shop_plans?.gp_amount && subscription.shop_plans.gp_amount > 0 && (
-                  <div className="bg-cyan-500/10 rounded-xl p-4 border border-cyan-500/20 text-center">
-                    <Zap className="w-6 h-6 text-cyan-400 mx-auto mb-2" />
-                    <div className="text-2xl font-black text-cyan-400 font-orbitron">
-                      {subscription.shop_plans.gp_amount.toLocaleString()}
+                  )}
+                  {subscription.shop_plans?.gp_amount && subscription.shop_plans.gp_amount > 0 && (
+                    <div className="bg-cyan-500/10 rounded-xl p-4 border border-cyan-500/20 text-center">
+                      <Zap className="w-6 h-6 text-cyan-400 mx-auto mb-2" />
+                      <div className="text-2xl font-black text-cyan-400 font-orbitron">
+                        {subscription.shop_plans.gp_amount.toLocaleString()}
+                      </div>
+                      <div className="text-xs text-cyan-300/70 font-rajdhani">GP na Ativação</div>
                     </div>
-                    <div className="text-xs text-cyan-300/70 font-rajdhani">GP/mês</div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
+
+              {/* Renewal Benefits */}
+              {renewalPlanData && (
+                <div>
+                  <p className="text-sm font-bold text-green-400 font-rajdhani mb-3 flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4" /> Benefícios da Renovação
+                  </p>
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    {renewalPlanData.cash_amount > 0 && (
+                      <div className="bg-green-500/10 rounded-xl p-4 border border-green-500/20 text-center">
+                        <Coins className="w-6 h-6 text-green-400 mx-auto mb-2" />
+                        <div className="text-2xl font-black text-green-400 font-orbitron">
+                          {renewalPlanData.cash_amount.toLocaleString()}
+                        </div>
+                        <div className="text-xs text-green-300/70 font-rajdhani">Cash na Renovação</div>
+                      </div>
+                    )}
+                    {renewalPlanData.crown_amount > 0 && (
+                      <div className="bg-green-500/10 rounded-xl p-4 border border-green-500/20 text-center">
+                        <Crown className="w-6 h-6 text-green-400 mx-auto mb-2" />
+                        <div className="text-2xl font-black text-green-400 font-orbitron">
+                          {renewalPlanData.crown_amount.toLocaleString()}
+                        </div>
+                        <div className="text-xs text-green-300/70 font-rajdhani">Crown na Renovação</div>
+                      </div>
+                    )}
+                    {renewalPlanData.gp_amount > 0 && (
+                      <div className="bg-green-500/10 rounded-xl p-4 border border-green-500/20 text-center">
+                        <Zap className="w-6 h-6 text-green-400 mx-auto mb-2" />
+                        <div className="text-2xl font-black text-green-400 font-orbitron">
+                          {renewalPlanData.gp_amount.toLocaleString()}
+                        </div>
+                        <div className="text-xs text-green-300/70 font-rajdhani">GP na Renovação</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Weapon Selection */}
               {subscription.shop_plans?.has_permanent_weapons && (
