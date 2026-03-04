@@ -241,6 +241,15 @@ const AdminGmPackage = () => {
                 </SelectContent>
               </Select>
             </div>
+            <div className="w-32">
+              <label className="text-sm font-medium mb-1 block">Valor (export)</label>
+              <Input
+                type="number"
+                min={1}
+                value={exportAmount}
+                onChange={(e) => setExportAmount(Math.max(1, parseInt(e.target.value) || 1))}
+              />
+            </div>
             <Button
               onClick={() => generatePins.mutate()}
               disabled={generatePins.isPending}
