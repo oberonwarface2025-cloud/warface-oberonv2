@@ -80,6 +80,7 @@ const Vip = () => {
   const [cardUrl, setCardUrl] = useState<string | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
   const [renewalPlanId, setRenewalPlanId] = useState<string | null>(null);
+  const [renewalPlanData, setRenewalPlanData] = useState<any>(null);
   
   // Nick prompt + PIN activation state
   const [showNickPrompt, setShowNickPrompt] = useState(false);
