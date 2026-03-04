@@ -56,6 +56,7 @@ const AdminGmPackage = () => {
   const [quantity, setQuantity] = useState(1);
   const [winnerInputs, setWinnerInputs] = useState<Record<string, string>>({});
   const [exportAmount, setExportAmount] = useState(1000);
+  const [lastGeneratedCodes, setLastGeneratedCodes] = useState<string[]>([]);
 
   const generateRandomPin = (): string => {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -111,9 +112,10 @@ const AdminGmPackage = () => {
       }));
       const { error } = await supabase.from("gm_package_pins").insert(rows);
       if (error) throw error;
-      return newCodes.length;
+      return { count: newCodes.length, codes: newCodes, currency: newCurrencyType };
     },
-    onSuccess: (count) => {
+    onSuccess: ({ count, codes, currency }) => {
+      setLastGeneratedCodes(codes);
       queryClient.invalidateQueries({ queryKey: ["gm-package-pins"] });
       toast({ title: `${count} PIN${count > 1 ? "s" : ""} gerado${count > 1 ? "s" : ""}!` });
     },
@@ -224,6 +226,20 @@ const AdminGmPackage = () => {
             >
               <Plus className="w-4 h-4 mr-1" /> Gerar {quantity > 1 ? `${quantity} PINs` : "PIN"}
             </Button>
+            {lastGeneratedCodes.length > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const lastPins = pins.filter((p) => lastGeneratedCodes.includes(p.pin_code));
+                  exportPins(lastPins.length > 0 ? lastPins : lastGeneratedCodes.map(code => {
+                    const found = pins.find(p => p.pin_code === code);
+                    return found || { pin_code: code, currency_type: newCurrencyType } as GmPackagePin;
+                  }));
+                }}
+              >
+                <Download className="w-4 h-4 mr-1" /> Exportar Últimos ({lastGeneratedCodes.length})
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
