@@ -95,6 +95,20 @@ const AdminSponsor = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedUserLabel, setSelectedUserLabel] = useState<string | null>(null);
 
+  // Renewal package state
+  const [renewalFormData, setRenewalFormData] = useState({
+    name: "Pacote Renovação Patrocinador",
+    description: "",
+    price: 0,
+    cash_amount: 0,
+    crown_amount: 0,
+    gp_amount: 0,
+    has_permanent_weapons: true,
+    weapon_count: 2,
+    is_active: true,
+  });
+  const [isEditingRenewal, setIsEditingRenewal] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "Patrocinador",
     description: "",
