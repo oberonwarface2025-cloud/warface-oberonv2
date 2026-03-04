@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Send, Package, Users, Copy } from "lucide-react";
+import { Plus, Trash2, Send, Package, Users, Copy, Download } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
