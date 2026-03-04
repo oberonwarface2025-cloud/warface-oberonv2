@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift, Wifi } from "lucide-react";
+import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift } from "lucide-react";
 import warfaceLogo from "@/assets/warface-logo.png";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -7,8 +7,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useOnlinePresence } from "@/hooks/useOnlinePresence";
-import OnlineUsersModal from "@/components/OnlineUsersModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {
   DropdownMenu,
@@ -20,14 +18,14 @@ import {
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
-  const [showOnlineModal, setShowOnlineModal] = useState(false);
+  
   const [isSponsor, setIsSponsor] = useState(false);
   const { user, isAdmin, signOut } = useAuth();
   const { theme } = useTheme();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const onlineCount = useOnlinePresence();
+  
 
   const isHomePage = location.pathname === "/";
   const isFuturista = theme === "futurista";
@@ -167,50 +165,6 @@ const Header = () => {
               </span>
             </div>
             
-            {/* Online Users - Desktop (Clickable) */}
-            <button
-              onClick={() => setShowOnlineModal(true)}
-              className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-300 cursor-pointer hover:scale-105 ${
-                isFuturista 
-                  ? "bg-background/60 border-cyan-500/30 hover:border-cyan-500/60 hover:bg-cyan-500/10" 
-                  : isCombat
-                    ? "bg-muted/50 border-cyan-500/30 hover:border-cyan-500/50 hover:bg-cyan-500/10"
-                    : "bg-muted/50 border-border/50 hover:bg-muted"
-              }`}
-            >
-              <Wifi className={`w-3 h-3 text-cyan-500 ${onlineCount > 0 ? "animate-pulse" : ""}`} />
-              <span className="text-xs font-medium text-cyan-500 font-rajdhani">
-                {onlineCount}
-              </span>
-              <span className="text-xs text-muted-foreground font-rajdhani">{t("nav.online_suffix")}</span>
-            </button>
-            
-            {/* Server Status - Mobile */}
-            <div className={`flex md:hidden items-center gap-1.5 px-2 py-1 rounded-full border ${
-              isFuturista 
-                ? "bg-background/60 border-primary/30" 
-                : "bg-muted/50 border-border/50"
-            }`}>
-              <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
-              <span className={`text-[10px] font-medium font-rajdhani ${serverStatus === "online" ? "text-green-500" : "text-red-500"}`}>
-                {serverStatus === "online" ? t("nav.online") : t("nav.offline")}
-              </span>
-            </div>
-            
-            {/* Online Users - Mobile (Clickable) */}
-            <button
-              onClick={() => setShowOnlineModal(true)}
-              className={`flex md:hidden items-center gap-1 px-2 py-1 rounded-full border transition-all duration-200 hover:scale-105 ${
-                isFuturista 
-                  ? "bg-background/60 border-cyan-500/30 hover:bg-cyan-500/10" 
-                  : "bg-muted/50 border-border/50 hover:bg-muted"
-              }`}
-            >
-              <Wifi className={`w-2.5 h-2.5 text-cyan-500 ${onlineCount > 0 ? "animate-pulse" : ""}`} />
-              <span className="text-[10px] font-medium text-cyan-500 font-rajdhani">
-                {onlineCount}
-              </span>
-            </button>
           </div>
 
           {/* Desktop Navigation - Centered */}
@@ -538,9 +492,6 @@ const Header = () => {
           </div>
         )}
       </nav>
-      
-      {/* Online Users Modal */}
-      <OnlineUsersModal open={showOnlineModal} onOpenChange={setShowOnlineModal} />
     </header>
   );
 };
