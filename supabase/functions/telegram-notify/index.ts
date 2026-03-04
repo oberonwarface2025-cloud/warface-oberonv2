@@ -86,7 +86,11 @@ Deno.serve(async (req) => {
     let pinsSection = ''
     if (assignedPins && assignedPins.length > 0) {
       const pinsList = assignedPins
-        .map((p) => `  • ${p.currencyType}: \`${p.pinCode}\``)
+        .map((p) => {
+          // Escape underscores in pin codes for Markdown
+          const safePin = p.pinCode.replace(/_/g, '\\_')
+          return `  • ${p.currencyType}: \`${safePin}\``
+        })
         .join('\n')
       pinsSection = `
 🔑 *PINs Atribuídos:*
