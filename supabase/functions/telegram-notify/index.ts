@@ -86,7 +86,11 @@ Deno.serve(async (req) => {
     let pinsSection = ''
     if (assignedPins && assignedPins.length > 0) {
       const pinsList = assignedPins
-        .map((p) => `  • ${p.currencyType}: \`${p.pinCode}\``)
+        .map((p) => {
+          // Escape underscores in pin codes for Markdown
+          const safePin = p.pinCode.replace(/_/g, '\\_')
+          return `  • ${p.currencyType}: \`${safePin}\``
+        })
         .join('\n')
       pinsSection = `
 🔑 *PINs Atribuídos:*
@@ -136,14 +140,12 @@ ${paymentMethodDisplay}
 📅 ${formattedDate} às ${formattedTime}
     `.trim()
 
-    // Send message to Telegram
-    const telegramResponse = await fetch(
+    // Send message to Telegram - try Markdown first, fallback to plain text
+    let telegramResponse = await fetch(
       `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: telegramChatId,
           text: message,
@@ -151,6 +153,27 @@ ${paymentMethodDisplay}
         }),
       }
     )
+
+    // If Markdown fails, retry without parse_mode
+    if (!telegramResponse.ok) {
+      const errResult = await telegramResponse.json()
+      console.error('Markdown failed, retrying plain text:', errResult)
+      
+      // Strip markdown formatting for plain text fallback
+      const plainMessage = message.replace(/\*/g, '').replace(/`/g, '')
+      
+      telegramResponse = await fetch(
+        `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: telegramChatId,
+            text: plainMessage,
+          }),
+        }
+      )
+    }
 
     const telegramResult = await telegramResponse.json()
     
