@@ -93,7 +93,7 @@ const Vip = () => {
   const [testNickInput, setTestNickInput] = useState("");
   const [testRenewalLoading, setTestRenewalLoading] = useState(false);
   const { theme } = useTheme();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const isEsports = theme === "esports";
   const isFuturista = theme === "futurista";
