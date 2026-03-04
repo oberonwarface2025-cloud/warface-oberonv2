@@ -55,6 +55,7 @@ const AdminGmPackage = () => {
   const [newCurrencyType, setNewCurrencyType] = useState("CASH");
   const [quantity, setQuantity] = useState(1);
   const [winnerInputs, setWinnerInputs] = useState<Record<string, string>>({});
+  const [exportAmount, setExportAmount] = useState(1000);
 
   const generateRandomPin = (): string => {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
