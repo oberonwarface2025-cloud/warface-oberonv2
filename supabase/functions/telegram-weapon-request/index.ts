@@ -24,6 +24,7 @@ interface WeaponRequestData {
   gpAmount?: number
   requestDate?: string
   isTest?: boolean
+  isRenewal?: boolean
   weaponRequestId?: string // ID to link with confirmation button
 }
 
