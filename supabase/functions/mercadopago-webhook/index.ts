@@ -172,12 +172,24 @@ ${paymentMethodDisplay}
     if (data.hasWeapons && data.selectedWeapons && data.selectedWeapons.length > 0 && data.weaponRequestId) {
       const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
       if (weaponsChatId) {
-        const weaponsList = data.selectedWeapons
-          .map((w, i) => {
-            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-            return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
-          })
-          .join('\n')
+        const permanentWeapons = data.selectedWeapons.filter((w) => !w.isTemporary)
+        const temporaryWeapons = data.selectedWeapons.filter((w) => w.isTemporary)
+
+        const formatWeapons = (weapons: Array<{ name: string; category: string; order_index?: number | null }>) =>
+          weapons
+            .map((w, i) => {
+              const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
+              return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+            })
+            .join('\n')
+
+        const permanentSection = permanentWeapons.length > 0
+          ? `🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${formatWeapons(permanentWeapons)}`
+          : '🔫 *Armas Permanentes:* Nenhuma selecionada'
+
+        const temporarySection = temporaryWeapons.length > 0
+          ? `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${formatWeapons(temporaryWeapons)}`
+          : '\n\n⏳ *Armas Temporárias:* Nenhuma selecionada'
 
         const weaponMessage = `
 🔫 *PEDIDO DE ARMAS* 🔫
@@ -185,8 +197,7 @@ ${paymentMethodDisplay}
 📦 *Produto:* ${data.planName}
 👤 *Nick:* ${data.playerNick}
 
-🔫 *Armas Permanentes (${data.selectedWeapons.length}/${data.weaponCount}):*
-${weaponsList}
+${permanentSection}${temporarySection}
 
 📅 *Data:* ${formattedDate}
 ⏰ *Hora:* ${formattedTime}
