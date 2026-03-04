@@ -296,12 +296,13 @@ const Vip = () => {
 
   const handlePixRenewal = async () => {
     if (!subscription) return;
+    const planId = renewalPlanId || subscription.shop_plan_id;
     setRenewLoading(true);
     
     try {
       const { data, error } = await supabase.functions.invoke("create-pix-payment", {
         body: {
-          shopPlanId: subscription.shop_plan_id,
+          shopPlanId: planId,
           isSponsorRenewal: true,
           subscriptionId: subscription.id
         }
@@ -311,6 +312,10 @@ const Vip = () => {
 
       if (data.qrCode) {
         setPixData(data);
+        if (data.purchaseId) {
+          setRenewalPurchaseId(data.purchaseId);
+          startPollingPayment(data.purchaseId);
+        }
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
@@ -322,12 +327,13 @@ const Vip = () => {
 
   const handleCardRenewal = async () => {
     if (!subscription) return;
+    const planId = renewalPlanId || subscription.shop_plan_id;
     setRenewLoading(true);
     
     try {
       const { data, error } = await supabase.functions.invoke("create-card-payment", {
         body: {
-          shopPlanId: subscription.shop_plan_id,
+          shopPlanId: planId,
           isSponsorRenewal: true,
           subscriptionId: subscription.id
         }
@@ -337,12 +343,115 @@ const Vip = () => {
 
       if (data.init_point) {
         setCardUrl(data.init_point);
+        if (data.purchaseId) {
+          setRenewalPurchaseId(data.purchaseId);
+          startPollingPayment(data.purchaseId);
+        }
       }
     } catch (error: any) {
       console.error("Error renewing:", error);
       toast.error(error.message || "Erro ao renovar");
     } finally {
       setRenewLoading(false);
+    }
+  };
+
+  const startPollingPayment = (purchaseId: string) => {
+    setPollingPayment(true);
+    const interval = setInterval(async () => {
+      const { data } = await supabase
+        .from("purchases")
+        .select("payment_status")
+        .eq("id", purchaseId)
+        .maybeSingle();
+
+      if (data?.payment_status === "approved") {
+        clearInterval(interval);
+        setPollingPayment(false);
+        setShowRenewalPayment(false);
+        setPixData(null);
+        setCardUrl(null);
+        setRenewalPaid(true);
+        
+        // Pre-fill nick from profile
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("nick")
+          .eq("id", user?.id)
+          .maybeSingle();
+        setNickInput(profile?.nick || "");
+        setShowNickPrompt(true);
+        
+        toast.success("Pagamento aprovado! Informe seu nick para ativar os PINs.");
+        fetchSubscription();
+        fetchPins();
+      }
+    }, 5000); // Poll every 5 seconds
+
+    // Stop polling after 10 minutes
+    setTimeout(() => {
+      clearInterval(interval);
+      setPollingPayment(false);
+    }, 600000);
+  };
+
+  const handleActivateRenewalPins = async () => {
+    if (!nickInput.trim()) {
+      toast.error("Informe o nick do jogador");
+      return;
+    }
+    if (!renewalPurchaseId) return;
+
+    setActivatingPins(true);
+    try {
+      // Get the PINs assigned to this purchase
+      const { data: purchasePins } = await supabase
+        .from("purchase_pins")
+        .select("cash_pin_id, cash_pins(pin_code, currency_type)")
+        .eq("purchase_id", renewalPurchaseId);
+
+      if (!purchasePins || purchasePins.length === 0) {
+        toast.info("Nenhum PIN encontrado para ativar. Os PINs serão ativados automaticamente.");
+        setShowNickPrompt(false);
+        return;
+      }
+
+      const pinCodes = purchasePins
+        .filter((pp: any) => pp.cash_pins)
+        .map((pp: any) => ({
+          pinCode: pp.cash_pins.pin_code,
+          currencyType: pp.cash_pins.currency_type,
+        }));
+
+      if (pinCodes.length === 0) {
+        toast.info("Nenhum PIN para ativar.");
+        setShowNickPrompt(false);
+        return;
+      }
+
+      await supabase.auth.refreshSession();
+      const { data, error } = await supabase.functions.invoke("activate-pin", {
+        body: {
+          playerNick: nickInput.trim(),
+          pinCodes,
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        toast.success(`${pinCodes.length} PIN(s) ativado(s) para ${nickInput.trim()}!`);
+      } else {
+        toast.error("Alguns PINs falharam na ativação. Verifique no histórico.");
+      }
+
+      setShowNickPrompt(false);
+      fetchPins();
+    } catch (error: any) {
+      console.error("Error activating pins:", error);
+      toast.error(error.message || "Erro ao ativar PINs");
+    } finally {
+      setActivatingPins(false);
     }
   };
 
