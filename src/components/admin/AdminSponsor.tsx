@@ -948,11 +948,14 @@ const AdminSponsor = () => {
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2">
                       <Sword className="w-4 h-4" />
-                      Benefícios Mensais
+                      Benefícios da Ativação (Primeira Compra)
                     </h4>
+                    <p className="text-xs text-muted-foreground -mt-2">
+                      Esses valores são entregues apenas na ativação. Para renovação, configure o "Pacote de Renovação" abaixo.
+                    </p>
 
                     <div className="space-y-2">
-                      <Label htmlFor="cash_amount">Cash por Mês</Label>
+                      <Label htmlFor="cash_amount">Cash na Ativação</Label>
                       <Input
                         id="cash_amount"
                         type="number"
@@ -962,7 +965,7 @@ const AdminSponsor = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="crown_amount">Crowns por Mês</Label>
+                      <Label htmlFor="crown_amount">Crown na Ativação</Label>
                       <Input
                         id="crown_amount"
                         type="number"
@@ -972,7 +975,7 @@ const AdminSponsor = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="gp_amount">GP por Mês</Label>
+                      <Label htmlFor="gp_amount">GP na Ativação</Label>
                       <Input
                         id="gp_amount"
                         type="number"
