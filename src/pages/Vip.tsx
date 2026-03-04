@@ -113,10 +113,13 @@ const Vip = () => {
   const fetchRenewalPlan = async () => {
     const { data } = await supabase
       .from("shop_plans")
-      .select("id")
+      .select("id, cash_amount, crown_amount, gp_amount, weapon_count, renewal_weapon_count, price")
       .eq("plan_type", "sponsor_renewal")
       .maybeSingle();
-    if (data) setRenewalPlanId(data.id);
+    if (data) {
+      setRenewalPlanId(data.id);
+      setRenewalPlanData(data);
+    }
   };
 
   const fetchSubscription = async () => {
