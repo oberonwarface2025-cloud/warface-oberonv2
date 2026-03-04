@@ -7,8 +7,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useOnlinePresence } from "@/hooks/useOnlinePresence";
-import OnlineUsersModal from "@/components/OnlineUsersModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {
   DropdownMenu,
