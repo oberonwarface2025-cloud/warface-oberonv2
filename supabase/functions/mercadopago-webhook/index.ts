@@ -64,15 +64,18 @@ async function sendTelegramNotification(
   }
 
   try {
+    const escapeMarkdown = (value: string) =>
+      value.replace(/([_*`\[\]~>#+\-=|{}.!\\()])/g, '\\$1')
+
     // Format date for Brazil timezone
     const date = new Date(data.purchaseDate)
-    const formattedDate = date.toLocaleDateString('pt-BR', { 
+    const formattedDate = date.toLocaleDateString('pt-BR', {
       timeZone: 'America/Sao_Paulo',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric'
     })
-    const formattedTime = date.toLocaleTimeString('pt-BR', { 
+    const formattedTime = date.toLocaleTimeString('pt-BR', {
       timeZone: 'America/Sao_Paulo',
       hour: '2-digit',
       minute: '2-digit',
@@ -100,7 +103,7 @@ async function sendTelegramNotification(
     let pinsSection = ''
     if (data.assignedPins && data.assignedPins.length > 0) {
       const pinsList = data.assignedPins
-        .map((p) => `  • ${p.currencyType}: \`${p.pinCode}\``)
+        .map((p) => `  • ${escapeMarkdown(p.currencyType)}: \`${escapeMarkdown(p.pinCode)}\``)
         .join('\n')
       pinsSection = `
 🔑 *PINs Atribuídos:*
@@ -113,7 +116,7 @@ ${pinsList}
     if (data.bonusGranted && data.bonusPinCode) {
       bonusSection = `
 🎁 *Bônus 1ª Compra:* ✅ Concedido
-🔑 PIN Bônus: \`${data.bonusPinCode}\`
+🔑 PIN Bônus: \`${escapeMarkdown(data.bonusPinCode)}\`
 `
     } else if (data.bonusGranted === false) {
       bonusSection = ''
@@ -123,14 +126,14 @@ ${pinsList}
     const message = `
 🎮 *NOVA VENDA APROVADA!* 🎮
 
-📦 *Produto:* ${data.planName}
+📦 *Produto:* ${escapeMarkdown(data.planName)}
 💰 *Valor:* R$ ${data.price.toFixed(2)}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
 ${pinsSection}${weaponsNote}${bonusSection}
-👤 *Nick:* ${data.playerNick}
-📧 *Email:* ${data.playerEmail}
+👤 *Nick:* ${escapeMarkdown(data.playerNick)}
+📧 *Email:* ${escapeMarkdown(data.playerEmail)}
 ${paymentMethodDisplay}
 
 📅 *Data:* ${formattedDate}
@@ -143,22 +146,38 @@ ${paymentMethodDisplay}
     await logNotification(supabaseAdmin, purchaseId, 'pending', message)
 
     // Send to SALES group (no button, no weapon details)
-    const telegramPayload: Record<string, unknown> = {
-      chat_id: telegramChatId,
-      text: message,
-      parse_mode: 'Markdown',
-    }
-
-    const telegramResponse = await fetch(
+    let telegramResponse = await fetch(
       `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(telegramPayload),
+        body: JSON.stringify({
+          chat_id: telegramChatId,
+          text: message,
+          parse_mode: 'MarkdownV2',
+        }),
       }
     )
 
-    const responseData = await telegramResponse.json()
+    let responseData = await telegramResponse.json()
+
+    // Fallback to plain text if markdown formatting fails
+    if (!telegramResponse.ok) {
+      console.warn('MarkdownV2 failed, retrying plain text:', responseData)
+      const plainMessage = message.replace(/[*_`\\]/g, '')
+      telegramResponse = await fetch(
+        `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: telegramChatId,
+            text: plainMessage,
+          }),
+        }
+      )
+      responseData = await telegramResponse.json()
+    }
 
     if (!telegramResponse.ok) {
       console.error('Telegram API error:', responseData)
