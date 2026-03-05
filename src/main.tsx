@@ -3,7 +3,9 @@ import App from "./App.tsx";
 import "./index.css";
 
 // Version indicator for debugging cache issues - INCREMENT THIS ON EACH DEPLOY
-const BUILD_VERSION = "2024-12-30-v4";
+const BUILD_VERSION = "2026-03-05-favicon-v7";
+const CACHE_RESET_VERSION = "2026-03-05-favicon-v7";
+const CACHE_RESET_KEY = "oberon_cache_reset_version";
 console.log("[Oberon Project] Build:", BUILD_VERSION, "| Host:", window.location.hostname);
 
 // Check for updates and force reload if needed
@@ -33,6 +35,20 @@ const clearPWACache = async () => {
   }
 };
 
+// One-time cache reset to force favicon refresh
+const forceOneTimeCacheReset = async () => {
+  try {
+    const lastReset = localStorage.getItem(CACHE_RESET_KEY);
+    if (lastReset !== CACHE_RESET_VERSION) {
+      await clearPWACache();
+      localStorage.setItem(CACHE_RESET_KEY, CACHE_RESET_VERSION);
+      console.log("[Cache] One-time reset executed:", CACHE_RESET_VERSION);
+    }
+  } catch (e) {
+    console.log("[Cache] Reset failed:", e);
+  }
+};
+
 // Detect environment
 const PRIMARY_DOMAIN = "oberonproject.com.br";
 const currentHost = window.location.hostname;
@@ -49,5 +65,6 @@ if (shouldRedirectToPrimary) {
 } else {
   // Always render immediately, then clean up caches in background
   createRoot(document.getElementById("root")!).render(<App />);
+  forceOneTimeCacheReset();
   checkForUpdates();
 }
