@@ -1,0 +1,1 @@
+UPDATE user_roles SET allowed_categories = ARRAY['registration-bonus', 'users', 'gm-package'] WHERE user_id = 'f4c70c3d-bdee-467b-9aa8-44fb1a69c0b3';
