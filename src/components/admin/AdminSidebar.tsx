@@ -98,7 +98,7 @@ const menuItems: MenuItem[] = [
   
   // GM
   { id: "gm-shop", label: "Loja dos GMs", icon: ShoppingCart, category: "GM", requiresFinancial: true },
-  { id: "gm-package", label: "Pacote Eddyinho", icon: Gift, category: "GM", requiresFinancial: true },
+  { id: "gm-package", label: "Pacote Eddyinho", icon: Gift, category: "GM" },
   
   // Migração
   { id: "migration", label: "Migração", icon: ArrowRightLeft, category: "Serviços", requiresFinancial: true },
