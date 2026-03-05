@@ -5,6 +5,45 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const escapeMarkdown = (value: string) =>
+  value.replace(/([_*`\[\]~>#+\-=|{}.!\\()])/g, '\\$1')
+
+async function sendTelegramMessage(botToken: string, chatId: string, text: string, replyMarkup?: any) {
+  // Try MarkdownV2 first
+  let response = await fetch(
+    `https://api.telegram.org/bot${botToken}/sendMessage`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: 'MarkdownV2',
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+      }),
+    }
+  )
+
+  if (!response.ok) {
+    console.warn('MarkdownV2 failed, retrying plain text')
+    const plainText = text.replace(/[*_`\\]/g, '')
+    response = await fetch(
+      `https://api.telegram.org/bot${botToken}/sendMessage`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: plainText,
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+        }),
+      }
+    )
+  }
+
+  return response
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -166,6 +205,8 @@ Deno.serve(async (req) => {
     })
 
     const paymentMethodDisplay = paymentMethod === 'pix' ? '💸 PIX' : '💳 Cartão'
+    const playerNick = escapeMarkdown(userProfile?.nick || 'Não informado')
+    const playerEmail = escapeMarkdown(userProfile?.email || 'Não informado')
 
     // Build currencies info
     const currenciesInfo: string[] = []
@@ -173,40 +214,19 @@ Deno.serve(async (req) => {
     if (shopPlan.crown_amount > 0) currenciesInfo.push(`👑 Crown: ${shopPlan.crown_amount.toLocaleString('pt-BR')}`)
     if (shopPlan.gp_amount > 0) currenciesInfo.push(`🪙 GP: ${shopPlan.gp_amount.toLocaleString('pt-BR')}`)
 
-    // Build weapons section
-    let weaponsSection = ''
+    // Build weapons note for sales group
+    let weaponsNote = ''
     if ((shopPlan.has_permanent_weapons || isWeaponOnlyPlan) && selectedWeapons && selectedWeapons.length > 0) {
-      const permanentWeapons = selectedWeapons.filter((w) => !w.isTemporary)
-      const temporaryWeapons = selectedWeapons.filter((w) => w.isTemporary)
-      const formatWeapons = (weapons: Array<{ name: string; category: string; order_index?: number | null }>) =>
-        weapons
-          .map((w, i) => {
-            const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-            return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
-          })
-          .join('\n')
-
-      const permanentSection = permanentWeapons.length > 0
-        ? `🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${formatWeapons(permanentWeapons)}`
-        : '🔫 *Armas Permanentes:* Nenhuma selecionada'
-
-      const temporarySection = temporaryWeapons.length > 0
-        ? `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${formatWeapons(temporaryWeapons)}`
-        : '\n\n⏳ *Armas Temporárias:* Nenhuma selecionada'
-
-      weaponsSection = `\n${permanentSection}${temporarySection}\n`
-    } else if (shopPlan.has_permanent_weapons || isWeaponOnlyPlan) {
-      weaponsSection = `
-🔫 *Armas Permanentes:* ${shopPlan.weapon_count} arma(s) - Aguardando seleção
-⏳ *Armas Temporárias:* ${shopPlan.temp_weapon_count || 0} arma(s)
-`
+      const permCount = selectedWeapons.filter((w) => !w.isTemporary).length
+      const tempCount = selectedWeapons.filter((w) => w.isTemporary).length
+      weaponsNote = `\n🔫 *Armas:* ${permCount} permanentes \\+ ${tempCount} temporárias \\- Ver grupo de armas\n`
     }
 
     // Build PINs section
     let pinsSection = ''
     if (assignedPinsDetails.length > 0) {
       const pinsList = assignedPinsDetails
-        .map((p) => `  • ${p.currencyType}: \`${p.pinCode}\``)
+        .map((p) => `  • ${escapeMarkdown(p.currencyType)}: \`${escapeMarkdown(p.pinCode)}\``)
         .join('\n')
       pinsSection = `
 🔑 *PINs Atribuídos:*
@@ -219,7 +239,7 @@ ${pinsList}
     if (bonusPinCode) {
       bonusSection = `
 🎁 *Bônus 1ª Compra:* ✅ Concedido
-🔑 PIN Bônus: \`${bonusPinCode}\`
+🔑 PIN Bônus: \`${escapeMarkdown(bonusPinCode)}\`
 `
     }
 
@@ -231,56 +251,27 @@ ${pinsList}
     const message = `
 🔄 *REENVIO DE NOTIFICAÇÃO* 🔄
 
-📦 *Produto:* ${shopPlan.name}
+📦 *Produto:* ${escapeMarkdown(shopPlan.name)}
 💰 *Valor:* R$ ${(paidPrice > 0 ? paidPrice : fallbackPrice).toFixed(2)}
 
 🎁 *Conteúdo do Pacote:*
 ${currenciesInfo.length > 0 ? currenciesInfo.join('\n') : 'Sem moedas'}
-${pinsSection}${weaponsSection}${bonusSection}
-👤 *Nick:* ${userProfile?.nick || 'Não informado'}
-📧 *Email:* ${userProfile?.email || 'Não informado'}
+${pinsSection}${weaponsNote}${bonusSection}
+👤 *Nick:* ${playerNick}
+📧 *Email:* ${playerEmail}
 ${paymentMethodDisplay}
 
 📅 *Data Original:* ${formattedDate}
 ⏰ *Hora:* ${formattedTime}
 
-✅ Status: ${purchase.payment_status}
+✅ Status: ${escapeMarkdown(purchase.payment_status)}
     `.trim()
 
-    // Prepare inline keyboard
-    let replyMarkup = undefined
-    if ((shopPlan.has_permanent_weapons || isWeaponOnlyPlan) && weaponRequestId) {
-      replyMarkup = {
-        inline_keyboard: [
-          [
-            {
-              text: '✅ Confirmar Entrega das Armas',
-              callback_data: `confirm_delivery:${weaponRequestId}`
-            }
-          ]
-        ]
-      }
-    }
-
     // Send to sales group
-    const telegramPayload: Record<string, unknown> = {
-      chat_id: telegramChatId,
-      text: message,
-      parse_mode: 'Markdown',
-    }
-
-    const telegramResponse = await fetch(
-      `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(telegramPayload),
-      }
-    )
-
+    const telegramResponse = await sendTelegramMessage(telegramBotToken, telegramChatId, message)
     const responseData = await telegramResponse.json()
 
-    // Also resend to weapons group with temporary/permanent sections
+    // Also resend to weapons group
     if ((shopPlan.has_permanent_weapons || isWeaponOnlyPlan) && selectedWeapons && selectedWeapons.length > 0 && weaponRequestId) {
       const weaponsChatId = Deno.env.get('TELEGRAM_WEAPONS_CHAT_ID')?.trim()
       if (weaponsChatId) {
@@ -290,24 +281,24 @@ ${paymentMethodDisplay}
         const formatWeapons = (weapons: Array<{ name: string; category: string; order_index?: number | null }>) =>
           weapons
             .map((w, i) => {
-              const positionLabel = w.order_index != null ? `(*${w.order_index}*) - ` : ''
-              return `  ${i + 1}. ${positionLabel}${w.name} (${w.category})`
+              const positionLabel = w.order_index != null ? `\\(*${w.order_index}*\\) \\- ` : ''
+              return `  ${i + 1}\\. ${positionLabel}${escapeMarkdown(w.name)} \\(${escapeMarkdown(w.category)}\\)`
             })
             .join('\n')
 
         const permanentSection = permanentWeapons.length > 0
-          ? `🔫 *Armas Permanentes (${permanentWeapons.length}):*\n${formatWeapons(permanentWeapons)}`
+          ? `🔫 *Armas Permanentes \\(${permanentWeapons.length}\\):*\n${formatWeapons(permanentWeapons)}`
           : '🔫 *Armas Permanentes:* Nenhuma selecionada'
 
         const temporarySection = temporaryWeapons.length > 0
-          ? `\n\n⏳ *Armas Temporárias (${temporaryWeapons.length}):*\n${formatWeapons(temporaryWeapons)}`
+          ? `\n\n⏳ *Armas Temporárias \\(${temporaryWeapons.length}\\):*\n${formatWeapons(temporaryWeapons)}`
           : '\n\n⏳ *Armas Temporárias:* Nenhuma selecionada'
 
         const weaponMessage = `
-🔄 *REENVIO - PEDIDO DE ARMAS* 🔄
+🔄 *REENVIO \\- PEDIDO DE ARMAS* 🔄
 
-📦 *Produto:* ${shopPlan.name}
-👤 *Nick:* ${userProfile?.nick || 'Não informado'}
+📦 *Produto:* ${escapeMarkdown(shopPlan.name)}
+👤 *Nick:* ${playerNick}
 
 ${permanentSection}${temporarySection}
 
@@ -315,19 +306,14 @@ ${permanentSection}${temporarySection}
 ⏰ *Hora:* ${formattedTime}
         `.trim()
 
-        await fetch(
-          `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chat_id: weaponsChatId,
-              text: weaponMessage,
-              parse_mode: 'Markdown',
-              ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-            }),
-          }
-        )
+        const replyMarkup = {
+          inline_keyboard: [[{
+            text: '✅ Confirmar Entrega das Armas',
+            callback_data: `confirm_delivery:${weaponRequestId}`
+          }]]
+        }
+
+        await sendTelegramMessage(telegramBotToken, weaponsChatId, weaponMessage, replyMarkup)
       }
     }
 
