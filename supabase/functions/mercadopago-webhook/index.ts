@@ -333,7 +333,7 @@ ${lowStockAlerts.join('\n')}
 📦 Por favor, reabasteça o estoque!
       `.trim()
 
-      const response = await fetch(
+      let response = await fetch(
         `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
         {
           method: 'POST',
@@ -345,6 +345,22 @@ ${lowStockAlerts.join('\n')}
           }),
         }
       )
+
+      if (!response.ok) {
+        console.warn('Markdown failed for low stock alert, retrying plain text')
+        const plainMessage = message.replace(/[*_`\\]/g, '')
+        response = await fetch(
+          `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: telegramChatId,
+              text: plainMessage,
+            }),
+          }
+        )
+      }
 
       if (response.ok) {
         console.log('Low stock alert sent to Telegram')
