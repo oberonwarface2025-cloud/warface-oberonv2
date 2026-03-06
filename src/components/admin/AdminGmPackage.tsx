@@ -422,7 +422,7 @@ const AdminGmPackage = () => {
                           <Badge variant="outline">{pin.currency_type}</Badge>
                         </TableCell>
                         <TableCell className="font-mono font-bold">
-                          {(pin.value || 0).toLocaleString()}
+                          {(pin.value ?? 5000).toLocaleString()}
                         </TableCell>
                         <TableCell className="font-medium">{pin.winner_name}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
