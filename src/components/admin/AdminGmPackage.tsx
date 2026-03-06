@@ -199,7 +199,8 @@ const AdminGmPackage = () => {
         yPosition = 20;
       }
       const code = getCurrencyCode(pin.currency_type);
-      const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${exportAmount}`;
+      const pinValue = pin.value || exportAmount;
+      const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${pinValue}`;
       doc.text(command, marginLeft, yPosition);
       yPosition += lineHeight;
     });
