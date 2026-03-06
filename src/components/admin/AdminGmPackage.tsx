@@ -44,6 +44,7 @@ interface GmPackagePin {
   id: string;
   pin_code: string;
   currency_type: string;
+  value: number;
   winner_name: string | null;
   sent_at: string | null;
   created_at: string;
