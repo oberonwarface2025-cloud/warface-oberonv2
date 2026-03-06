@@ -468,6 +468,17 @@ const AdminPins = () => {
     return plan ? plan.name : "Desconhecido";
   };
 
+  const getPinValue = (planId: string, currencyType: string): string => {
+    const plan = shopPlans.find((p) => p.id === planId);
+    if (!plan) return "—";
+    switch (currencyType) {
+      case "CASH": return plan.cash_amount.toLocaleString();
+      case "CROWN": return plan.crown_amount.toLocaleString();
+      case "GP": return plan.gp_amount.toLocaleString();
+      default: return "—";
+    }
+  };
+
   const getAvailableCount = (planId: string, currencyType?: CurrencyType) => {
     return pins.filter((p) => 
       p.shop_plan_id === planId && 
@@ -1096,6 +1107,7 @@ const AdminPins = () => {
                   </TableHead>
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
+                  <TableHead>Valor</TableHead>
                   <TableHead>PIN</TableHead>
                   <TableHead>Data de Criação</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
@@ -1109,7 +1121,7 @@ const AdminPins = () => {
                   p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
                 )).length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN disponível
                     </TableCell>
                   </TableRow>
@@ -1132,6 +1144,9 @@ const AdminPins = () => {
                         <Badge className={`${getCurrencyBadgeColor(pin.currency_type)} text-white`}>
                           {pin.currency_type}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono font-bold">
+                        {getPinValue(pin.shop_plan_id, pin.currency_type)}
                       </TableCell>
                       <TableCell className="font-mono">{pin.pin_code}</TableCell>
                       <TableCell>
@@ -1192,6 +1207,7 @@ const AdminPins = () => {
                 <TableRow>
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
+                  <TableHead>Valor</TableHead>
                   <TableHead>PIN</TableHead>
                   <TableHead>Data de Criação</TableHead>
                 </TableRow>
@@ -1204,7 +1220,7 @@ const AdminPins = () => {
                   p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
                 )).length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN usado por compra
                     </TableCell>
                   </TableRow>
@@ -1221,6 +1237,9 @@ const AdminPins = () => {
                         <Badge className={`${getCurrencyBadgeColor(pin.currency_type)} text-white`}>
                           {pin.currency_type}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono font-bold">
+                        {getPinValue(pin.shop_plan_id, pin.currency_type)}
                       </TableCell>
                       <TableCell className="font-mono">{pin.pin_code}</TableCell>
                       <TableCell>
@@ -1258,6 +1277,7 @@ const AdminPins = () => {
                 <TableRow>
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
+                  <TableHead>Valor</TableHead>
                   <TableHead>PIN</TableHead>
                   <TableHead>Data de Criação</TableHead>
                 </TableRow>
@@ -1270,7 +1290,7 @@ const AdminPins = () => {
                   p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
                 )).length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN de bonificação usado
                     </TableCell>
                   </TableRow>
@@ -1287,6 +1307,9 @@ const AdminPins = () => {
                         <Badge className={`${getCurrencyBadgeColor(pin.currency_type)} text-white`}>
                           {pin.currency_type}
                         </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono font-bold">
+                        {getPinValue(pin.shop_plan_id, pin.currency_type)}
                       </TableCell>
                       <TableCell className="font-mono">{pin.pin_code}</TableCell>
                       <TableCell>
