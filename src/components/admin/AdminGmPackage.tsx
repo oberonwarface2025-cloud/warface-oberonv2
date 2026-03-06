@@ -329,6 +329,9 @@ const AdminGmPackage = () => {
                         <TableCell>
                           <Badge variant="outline">{pin.currency_type}</Badge>
                         </TableCell>
+                        <TableCell className="font-mono font-bold">
+                          {exportAmount.toLocaleString()}
+                        </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {new Date(pin.created_at).toLocaleDateString("pt-BR")}
                         </TableCell>
