@@ -405,6 +405,7 @@ const AdminGmPackage = () => {
                     <TableRow>
                       <TableHead>PIN</TableHead>
                       <TableHead>Moeda</TableHead>
+                      <TableHead>Valor</TableHead>
                       <TableHead>Ganhador</TableHead>
                       <TableHead>Enviado em</TableHead>
                       <TableHead className="w-24">Ações</TableHead>
