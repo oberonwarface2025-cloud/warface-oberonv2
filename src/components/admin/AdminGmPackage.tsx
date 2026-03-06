@@ -199,7 +199,7 @@ const AdminGmPackage = () => {
         yPosition = 20;
       }
       const code = getCurrencyCode(pin.currency_type);
-      const pinValue = pin.value || exportAmount;
+      const pinValue = pin.value ?? 5000;
       const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${pinValue}`;
       doc.text(command, marginLeft, yPosition);
       yPosition += lineHeight;
@@ -333,7 +333,7 @@ const AdminGmPackage = () => {
                           <Badge variant="outline">{pin.currency_type}</Badge>
                         </TableCell>
                         <TableCell className="font-mono font-bold">
-                          {(pin.value || 0).toLocaleString()}
+                          {(pin.value ?? 5000).toLocaleString()}
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {new Date(pin.created_at).toLocaleDateString("pt-BR")}
@@ -422,7 +422,7 @@ const AdminGmPackage = () => {
                           <Badge variant="outline">{pin.currency_type}</Badge>
                         </TableCell>
                         <TableCell className="font-mono font-bold">
-                          {(pin.value || 0).toLocaleString()}
+                          {(pin.value ?? 5000).toLocaleString()}
                         </TableCell>
                         <TableCell className="font-medium">{pin.winner_name}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
