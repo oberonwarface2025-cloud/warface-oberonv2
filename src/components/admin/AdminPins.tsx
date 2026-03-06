@@ -468,6 +468,17 @@ const AdminPins = () => {
     return plan ? plan.name : "Desconhecido";
   };
 
+  const getPinValue = (planId: string, currencyType: string): string => {
+    const plan = shopPlans.find((p) => p.id === planId);
+    if (!plan) return "—";
+    switch (currencyType) {
+      case "CASH": return plan.cash_amount.toLocaleString();
+      case "CROWN": return plan.crown_amount.toLocaleString();
+      case "GP": return plan.gp_amount.toLocaleString();
+      default: return "—";
+    }
+  };
+
   const getAvailableCount = (planId: string, currencyType?: CurrencyType) => {
     return pins.filter((p) => 
       p.shop_plan_id === planId && 
