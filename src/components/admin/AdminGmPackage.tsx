@@ -213,71 +213,79 @@ const AdminGmPackage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Gerar PINs */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Plus className="w-5 h-5" />
-            Gerar PINs - Pacote Eddyinho
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-end gap-3">
-            <div className="w-28">
-              <label className="text-sm font-medium mb-1 block">Quantidade</label>
-              <Input
-                type="number"
-                min={1}
-                max={100}
-                value={quantity}
-                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-              />
-            </div>
-            <div className="w-32">
-              <label className="text-sm font-medium mb-1 block">Moeda</label>
-              <Select value={newCurrencyType} onValueChange={setNewCurrencyType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="CASH">Cash</SelectItem>
-                  <SelectItem value="GP">GP</SelectItem>
-                  <SelectItem value="CROWN">Crown</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="w-32">
-              <label className="text-sm font-medium mb-1 block">Valor (export)</label>
-              <Input
-                type="number"
-                min={1}
-                value={exportAmount}
-                onChange={(e) => setExportAmount(Math.max(1, parseInt(e.target.value) || 1))}
-              />
-            </div>
-            <Button
-              onClick={() => generatePins.mutate()}
-              disabled={generatePins.isPending}
-            >
-              <Plus className="w-4 h-4 mr-1" /> Gerar {quantity > 1 ? `${quantity} PINs` : "PIN"}
-            </Button>
-            {lastGeneratedCodes.length > 0 && (
+      {/* Gerar PINs - apenas para conta principal */}
+      {canGenerate ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Plus className="w-5 h-5" />
+              Gerar PINs - Pacote Eddyinho
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-end gap-3">
+              <div className="w-28">
+                <label className="text-sm font-medium mb-1 block">Quantidade</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={quantity}
+                  onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                />
+              </div>
+              <div className="w-32">
+                <label className="text-sm font-medium mb-1 block">Moeda</label>
+                <Select value={newCurrencyType} onValueChange={setNewCurrencyType}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CASH">Cash</SelectItem>
+                    <SelectItem value="GP">GP</SelectItem>
+                    <SelectItem value="CROWN">Crown</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="w-32">
+                <label className="text-sm font-medium mb-1 block">Valor (export)</label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={exportAmount}
+                  onChange={(e) => setExportAmount(Math.max(1, parseInt(e.target.value) || 1))}
+                />
+              </div>
               <Button
-                variant="outline"
-                onClick={() => {
-                  const lastPins = pins.filter((p) => lastGeneratedCodes.includes(p.pin_code));
-                  exportPins(lastPins.length > 0 ? lastPins : lastGeneratedCodes.map(code => {
-                    const found = pins.find(p => p.pin_code === code);
-                    return found || { pin_code: code, currency_type: newCurrencyType } as GmPackagePin;
-                  }));
-                }}
+                onClick={() => generatePins.mutate()}
+                disabled={generatePins.isPending}
               >
-                <Download className="w-4 h-4 mr-1" /> Exportar Últimos ({lastGeneratedCodes.length})
+                <Plus className="w-4 h-4 mr-1" /> Gerar {quantity > 1 ? `${quantity} PINs` : "PIN"}
               </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+              {lastGeneratedCodes.length > 0 && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const lastPins = pins.filter((p) => lastGeneratedCodes.includes(p.pin_code));
+                    exportPins(lastPins.length > 0 ? lastPins : lastGeneratedCodes.map(code => {
+                      const found = pins.find(p => p.pin_code === code);
+                      return found || { pin_code: code, currency_type: newCurrencyType } as GmPackagePin;
+                    }));
+                  }}
+                >
+                  <Download className="w-4 h-4 mr-1" /> Exportar Últimos ({lastGeneratedCodes.length})
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="py-6">
+            <p className="text-muted-foreground text-center">Você tem acesso somente para visualização. A geração de PINs é restrita.</p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tabs */}
       <Tabs defaultValue="available">
