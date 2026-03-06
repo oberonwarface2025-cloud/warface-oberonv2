@@ -1145,6 +1145,9 @@ const AdminPins = () => {
                           {pin.currency_type}
                         </Badge>
                       </TableCell>
+                      <TableCell className="font-mono font-bold">
+                        {getPinValue(pin.shop_plan_id, pin.currency_type)}
+                      </TableCell>
                       <TableCell className="font-mono">{pin.pin_code}</TableCell>
                       <TableCell>
                         {new Date(pin.created_at).toLocaleDateString("pt-BR")}
