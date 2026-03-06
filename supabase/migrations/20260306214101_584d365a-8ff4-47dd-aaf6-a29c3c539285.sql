@@ -1,0 +1,1 @@
+UPDATE shop_plans SET price = 150.00, updated_at = now() WHERE id = 'b430dcab-b892-4bc8-bfc9-b6fbf8a33a69' AND plan_type = 'sponsor_renewal';
