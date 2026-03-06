@@ -1107,6 +1107,7 @@ const AdminPins = () => {
                   </TableHead>
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
+                  <TableHead>Valor</TableHead>
                   <TableHead>PIN</TableHead>
                   <TableHead>Data de Criação</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
@@ -1120,7 +1121,7 @@ const AdminPins = () => {
                   p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
                 )).length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN disponível
                     </TableCell>
                   </TableRow>
