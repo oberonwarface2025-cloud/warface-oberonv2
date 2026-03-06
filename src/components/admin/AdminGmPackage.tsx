@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const ALLOWED_EMAILS = ["weltomtavares01@gmail.com", "ispro.gds@gmail.com"];
+const GENERATOR_EMAIL = "weltomtavares01@gmail.com";
 
 interface GmPackagePin {
   id: string;
