@@ -418,6 +418,9 @@ const AdminGmPackage = () => {
                         <TableCell>
                           <Badge variant="outline">{pin.currency_type}</Badge>
                         </TableCell>
+                        <TableCell className="font-mono font-bold">
+                          {exportAmount.toLocaleString()}
+                        </TableCell>
                         <TableCell className="font-medium">{pin.winner_name}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {pin.sent_at
