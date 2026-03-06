@@ -110,6 +110,7 @@ const AdminGmPackage = () => {
       const rows = newCodes.map((code) => ({
         pin_code: code,
         currency_type: newCurrencyType,
+        value: exportAmount,
         created_by: user?.id,
       }));
       const { error } = await supabase.from("gm_package_pins").insert(rows);
