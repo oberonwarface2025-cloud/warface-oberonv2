@@ -311,6 +311,7 @@ const AdminGmPackage = () => {
                     <TableRow>
                       <TableHead>PIN</TableHead>
                       <TableHead>Moeda</TableHead>
+                      <TableHead>Valor</TableHead>
                       <TableHead>Criado em</TableHead>
                       <TableHead>Ganhador</TableHead>
                       <TableHead className="w-24">Ações</TableHead>
@@ -327,6 +328,9 @@ const AdminGmPackage = () => {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">{pin.currency_type}</Badge>
+                        </TableCell>
+                        <TableCell className="font-mono font-bold">
+                          {exportAmount.toLocaleString()}
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {new Date(pin.created_at).toLocaleDateString("pt-BR")}
@@ -401,6 +405,7 @@ const AdminGmPackage = () => {
                     <TableRow>
                       <TableHead>PIN</TableHead>
                       <TableHead>Moeda</TableHead>
+                      <TableHead>Valor</TableHead>
                       <TableHead>Ganhador</TableHead>
                       <TableHead>Enviado em</TableHead>
                       <TableHead className="w-24">Ações</TableHead>
@@ -412,6 +417,9 @@ const AdminGmPackage = () => {
                         <TableCell className="font-mono">{pin.pin_code}</TableCell>
                         <TableCell>
                           <Badge variant="outline">{pin.currency_type}</Badge>
+                        </TableCell>
+                        <TableCell className="font-mono font-bold">
+                          {exportAmount.toLocaleString()}
                         </TableCell>
                         <TableCell className="font-medium">{pin.winner_name}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
