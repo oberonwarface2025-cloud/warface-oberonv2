@@ -1,0 +1,1 @@
+ALTER TABLE public.gm_package_pins ADD COLUMN value integer NOT NULL DEFAULT 0;

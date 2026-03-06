@@ -44,6 +44,7 @@ interface GmPackagePin {
   id: string;
   pin_code: string;
   currency_type: string;
+  value: number;
   winner_name: string | null;
   sent_at: string | null;
   created_at: string;
@@ -109,6 +110,7 @@ const AdminGmPackage = () => {
       const rows = newCodes.map((code) => ({
         pin_code: code,
         currency_type: newCurrencyType,
+        value: exportAmount,
         created_by: user?.id,
       }));
       const { error } = await supabase.from("gm_package_pins").insert(rows);
@@ -197,7 +199,8 @@ const AdminGmPackage = () => {
         yPosition = 20;
       }
       const code = getCurrencyCode(pin.currency_type);
-      const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${exportAmount}`;
+      const pinValue = pin.value || exportAmount;
+      const command = `/create_pin ${pin.pin_code} 1 /addmoney {0} ${code} ${pinValue}`;
       doc.text(command, marginLeft, yPosition);
       yPosition += lineHeight;
     });
@@ -330,7 +333,7 @@ const AdminGmPackage = () => {
                           <Badge variant="outline">{pin.currency_type}</Badge>
                         </TableCell>
                         <TableCell className="font-mono font-bold">
-                          {exportAmount.toLocaleString()}
+                          {(pin.value || 0).toLocaleString()}
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {new Date(pin.created_at).toLocaleDateString("pt-BR")}
@@ -419,7 +422,7 @@ const AdminGmPackage = () => {
                           <Badge variant="outline">{pin.currency_type}</Badge>
                         </TableCell>
                         <TableCell className="font-mono font-bold">
-                          {exportAmount.toLocaleString()}
+                          {(pin.value || 0).toLocaleString()}
                         </TableCell>
                         <TableCell className="font-medium">{pin.winner_name}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">

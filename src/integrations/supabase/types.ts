@@ -662,6 +662,7 @@ export type Database = {
           id: string
           pin_code: string
           sent_at: string | null
+          value: number
           winner_name: string | null
         }
         Insert: {
@@ -671,6 +672,7 @@ export type Database = {
           id?: string
           pin_code: string
           sent_at?: string | null
+          value?: number
           winner_name?: string | null
         }
         Update: {
@@ -680,6 +682,7 @@ export type Database = {
           id?: string
           pin_code?: string
           sent_at?: string | null
+          value?: number
           winner_name?: string | null
         }
         Relationships: []
