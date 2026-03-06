@@ -71,6 +71,7 @@ const AdminGmPackage = () => {
   };
 
   const isAllowed = user?.email && ALLOWED_EMAILS.includes(user.email);
+  const canGenerate = user?.email === GENERATOR_EMAIL;
 
   const { data: pins = [], isLoading } = useQuery({
     queryKey: ["gm-package-pins"],
