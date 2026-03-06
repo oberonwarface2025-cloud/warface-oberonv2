@@ -1277,6 +1277,7 @@ const AdminPins = () => {
                 <TableRow>
                   <TableHead>Pacote</TableHead>
                   <TableHead>Moeda</TableHead>
+                  <TableHead>Valor</TableHead>
                   <TableHead>PIN</TableHead>
                   <TableHead>Data de Criação</TableHead>
                 </TableRow>
@@ -1289,7 +1290,7 @@ const AdminPins = () => {
                   p.currency_type.toLowerCase().includes(searchTerm.toLowerCase())
                 )).length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                       Nenhum PIN de bonificação usado
                     </TableCell>
                   </TableRow>
