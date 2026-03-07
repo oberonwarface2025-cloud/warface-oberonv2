@@ -49,22 +49,7 @@ const forceOneTimeCacheReset = async () => {
   }
 };
 
-// Detect environment
-const PRIMARY_DOMAIN = "oberonproject.com.br";
-const currentHost = window.location.hostname;
-
-const isLocalhost = currentHost === "localhost" || currentHost === "127.0.0.1";
-const isLovablePreview = currentHost.includes("id-preview--") || currentHost.includes("lovableproject.com");
-const isPrimaryDomain = currentHost === PRIMARY_DOMAIN || currentHost === `www.${PRIMARY_DOMAIN}`;
-
-// Force all non-primary production hosts to canonical domain
-const shouldRedirectToPrimary = !isPrimaryDomain && !isLocalhost && !isLovablePreview;
-
-if (shouldRedirectToPrimary) {
-  window.location.replace(`https://${PRIMARY_DOMAIN}${window.location.pathname}${window.location.search}${window.location.hash}`);
-} else {
-  // Always render immediately, then clean up caches in background
-  createRoot(document.getElementById("root")!).render(<App />);
-  forceOneTimeCacheReset();
-  checkForUpdates();
-}
+// Always render the app - no JS redirects (use canonical tag for SEO instead)
+createRoot(document.getElementById("root")!).render(<App />);
+forceOneTimeCacheReset();
+checkForUpdates();
