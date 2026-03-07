@@ -1433,7 +1433,7 @@ const AdminSponsor = () => {
               </div>
               <div className="space-y-2">
                 <Label>Data de Vencimento</Label>
-                <Popover>
+                <Popover modal={true}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -1446,7 +1446,7 @@ const AdminSponsor = () => {
                       {editExpiresAt ? format(new Date(editExpiresAt + "T12:00:00"), "dd/MM/yyyy") : "Selecione a data"}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent className="w-auto p-0 z-[9999] pointer-events-auto" align="start" sideOffset={4} onOpenAutoFocus={(e) => e.preventDefault()}>
                     <Calendar
                       mode="single"
                       selected={editExpiresAt ? new Date(editExpiresAt + "T12:00:00") : undefined}
@@ -1460,7 +1460,7 @@ const AdminSponsor = () => {
                       }}
                       locale={ptBR}
                       initialFocus
-                      className={cn("p-3 pointer-events-auto")}
+                      className="p-3 pointer-events-auto"
                     />
                   </PopoverContent>
                 </Popover>
