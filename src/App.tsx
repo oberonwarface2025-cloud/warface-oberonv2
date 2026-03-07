@@ -46,6 +46,7 @@ const App = () => (
             <WinnerNotification />
             <RegistrationBonusPopup />
             <ChatWidget />
+            <VipRenewalPopup />
 
             <Routes>
               <Route path="/" element={<Index />} />
