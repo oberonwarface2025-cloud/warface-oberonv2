@@ -3,8 +3,8 @@ import App from "./App.tsx";
 import "./index.css";
 
 // Version indicator for debugging cache issues - INCREMENT THIS ON EACH DEPLOY
-const BUILD_VERSION = "2026-03-06-favicon-v8";
-const CACHE_RESET_VERSION = "2026-03-06-favicon-v8";
+const BUILD_VERSION = "2026-03-07-favicon-v9";
+const CACHE_RESET_VERSION = "2026-03-07-favicon-v9";
 const CACHE_RESET_KEY = "oberon_cache_reset_version";
 console.log("[Oberon Project] Build:", BUILD_VERSION, "| Host:", window.location.hostname);
 
