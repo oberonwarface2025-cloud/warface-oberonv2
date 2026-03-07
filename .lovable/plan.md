@@ -1,55 +1,41 @@
 
-# Plano: Validar Nick no Servidor do Jogo Antes de Permitir a Compra
 
-## Objetivo
-Quando o jogador digitar o nick no modal de confirmacao, o site vai consultar o servidor do jogo (mesmo endpoint que ja temos acesso) para verificar se o nick existe. Se o servidor retornar erro (jogador nao encontrado), a compra sera bloqueada ate o usuario digitar um nick valido.
+## Problema
 
-## Como vai funcionar
+O favicon aparece "quebrado" no Lovable porque:
+1. **Não há nenhum `<link rel="icon">` no `index.html`** -- foi removido em edições anteriores, então o navegador tenta `/favicon.ico` por padrão
+2. O `favicon.ico` é na verdade uma cópia do PNG (não é um ICO real), o que pode causar corrupção dependendo do navegador
+3. O `favicon.png` pode estar com dimensões incorretas -- o Google exige **exatamente 48x48px** para o favicon nos resultados de busca
 
-1. O usuario clica em "Comprar"
-2. O modal de confirmacao de nick aparece
-3. Ao clicar em "Confirmar Nick e Comprar", o sistema envia o nick para uma edge function que consulta o servidor do jogo
-4. Se o servidor confirmar que o jogador existe -> compra liberada
-5. Se o servidor retornar erro (nick nao encontrado) -> mensagem de erro aparece no modal e a compra fica bloqueada ate corrigir o nick
+## Tamanhos corretos
 
-## Detalhes Tecnicos
+| Arquivo | Tamanho | Uso |
+|---------|---------|-----|
+| `favicon.png` | **48x48 px** | Favicon do navegador + Google Search |
+| `pwa-192x192.png` | 192x192 px | PWA / Android |
+| `pwa-512x512.png` | 512x512 px | PWA splash / instalação |
 
-### 1. Criar Edge Function `validate-player-nick`
-- Vai buscar as configuracoes do servidor (`game_server_url`, `game_server_token`) da tabela `site_settings`
-- Faz uma requisicao POST ao servidor do jogo com o nick informado (endpoint `/validateplayer` ou similar derivado da URL base)
-- Retorna `{ valid: true }` se o jogador for encontrado, ou `{ valid: false, message: "Nick nao encontrado" }` se nao existir
-- Se o servidor estiver offline, permite a compra como fallback para nao bloquear vendas
+## Plano de correção definitiva
 
-### 2. Atualizar `NickVerificationModal.tsx`
-- Ao clicar em "Confirmar Nick e Comprar", chamar a edge function `validate-player-nick`
-- Se o nick for invalido, exibir mensagem de erro em vermelho dentro do modal (ex: "Jogador nao encontrado no servidor! Verifique o nick e tente novamente")
-- O botao so libera a compra quando o nick for validado com sucesso
-- Estado de loading enquanto valida
+### 1. Gerar `favicon.png` correto (48x48)
+- Redimensionar `oberon-icon.png` para exatamente **48x48 pixels** e salvar como `public/favicon.png`
+- Isso garante que o browser não tente decodificar uma imagem grande como favicon
 
-### 3. Registrar a nova edge function no `supabase/config.toml`
-- Adicionar `[functions.validate-player-nick]` com `verify_jwt = false`
+### 2. Remover `favicon.ico` completamente
+- Deletar `public/favicon.ico` (arquivo corrompido/fake)
+- Remover a linha de redirect `/favicon.ico → /favicon.png` do `_redirects`
 
-## Fluxo Visual
-
-```text
-[Usuario clica Comprar]
-        |
-        v
-[Modal de Nick aparece]
-        |
-        v
-[Digita o nick e clica Confirmar]
-        |
-        v
-[Edge Function consulta servidor do jogo]
-        |
-   +---------+---------+
-   |                   |
-   v                   v
-[Nick existe]     [Nick NAO existe]
-   |                   |
-   v                   v
-[Libera compra]   [Erro: "Jogador nao 
-                   encontrado! Corrija
-                   o nick"]
+### 3. Adicionar `<link rel="icon">` explícito no `index.html`
+- Adicionar dentro do `<head>`:
+```html
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">
 ```
+- Sem query strings, sem URLs absolutas -- path simples e direto
+
+### 4. Limpar referências desnecessárias
+- Manter o manifest sem o ícone 48x48 (manifest é para PWA, não favicon)
+- Manter `apple-touch-icon` apontando para `/pwa-192x192.png`
+
+### 5. Incrementar cache reset
+- Incrementar versão no `main.tsx` para `v14` para forçar limpeza
+
