@@ -1433,7 +1433,7 @@ const AdminSponsor = () => {
               </div>
               <div className="space-y-2">
                 <Label>Data de Vencimento</Label>
-                <Popover modal={true}>
+                <Popover>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -1443,13 +1443,13 @@ const AdminSponsor = () => {
                       )}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {editExpiresAt ? format(new Date(editExpiresAt + "T12:00:00"), "dd/MM/yyyy") : "Selecione a data"}
+                      {editExpiresAt ? format(new Date(`${editExpiresAt}T12:00:00`), "dd/MM/yyyy") : "Selecione a data"}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 z-[9999] pointer-events-auto" align="start" sideOffset={4} onOpenAutoFocus={(e) => e.preventDefault()}>
+                  <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
                     <Calendar
                       mode="single"
-                      selected={editExpiresAt ? new Date(editExpiresAt + "T12:00:00") : undefined}
+                      selected={editExpiresAt ? new Date(`${editExpiresAt}T12:00:00`) : undefined}
                       onSelect={(date) => {
                         if (date) {
                           const y = date.getFullYear();
@@ -1460,7 +1460,7 @@ const AdminSponsor = () => {
                       }}
                       locale={ptBR}
                       initialFocus
-                      className="p-3 pointer-events-auto"
+                      className={cn("p-3 pointer-events-auto")}
                     />
                   </PopoverContent>
                 </Popover>
@@ -1498,7 +1498,7 @@ const AdminSponsor = () => {
                 if (!editingSub || !editExpiresAt) return;
                 updateSubMutation.mutate({
                   id: editingSub.id,
-                  expires_at: new Date(editExpiresAt).toISOString(),
+                  expires_at: `${editExpiresAt}T12:00:00.000Z`,
                   status: editStatus,
                 });
               }}
