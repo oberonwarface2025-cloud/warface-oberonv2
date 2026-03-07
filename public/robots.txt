@@ -14,6 +14,6 @@ User-agent: *
 Allow: /
 
 # Canonical domain
-Host: https://oberonproject.com.br
+Host: oberonproject.com.br
 
 Sitemap: https://oberonproject.com.br/sitemap.xml
