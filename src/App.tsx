@@ -10,6 +10,7 @@ import { TermsNotice } from "@/components/TermsNotice";
 import RafflePopup from "@/components/RafflePopup";
 import WinnerNotification from "@/components/WinnerNotification";
 import RegistrationBonusPopup from "@/components/RegistrationBonusPopup";
+import VipRenewalPopup from "@/components/VipRenewalPopup";
 import { ChatWidget } from "@/components/ChatWidget";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
