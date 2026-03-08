@@ -422,7 +422,7 @@ const AdminRegistrationBonus = () => {
       const { data } = await supabase
         .from("profiles")
         .select("id, email, nick")
-        .ilike("email", `%${query}%`)
+        .or(`email.ilike.%${query}%,nick.ilike.%${query}%`)
         .limit(8);
       setEmailSuggestions(data || []);
       setShowSuggestions((data || []).length > 0);
