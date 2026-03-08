@@ -408,6 +408,64 @@ const AdminRegistrationBonus = () => {
     }
   };
 
+  const assignPinToUser = async (pinId: string) => {
+    if (!assignEmail.trim()) {
+      toast({ title: "Digite o email do usuário", variant: "destructive" });
+      return;
+    }
+    setAssigning(true);
+    try {
+      // Find user by email
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, email, nick")
+        .eq("email", assignEmail.trim().toLowerCase())
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+      if (!profile) {
+        toast({ title: "Usuário não encontrado", description: "Nenhuma conta com esse email.", variant: "destructive" });
+        setAssigning(false);
+        return;
+      }
+
+      // Mark pin as assigned
+      const { error: pinError } = await supabase
+        .from("registration_bonus_pins")
+        .update({
+          is_assigned: true,
+          assigned_to: profile.id,
+          assigned_at: new Date().toISOString(),
+        })
+        .eq("id", pinId);
+
+      if (pinError) throw pinError;
+
+      // Create user_registration_bonus record
+      const pin = pins.find(p => p.id === pinId);
+      await supabase.from("user_registration_bonus").insert({
+        user_id: profile.id,
+        pin_id: pinId,
+        nick: profile.nick || "",
+        claimed_at: new Date().toISOString(),
+        phone_verified: true,
+      });
+
+      toast({
+        title: "PIN atribuído!",
+        description: `PIN atribuído para ${profile.email} (${profile.nick || "sem nick"})`,
+      });
+
+      setAssignEmail("");
+      setAssigningPin(null);
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Erro ao atribuir", description: error.message, variant: "destructive" });
+    } finally {
+      setAssigning(false);
+    }
+  };
+
   const exportBonusPinsToPDF = () => {
     let availableForExport = pins.filter(p => !p.is_assigned);
     
