@@ -842,17 +842,57 @@ const AdminRegistrationBonus = () => {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(pin.pin_code)}>
-                              <Copy className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => deletePin(pin.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
+                            {assigningPin === pin.id ? (
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  type="email"
+                                  placeholder="email@exemplo.com"
+                                  value={assignEmail}
+                                  onChange={(e) => setAssignEmail(e.target.value)}
+                                  className="h-8 w-48 text-xs"
+                                  onKeyDown={(e) => e.key === "Enter" && assignPinToUser(pin.id)}
+                                />
+                                <Button
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => assignPinToUser(pin.id)}
+                                  disabled={assigning}
+                                >
+                                  {assigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => { setAssigningPin(null); setAssignEmail(""); }}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  title="Atribuir a usuário"
+                                  onClick={() => { setAssigningPin(pin.id); setAssignEmail(""); }}
+                                >
+                                  <User className="w-4 h-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copyToClipboard(pin.pin_code)}>
+                                  <Copy className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-destructive hover:text-destructive"
+                                  onClick={() => deletePin(pin.id)}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
