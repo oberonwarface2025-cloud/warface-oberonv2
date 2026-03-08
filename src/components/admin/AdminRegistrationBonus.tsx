@@ -411,6 +411,38 @@ const AdminRegistrationBonus = () => {
     }
   };
 
+  const searchEmails = async (query: string) => {
+    if (query.length < 2) {
+      setEmailSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+    setSearchingEmails(true);
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("id, email, nick")
+        .ilike("email", `%${query}%`)
+        .limit(8);
+      setEmailSuggestions(data || []);
+      setShowSuggestions((data || []).length > 0);
+    } catch {
+      setEmailSuggestions([]);
+    } finally {
+      setSearchingEmails(false);
+    }
+  };
+
+  const handleEmailChange = (value: string) => {
+    setAssignEmail(value);
+    searchEmails(value);
+  };
+
+  const selectSuggestion = (email: string) => {
+    setAssignEmail(email);
+    setShowSuggestions(false);
+  };
+
   const assignPinToUser = async (pinId: string) => {
     if (!assignEmail.trim()) {
       toast({ title: "Digite o email do usuário", variant: "destructive" });
