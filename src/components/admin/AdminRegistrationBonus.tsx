@@ -172,7 +172,7 @@ const AdminRegistrationBonus = () => {
   const [assigning, setAssigning] = useState(false);
   const [emailSuggestions, setEmailSuggestions] = useState<Array<{ id: string; email: string; nick: string | null }>>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [searchingEmails, setSearchingEmails] = useState(false);
+  const [userSearchQuery, setUserSearchQuery] = useState("");
 
   useEffect(() => {
     fetchData();
