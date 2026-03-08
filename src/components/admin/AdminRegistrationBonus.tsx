@@ -882,7 +882,7 @@ const AdminRegistrationBonus = () => {
                               <div className="relative">
                                 <Input
                                   type="email"
-                                  placeholder="email@exemplo.com"
+                                  placeholder="Email ou nick..."
                                   value={assignEmail}
                                   onChange={(e) => handleEmailChange(e.target.value)}
                                   onFocus={() => emailSuggestions.length > 0 && setShowSuggestions(true)}
