@@ -162,8 +162,8 @@ const AdminUsers = () => {
         from += pageSize;
       }
 
-      const usersWithRoles = profiles?.map((profile) => {
-        const userRole = roles?.find((r) => r.user_id === profile.id);
+      const usersWithRoles = allProfiles?.map((profile) => {
+        const userRole = allRoles?.find((r) => r.user_id === profile.id);
         return {
           ...profile,
           role: userRole?.role || "user",
