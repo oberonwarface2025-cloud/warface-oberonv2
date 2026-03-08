@@ -1067,7 +1067,7 @@ const AdminRegistrationBonus = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {userBonuses.map((bonus) => (
+                    {filtered.map((bonus) => (
                       <TableRow key={bonus.id}>
                         <TableCell className="font-medium">
                           {bonus.profiles?.nick || "—"}
@@ -1118,7 +1118,8 @@ const AdminRegistrationBonus = () => {
                     ))}
                   </TableBody>
                 </Table>
-              )}
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
