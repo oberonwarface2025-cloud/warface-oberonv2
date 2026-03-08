@@ -879,14 +879,39 @@ const AdminRegistrationBonus = () => {
                           <div className="flex items-center justify-end gap-2">
                             {assigningPin === pin.id ? (
                               <div className="flex items-center gap-2">
+                              <div className="relative">
                                 <Input
                                   type="email"
                                   placeholder="email@exemplo.com"
                                   value={assignEmail}
-                                  onChange={(e) => setAssignEmail(e.target.value)}
-                                  className="h-8 w-48 text-xs"
+                                  onChange={(e) => handleEmailChange(e.target.value)}
+                                  onFocus={() => emailSuggestions.length > 0 && setShowSuggestions(true)}
+                                  onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                                  className="h-8 w-56 text-xs"
                                   onKeyDown={(e) => e.key === "Enter" && assignPinToUser(pin.id)}
+                                  autoComplete="off"
                                 />
+                                {showSuggestions && emailSuggestions.length > 0 && (
+                                  <div className="absolute z-50 top-full mt-1 w-72 bg-popover border border-border rounded-md shadow-lg max-h-48 overflow-y-auto">
+                                    {emailSuggestions.map((s) => (
+                                      <button
+                                        key={s.id}
+                                        type="button"
+                                        className="w-full text-left px-3 py-2 text-xs hover:bg-accent hover:text-accent-foreground flex flex-col"
+                                        onMouseDown={(e) => { e.preventDefault(); selectSuggestion(s.email); }}
+                                      >
+                                        <span className="font-medium truncate">{s.email}</span>
+                                        {s.nick && <span className="text-muted-foreground">Nick: {s.nick}</span>}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                                {searchingEmails && (
+                                  <div className="absolute right-2 top-1/2 -translate-y-1/2">
+                                    <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                                  </div>
+                                )}
+                              </div>
                                 <Button
                                   size="sm"
                                   className="h-8"
