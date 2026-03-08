@@ -422,7 +422,7 @@ const AdminRegistrationBonus = () => {
       const { data } = await supabase
         .from("profiles")
         .select("id, email, nick")
-        .ilike("email", `%${query}%`)
+        .or(`email.ilike.%${query}%,nick.ilike.%${query}%`)
         .limit(8);
       setEmailSuggestions(data || []);
       setShowSuggestions((data || []).length > 0);
@@ -882,7 +882,7 @@ const AdminRegistrationBonus = () => {
                               <div className="relative">
                                 <Input
                                   type="email"
-                                  placeholder="email@exemplo.com"
+                                  placeholder="Email ou nick..."
                                   value={assignEmail}
                                   onChange={(e) => handleEmailChange(e.target.value)}
                                   onFocus={() => emailSuggestions.length > 0 && setShowSuggestions(true)}
