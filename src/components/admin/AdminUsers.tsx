@@ -130,18 +130,37 @@ const AdminUsers = () => {
 
   const fetchUsers = async () => {
     try {
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("*")
-        .order("created_at", { ascending: false });
+      // Fetch all profiles with pagination to bypass 1000 row limit
+      let allProfiles: any[] = [];
+      let from = 0;
+      const pageSize = 1000;
+      while (true) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        allProfiles = allProfiles.concat(data);
+        if (data.length < pageSize) break;
+        from += pageSize;
+      }
 
-      if (profilesError) throw profilesError;
-
-      const { data: roles, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("user_id, role, financial_access, raffle_access, allowed_categories");
-
-      if (rolesError) throw rolesError;
+      // Fetch all roles with pagination
+      let allRoles: any[] = [];
+      from = 0;
+      while (true) {
+        const { data, error } = await supabase
+          .from("user_roles")
+          .select("user_id, role, financial_access, raffle_access, allowed_categories")
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        allRoles = allRoles.concat(data);
+        if (data.length < pageSize) break;
+        from += pageSize;
+      }
 
       const usersWithRoles = profiles?.map((profile) => {
         const userRole = roles?.find((r) => r.user_id === profile.id);
