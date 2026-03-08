@@ -173,6 +173,7 @@ const AdminRegistrationBonus = () => {
   const [emailSuggestions, setEmailSuggestions] = useState<Array<{ id: string; email: string; nick: string | null }>>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchingEmails, setSearchingEmails] = useState(false);
+  const [userSearchQuery, setUserSearchQuery] = useState("");
 
   useEffect(() => {
     fetchData();
@@ -691,7 +692,7 @@ const AdminRegistrationBonus = () => {
       </Card>
 
       {/* Tabs */}
-      <Tabs defaultValue="pins" className="space-y-4">
+      <Tabs defaultValue="users" className="space-y-4">
         <div className="flex items-center justify-between">
           <TabsList>
             <TabsTrigger value="pins">PINs de Bônus</TabsTrigger>
@@ -1020,18 +1021,40 @@ const AdminRegistrationBonus = () => {
         <TabsContent value="users">
           <Card>
             <CardHeader>
-              <CardTitle>Usuários que Receberam Bônus</CardTitle>
-              <CardDescription>
-                Histórico de bônus atribuídos e status de verificação
-              </CardDescription>
+              <div className="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                  <CardTitle>Usuários que Receberam Bônus</CardTitle>
+                  <CardDescription>
+                    Histórico de bônus atribuídos e status de verificação
+                  </CardDescription>
+                </div>
+                <Input
+                  placeholder="Pesquisar por nick ou email..."
+                  value={userSearchQuery}
+                  onChange={(e) => setUserSearchQuery(e.target.value)}
+                  className="w-64"
+                />
+              </div>
             </CardHeader>
             <CardContent>
-              {userBonuses.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <User className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Nenhum usuário recebeu bônus ainda</p>
-                </div>
-              ) : (
+              {(() => {
+                const query = userSearchQuery.toLowerCase().trim();
+                const filtered = query
+                  ? userBonuses.filter(b =>
+                      (b.profiles?.nick || "").toLowerCase().includes(query) ||
+                      (b.profiles?.email || "").toLowerCase().includes(query)
+                    )
+                  : userBonuses;
+
+                if (filtered.length === 0) {
+                  return (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <User className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>{query ? "Nenhum usuário encontrado com essa busca" : "Nenhum usuário recebeu bônus ainda"}</p>
+                    </div>
+                  );
+                }
+                return (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1044,7 +1067,7 @@ const AdminRegistrationBonus = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {userBonuses.map((bonus) => (
+                    {filtered.map((bonus) => (
                       <TableRow key={bonus.id}>
                         <TableCell className="font-medium">
                           {bonus.profiles?.nick || "—"}
@@ -1095,7 +1118,8 @@ const AdminRegistrationBonus = () => {
                     ))}
                   </TableBody>
                 </Table>
-              )}
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
