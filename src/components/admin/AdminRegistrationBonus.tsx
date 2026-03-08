@@ -167,6 +167,9 @@ const AdminRegistrationBonus = () => {
   const [selectedPins, setSelectedPins] = useState<Set<string>>(new Set());
   const [deletingSelected, setDeletingSelected] = useState(false);
   const [exportDate, setExportDate] = useState<Date | undefined>(undefined);
+  const [assignEmail, setAssignEmail] = useState("");
+  const [assigningPin, setAssigningPin] = useState<string | null>(null);
+  const [assigning, setAssigning] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -402,6 +405,64 @@ const AdminRegistrationBonus = () => {
       toast({ title: "Erro ao remover", description: error.message, variant: "destructive" });
     } finally {
       setDeletingSelected(false);
+    }
+  };
+
+  const assignPinToUser = async (pinId: string) => {
+    if (!assignEmail.trim()) {
+      toast({ title: "Digite o email do usuário", variant: "destructive" });
+      return;
+    }
+    setAssigning(true);
+    try {
+      // Find user by email
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, email, nick")
+        .eq("email", assignEmail.trim().toLowerCase())
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+      if (!profile) {
+        toast({ title: "Usuário não encontrado", description: "Nenhuma conta com esse email.", variant: "destructive" });
+        setAssigning(false);
+        return;
+      }
+
+      // Mark pin as assigned
+      const { error: pinError } = await supabase
+        .from("registration_bonus_pins")
+        .update({
+          is_assigned: true,
+          assigned_to: profile.id,
+          assigned_at: new Date().toISOString(),
+        })
+        .eq("id", pinId);
+
+      if (pinError) throw pinError;
+
+      // Create user_registration_bonus record
+      const pin = pins.find(p => p.id === pinId);
+      await supabase.from("user_registration_bonus").insert({
+        user_id: profile.id,
+        pin_id: pinId,
+        nick: profile.nick || "",
+        claimed_at: new Date().toISOString(),
+        phone_verified: true,
+      });
+
+      toast({
+        title: "PIN atribuído!",
+        description: `PIN atribuído para ${profile.email} (${profile.nick || "sem nick"})`,
+      });
+
+      setAssignEmail("");
+      setAssigningPin(null);
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Erro ao atribuir", description: error.message, variant: "destructive" });
+    } finally {
+      setAssigning(false);
     }
   };
 
@@ -781,17 +842,57 @@ const AdminRegistrationBonus = () => {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(pin.pin_code)}>
-                              <Copy className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => deletePin(pin.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
+                            {assigningPin === pin.id ? (
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  type="email"
+                                  placeholder="email@exemplo.com"
+                                  value={assignEmail}
+                                  onChange={(e) => setAssignEmail(e.target.value)}
+                                  className="h-8 w-48 text-xs"
+                                  onKeyDown={(e) => e.key === "Enter" && assignPinToUser(pin.id)}
+                                />
+                                <Button
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => assignPinToUser(pin.id)}
+                                  disabled={assigning}
+                                >
+                                  {assigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => { setAssigningPin(null); setAssignEmail(""); }}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  title="Atribuir a usuário"
+                                  onClick={() => { setAssigningPin(pin.id); setAssignEmail(""); }}
+                                >
+                                  <User className="w-4 h-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copyToClipboard(pin.pin_code)}>
+                                  <Copy className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-destructive hover:text-destructive"
+                                  onClick={() => deletePin(pin.id)}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
