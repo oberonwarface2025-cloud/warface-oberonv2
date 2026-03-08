@@ -692,7 +692,7 @@ const AdminRegistrationBonus = () => {
       </Card>
 
       {/* Tabs */}
-      <Tabs defaultValue="pins" className="space-y-4">
+      <Tabs defaultValue="users" className="space-y-4">
         <div className="flex items-center justify-between">
           <TabsList>
             <TabsTrigger value="pins">PINs de Bônus</TabsTrigger>
