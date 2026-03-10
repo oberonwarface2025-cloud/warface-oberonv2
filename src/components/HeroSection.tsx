@@ -1,6 +1,7 @@
-import { Download, Play, Target, Crosshair, Map, Server, ArrowRightLeft } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
+import partnerLogo from "@/assets/partner-logo.png";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +26,8 @@ const HeroSection = () => {
     maps: "50+",
     uptime: "24/7"
   });
+  const [partnerEnabled, setPartnerEnabled] = useState(false);
+  const [partnerUrl, setPartnerUrl] = useState("");
   const { theme } = useTheme();
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -45,6 +48,8 @@ const HeroSection = () => {
           if (item.key === "stat_players") setStats(s => ({ ...s, players: item.value }));
           if (item.key === "stat_battles") setStats(s => ({ ...s, weapons: item.value }));
           if (item.key === "stat_years") setStats(s => ({ ...s, maps: item.value }));
+          if (item.key === "partner_enabled") setPartnerEnabled(item.value === "true");
+          if (item.key === "partner_url") setPartnerUrl(item.value);
         });
       }
       setLoading(false);
@@ -181,6 +186,22 @@ const HeroSection = () => {
             }`}>
               {isFuturista ? t("hero.desc_futurista") : t("hero.desc_default")}
             </p>
+
+            {/* Partnership Badge */}
+            {partnerEnabled && (
+              <div className="flex items-center gap-3 animate-[fadeInUp_0.8s_ease-out_0.5s_both]">
+                <span className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Em parceria com</span>
+                <a 
+                  href={partnerUrl || "#"} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/30 bg-background/40 backdrop-blur-sm hover:bg-primary/10 hover:border-primary/60 transition-all duration-300 group"
+                >
+                  <img src={partnerLogo} alt="Fãs de Warface" className="h-6 w-auto" />
+                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </a>
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-4 animate-[fadeInUp_0.8s_ease-out_0.6s_both]">
               <Button

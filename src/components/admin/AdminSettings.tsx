@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck, Package, Cpu, Bot } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck, Package, Cpu, Bot, Handshake } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +33,8 @@ interface SiteSettings {
   game_server_activation_enabled: string;
   show_pin_after_purchase: string;
   youtube_channel_id: string;
+  partner_enabled: string;
+  partner_url: string;
 }
 
 const AdminSettings = () => {
@@ -59,6 +61,8 @@ const AdminSettings = () => {
     game_server_activation_enabled: "false",
     show_pin_after_purchase: "true",
     youtube_channel_id: "",
+    partner_enabled: "false",
+    partner_url: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -128,6 +132,8 @@ const AdminSettings = () => {
         game_server_activation_enabled: "false",
         show_pin_after_purchase: "true",
         youtube_channel_id: "",
+        partner_enabled: "false",
+        partner_url: "",
       };
 
       data?.forEach((item) => {
@@ -1139,6 +1145,49 @@ const AdminSettings = () => {
               </div>
             </>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Partnership Card */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Handshake className="w-5 h-5" />
+            Parceria
+          </CardTitle>
+          <CardDescription>
+            Gerencie a parceria exibida na página inicial
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${settings.partner_enabled === "true" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+              <span className="font-medium">
+                {settings.partner_enabled === "true" ? "Parceria Ativa" : "Parceria Desativada"}
+              </span>
+            </div>
+            <Switch
+              checked={settings.partner_enabled === "true"}
+              onCheckedChange={async (checked) => {
+                const newVal = checked ? "true" : "false";
+                setSettings({ ...settings, partner_enabled: newVal });
+                await saveSetting("partner_enabled", newVal);
+                toast({
+                  title: "Parceria atualizada!",
+                  description: checked ? "Parceria ativada na página inicial." : "Parceria desativada.",
+                });
+              }}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>URL do Site do Parceiro</Label>
+            <Input
+              value={settings.partner_url}
+              onChange={(e) => setSettings({ ...settings, partner_url: e.target.value })}
+              placeholder="https://exemplo.com"
+            />
+          </div>
         </CardContent>
       </Card>
 
