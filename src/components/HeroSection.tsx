@@ -26,6 +26,8 @@ const HeroSection = () => {
     maps: "50+",
     uptime: "24/7"
   });
+  const [partnerEnabled, setPartnerEnabled] = useState(false);
+  const [partnerUrl, setPartnerUrl] = useState("");
   const { theme } = useTheme();
   const { t } = useLanguage();
   const navigate = useNavigate();
