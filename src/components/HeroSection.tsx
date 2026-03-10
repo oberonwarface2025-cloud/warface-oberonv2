@@ -48,6 +48,8 @@ const HeroSection = () => {
           if (item.key === "stat_players") setStats(s => ({ ...s, players: item.value }));
           if (item.key === "stat_battles") setStats(s => ({ ...s, weapons: item.value }));
           if (item.key === "stat_years") setStats(s => ({ ...s, maps: item.value }));
+          if (item.key === "partner_enabled") setPartnerEnabled(item.value === "true");
+          if (item.key === "partner_url") setPartnerUrl(item.value);
         });
       }
       setLoading(false);
