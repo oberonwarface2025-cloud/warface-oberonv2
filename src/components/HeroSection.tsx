@@ -180,16 +180,10 @@ const HeroSection = () => {
                 PROJECT
               </span>
             </h1>
-            
-            <p className={`text-lg md:text-xl mb-8 max-w-lg animate-[fadeInUp_0.8s_ease-out_0.4s_both] ${
-              isFuturista ? "text-foreground/80" : "text-muted-foreground"
-            }`}>
-              {isFuturista ? t("hero.desc_futurista") : t("hero.desc_default")}
-            </p>
 
             {/* Partnership Badge */}
             {partnerEnabled && (
-              <div className="flex items-center gap-3 animate-[fadeInUp_0.8s_ease-out_0.5s_both]">
+              <div className="flex items-center gap-3 mb-4 animate-[fadeInUp_0.8s_ease-out_0.35s_both]">
                 <span className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Em parceria com</span>
                 <a 
                   href={partnerUrl || "#"} 
@@ -202,6 +196,12 @@ const HeroSection = () => {
                 </a>
               </div>
             )}
+            
+            <p className={`text-lg md:text-xl mb-8 max-w-lg animate-[fadeInUp_0.8s_ease-out_0.4s_both] ${
+              isFuturista ? "text-foreground/80" : "text-muted-foreground"
+            }`}>
+              {isFuturista ? t("hero.desc_futurista") : t("hero.desc_default")}
+            </p>
 
             <div className="flex flex-col sm:flex-row gap-4 animate-[fadeInUp_0.8s_ease-out_0.6s_both]">
               <Button
