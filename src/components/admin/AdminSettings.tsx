@@ -33,6 +33,8 @@ interface SiteSettings {
   game_server_activation_enabled: string;
   show_pin_after_purchase: string;
   youtube_channel_id: string;
+  partner_enabled: string;
+  partner_url: string;
 }
 
 const AdminSettings = () => {
