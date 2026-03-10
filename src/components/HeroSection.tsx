@@ -1,6 +1,7 @@
-import { Download, Play, Target, Crosshair, Map, Server, ArrowRightLeft } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import heroImage from "@/assets/warface-hero.jpg";
+import partnerLogo from "@/assets/partner-logo.png";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";

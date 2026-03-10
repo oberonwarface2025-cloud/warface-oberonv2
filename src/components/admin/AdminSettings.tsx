@@ -1148,6 +1148,49 @@ const AdminSettings = () => {
         </CardContent>
       </Card>
 
+      {/* Partnership Card */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Handshake className="w-5 h-5" />
+            Parceria
+          </CardTitle>
+          <CardDescription>
+            Gerencie a parceria exibida na página inicial
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${settings.partner_enabled === "true" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+              <span className="font-medium">
+                {settings.partner_enabled === "true" ? "Parceria Ativa" : "Parceria Desativada"}
+              </span>
+            </div>
+            <Switch
+              checked={settings.partner_enabled === "true"}
+              onCheckedChange={async (checked) => {
+                const newVal = checked ? "true" : "false";
+                setSettings({ ...settings, partner_enabled: newVal });
+                await saveSetting("partner_enabled", newVal);
+                toast({
+                  title: "Parceria atualizada!",
+                  description: checked ? "Parceria ativada na página inicial." : "Parceria desativada.",
+                });
+              }}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>URL do Site do Parceiro</Label>
+            <Input
+              value={settings.partner_url}
+              onChange={(e) => setSettings({ ...settings, partner_url: e.target.value })}
+              placeholder="https://exemplo.com"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="flex justify-end">
         <Button onClick={saveAllSettings} disabled={saving} className="gap-2">
           <Save className="w-4 h-4" />
