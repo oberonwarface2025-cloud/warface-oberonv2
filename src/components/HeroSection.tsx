@@ -187,6 +187,22 @@ const HeroSection = () => {
               {isFuturista ? t("hero.desc_futurista") : t("hero.desc_default")}
             </p>
 
+            {/* Partnership Badge */}
+            {partnerEnabled && (
+              <div className="flex items-center gap-3 animate-[fadeInUp_0.8s_ease-out_0.5s_both]">
+                <span className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Em parceria com</span>
+                <a 
+                  href={partnerUrl || "#"} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/30 bg-background/40 backdrop-blur-sm hover:bg-primary/10 hover:border-primary/60 transition-all duration-300 group"
+                >
+                  <img src={partnerLogo} alt="Fãs de Warface" className="h-6 w-auto" />
+                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </a>
+              </div>
+            )}
+
             <div className="flex flex-col sm:flex-row gap-4 animate-[fadeInUp_0.8s_ease-out_0.6s_both]">
               <Button
                 size="lg"
