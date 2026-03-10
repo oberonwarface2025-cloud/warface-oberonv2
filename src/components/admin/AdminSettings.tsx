@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck, Package, Cpu, Bot } from "lucide-react";
+import { Save, Image, Video, BarChart3, Upload, Loader2, Server, CreditCard, Eye, EyeOff, Lock, ShieldCheck, Package, Cpu, Bot, Handshake } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
