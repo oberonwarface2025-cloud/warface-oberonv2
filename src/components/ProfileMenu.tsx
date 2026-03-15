@@ -102,7 +102,7 @@ const ProfileMenu = () => {
         <div className="p-4 flex items-center gap-3">
           <Avatar className="h-12 w-12 border-2 border-primary/40">
             <AvatarFallback className="bg-primary/20 text-primary font-bold font-rajdhani text-lg">
-              {initials}
+              {firstLetter}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
