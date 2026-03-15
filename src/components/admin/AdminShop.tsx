@@ -26,6 +26,7 @@ interface ShopPlan {
   order_index: number;
   has_permanent_weapons: boolean;
   weapon_count: number;
+  temp_weapon_count: number;
   auto_activate: boolean;
   admin_only: boolean;
 }
@@ -111,6 +112,7 @@ const AdminShop = () => {
     order_index: "0",
     has_permanent_weapons: false,
     weapon_count: "1",
+    temp_weapon_count: "0",
     auto_activate: false,
     admin_only: false,
   });
@@ -360,6 +362,7 @@ const AdminShop = () => {
         order_index: parseInt(formData.order_index) || 0,
         has_permanent_weapons: formData.has_permanent_weapons,
         weapon_count: formData.has_permanent_weapons ? parseInt(formData.weapon_count) || 1 : 0,
+        temp_weapon_count: formData.has_permanent_weapons ? parseInt(formData.temp_weapon_count) || 0 : 0,
         auto_activate: formData.auto_activate,
         admin_only: formData.admin_only,
       };
@@ -414,6 +417,7 @@ const AdminShop = () => {
       order_index: plan.order_index.toString(),
       has_permanent_weapons: plan.has_permanent_weapons || false,
       weapon_count: (plan.weapon_count || 1).toString(),
+      temp_weapon_count: ((plan as any).temp_weapon_count || 0).toString(),
       auto_activate: plan.auto_activate || false,
       admin_only: plan.admin_only || false,
     });
@@ -449,6 +453,7 @@ const AdminShop = () => {
       order_index: "0",
       has_permanent_weapons: false,
       weapon_count: "1",
+      temp_weapon_count: "0",
       auto_activate: false,
       admin_only: false,
     });
@@ -925,21 +930,39 @@ const AdminShop = () => {
                       </Label>
                     </div>
                     {formData.has_permanent_weapons && (
-                      <div>
-                        <Label htmlFor="weapon_count">Quantidade de Armas</Label>
-                        <Input
-                          id="weapon_count"
-                          type="number"
-                          min="1"
-                          value={formData.weapon_count}
-                          onChange={(e) =>
-                            setFormData({ ...formData, weapon_count: e.target.value })
-                          }
-                          placeholder="1"
-                        />
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Quantas armas o usuário pode escolher
-                        </p>
+                      <div className="space-y-3">
+                        <div>
+                          <Label htmlFor="weapon_count">Armas Permanentes</Label>
+                          <Input
+                            id="weapon_count"
+                            type="number"
+                            min="0"
+                            value={formData.weapon_count}
+                            onChange={(e) =>
+                              setFormData({ ...formData, weapon_count: e.target.value })
+                            }
+                            placeholder="1"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Quantas armas permanentes o usuário pode escolher
+                          </p>
+                        </div>
+                        <div>
+                          <Label htmlFor="temp_weapon_count">Armas Temporárias</Label>
+                          <Input
+                            id="temp_weapon_count"
+                            type="number"
+                            min="0"
+                            value={formData.temp_weapon_count}
+                            onChange={(e) =>
+                              setFormData({ ...formData, temp_weapon_count: e.target.value })
+                            }
+                            placeholder="0"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Quantas armas temporárias o usuário pode escolher
+                          </p>
+                        </div>
                       </div>
                     )}
                   </div>
