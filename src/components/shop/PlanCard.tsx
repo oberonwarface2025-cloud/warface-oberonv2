@@ -211,6 +211,9 @@ export const PlanCard = ({
             </div>
           )}
 
+          {/* Spacer to push price/buttons to bottom */}
+          <div className="flex-1" />
+
           {/* Price Section */}
           <div className={`text-center mb-3 py-3 rounded-xl ${
             isCombat 
