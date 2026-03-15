@@ -362,6 +362,7 @@ const AdminShop = () => {
         order_index: parseInt(formData.order_index) || 0,
         has_permanent_weapons: formData.has_permanent_weapons,
         weapon_count: formData.has_permanent_weapons ? parseInt(formData.weapon_count) || 1 : 0,
+        temp_weapon_count: formData.has_permanent_weapons ? parseInt(formData.temp_weapon_count) || 0 : 0,
         auto_activate: formData.auto_activate,
         admin_only: formData.admin_only,
       };
