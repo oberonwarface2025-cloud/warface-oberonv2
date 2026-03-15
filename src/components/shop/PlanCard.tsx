@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { 
   Coins, Crown, Star, QrCode, AlertTriangle, Sword, 
-  Zap, Flame, Trophy, Diamond, Sparkles
+  Zap, Flame, Trophy, Diamond, Sparkles, Info
 } from "lucide-react";
 import { GpIcon } from "@/components/icons/GpIcon";
 interface ShopPlan {
@@ -53,6 +54,8 @@ export const PlanCard = ({
   const { theme } = useTheme();
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
+
+  const [showDesc, setShowDesc] = useState(false);
 
   const Icon = PLAN_ICONS[index % PLAN_ICONS.length];
   const gradient = PLAN_GRADIENTS[index % PLAN_GRADIENTS.length];
@@ -152,13 +155,24 @@ export const PlanCard = ({
               {plan.name}
             </h3>
             {plan.description && (
-              <div className="mt-2 bg-muted/30 rounded-lg p-2 border border-border/30">
-                <pre className="whitespace-pre-wrap text-[11px] text-muted-foreground font-rajdhani leading-relaxed font-sans text-left">
-                  {plan.description}
-                </pre>
-              </div>
+              <button
+                onClick={(e) => { e.stopPropagation(); setShowDesc(!showDesc); }}
+                className="mt-1 inline-flex items-center gap-1 text-[10px] text-primary/70 hover:text-primary font-rajdhani transition-colors"
+              >
+                <Info className="w-3 h-3" />
+                {showDesc ? "Ocultar detalhes" : "Ver detalhes"}
+              </button>
             )}
           </div>
+
+          {/* Expandable Description */}
+          {plan.description && showDesc && (
+            <div className="mb-3 bg-muted/30 rounded-lg p-2.5 border border-border/30 animate-fade-in">
+              <pre className="whitespace-pre-wrap text-[11px] text-muted-foreground font-rajdhani leading-relaxed font-sans text-left">
+                {plan.description}
+              </pre>
+            </div>
+          )}
 
           {/* Currency Display */}
           <div className="relative mb-3">
