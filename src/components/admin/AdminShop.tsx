@@ -112,6 +112,7 @@ const AdminShop = () => {
     order_index: "0",
     has_permanent_weapons: false,
     weapon_count: "1",
+    temp_weapon_count: "0",
     auto_activate: false,
     admin_only: false,
   });
