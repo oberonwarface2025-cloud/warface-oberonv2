@@ -95,7 +95,7 @@ const AdminPrizeRoom = () => {
   const [drawHistory, setDrawHistory] = useState<DrawWinner[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [excludeWinners, setExcludeWinners] = useState(true);
-  const drawIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const drawIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     fetchSessions();

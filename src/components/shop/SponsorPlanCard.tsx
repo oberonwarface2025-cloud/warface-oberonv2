@@ -92,7 +92,7 @@ export const SponsorPlanCard = ({
             </div>
 
             {/* Pricing - Two values */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {plan.activation_price && plan.activation_price > 0 && (
                 <div className="bg-gradient-to-br from-amber-500/20 to-orange-500/10 rounded-xl p-3 border border-amber-500/30">
                   <div className="text-[10px] text-amber-300/70 uppercase tracking-wider font-rajdhani mb-1">
@@ -100,7 +100,7 @@ export const SponsorPlanCard = ({
                   </div>
                   <div className="flex items-baseline gap-1">
                     <span className="text-xs text-amber-300 font-rajdhani">R$</span>
-                    <span className="text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+                    <span className="text-xl sm:text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
                       {Number(plan.activation_price).toFixed(0)}
                     </span>
                   </div>
@@ -112,7 +112,7 @@ export const SponsorPlanCard = ({
                 </div>
                 <div className="flex items-baseline gap-1">
                   <span className="text-xs text-green-300 font-rajdhani">R$</span>
-                  <span className="text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-300">
+                  <span className="text-xl sm:text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-300">
                     {Number(plan.price).toFixed(0)}
                   </span>
                   <span className="text-green-300/60 text-xs font-rajdhani">/mês</span>
