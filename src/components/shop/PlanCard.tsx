@@ -152,9 +152,11 @@ export const PlanCard = ({
               {plan.name}
             </h3>
             {plan.description && (
-              <p className="text-xs text-muted-foreground line-clamp-2 font-rajdhani leading-relaxed">
-                {plan.description}
-              </p>
+              <div className="mt-2 bg-muted/30 rounded-lg p-2 border border-border/30">
+                <pre className="whitespace-pre-wrap text-[11px] text-muted-foreground font-rajdhani leading-relaxed font-sans text-left">
+                  {plan.description}
+                </pre>
+              </div>
             )}
           </div>
 
