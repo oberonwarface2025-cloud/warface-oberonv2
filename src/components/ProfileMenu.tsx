@@ -82,7 +82,8 @@ const ProfileMenu = () => {
 
   if (!user || !profile) return null;
 
-  const initials = (profile.nick || profile.email || "U").charAt(0).toUpperCase();
+  const rawName = profile.nick || profile.email || "U";
+  const firstLetter = rawName.match(/[a-zA-ZÀ-ÿ]/)?.[0]?.toUpperCase() || "U";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -90,7 +91,7 @@ const ProfileMenu = () => {
         <button className="relative group">
           <Avatar className="h-8 w-8 border-2 border-primary/50 hover:border-primary transition-all duration-300 cursor-pointer hover:scale-110">
             <AvatarFallback className="bg-primary/20 text-primary text-xs font-bold font-rajdhani">
-              {initials}
+              {firstLetter}
             </AvatarFallback>
           </Avatar>
           <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
@@ -101,7 +102,7 @@ const ProfileMenu = () => {
         <div className="p-4 flex items-center gap-3">
           <Avatar className="h-12 w-12 border-2 border-primary/40">
             <AvatarFallback className="bg-primary/20 text-primary font-bold font-rajdhani text-lg">
-              {initials}
+              {firstLetter}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
