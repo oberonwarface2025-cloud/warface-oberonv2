@@ -55,6 +55,8 @@ export const PlanCard = ({
   const isCombat = theme === "combat";
   const isFuturista = theme === "futurista";
 
+  const [showDesc, setShowDesc] = useState(false);
+
   const Icon = PLAN_ICONS[index % PLAN_ICONS.length];
   const gradient = PLAN_GRADIENTS[index % PLAN_GRADIENTS.length];
 
