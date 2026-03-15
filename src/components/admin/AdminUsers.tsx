@@ -443,15 +443,20 @@ const AdminUsers = () => {
     
     setActionLoading(editNickDialog.user.id);
     try {
-      const { error } = await supabase
+      const sanitizedNick = newNick.trim() || null;
+
+      const { data, error } = await supabase
         .from("profiles")
-        .update({ nick: newNick.trim() || null, updated_at: new Date().toISOString() })
-        .eq("id", editNickDialog.user.id);
+        .update({ nick: sanitizedNick, updated_at: new Date().toISOString() })
+        .eq("id", editNickDialog.user.id)
+        .select("id")
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error("Sem permissão para atualizar este nick.");
 
       setUsers(users.map(u => 
-        u.id === editNickDialog.user?.id ? { ...u, nick: newNick.trim() || null } : u
+        u.id === editNickDialog.user?.id ? { ...u, nick: sanitizedNick } : u
       ));
 
       toast({
