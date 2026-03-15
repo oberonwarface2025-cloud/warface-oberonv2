@@ -6,7 +6,7 @@ export const useOnlinePresence = () => {
   const [onlineCount, setOnlineCount] = useState(0);
   const { user } = useAuth();
   const lastPeakRef = useRef(0);
-  const peakTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const peakTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const channel = supabase.channel('online-users-detailed', {
