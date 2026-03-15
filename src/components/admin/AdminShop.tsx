@@ -417,6 +417,7 @@ const AdminShop = () => {
       order_index: plan.order_index.toString(),
       has_permanent_weapons: plan.has_permanent_weapons || false,
       weapon_count: (plan.weapon_count || 1).toString(),
+      temp_weapon_count: ((plan as any).temp_weapon_count || 0).toString(),
       auto_activate: plan.auto_activate || false,
       admin_only: plan.admin_only || false,
     });
