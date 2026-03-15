@@ -91,7 +91,7 @@ const ProfileMenu = () => {
         <button className="relative group">
           <Avatar className="h-8 w-8 border-2 border-primary/50 hover:border-primary transition-all duration-300 cursor-pointer hover:scale-110">
             <AvatarFallback className="bg-primary/20 text-primary text-xs font-bold font-rajdhani">
-              {initials}
+              {firstLetter}
             </AvatarFallback>
           </Avatar>
           <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
