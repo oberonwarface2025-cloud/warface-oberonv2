@@ -125,7 +125,7 @@ export const PlanCard = ({
         )}
 
         {/* Card Content */}
-        <div className={`relative p-4 md:p-5 ${isBestValue || isOutOfStock ? "pt-12" : ""}`}>
+        <div className={`relative p-4 md:p-5 flex-1 flex flex-col ${isBestValue || isOutOfStock ? "pt-12" : ""}`}>
           {/* Icon Header */}
           <div className="flex justify-center mb-3">
             <div className="relative">
