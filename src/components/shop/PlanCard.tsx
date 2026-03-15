@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { 
   Coins, Crown, Star, QrCode, AlertTriangle, Sword, 
-  Zap, Flame, Trophy, Diamond, Sparkles, Info
+  Zap, Flame, Trophy, Diamond, Sparkles
 } from "lucide-react";
 import { GpIcon } from "@/components/icons/GpIcon";
 interface ShopPlan {
