@@ -930,21 +930,39 @@ const AdminShop = () => {
                       </Label>
                     </div>
                     {formData.has_permanent_weapons && (
-                      <div>
-                        <Label htmlFor="weapon_count">Quantidade de Armas</Label>
-                        <Input
-                          id="weapon_count"
-                          type="number"
-                          min="1"
-                          value={formData.weapon_count}
-                          onChange={(e) =>
-                            setFormData({ ...formData, weapon_count: e.target.value })
-                          }
-                          placeholder="1"
-                        />
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Quantas armas o usuário pode escolher
-                        </p>
+                      <div className="space-y-3">
+                        <div>
+                          <Label htmlFor="weapon_count">Armas Permanentes</Label>
+                          <Input
+                            id="weapon_count"
+                            type="number"
+                            min="0"
+                            value={formData.weapon_count}
+                            onChange={(e) =>
+                              setFormData({ ...formData, weapon_count: e.target.value })
+                            }
+                            placeholder="1"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Quantas armas permanentes o usuário pode escolher
+                          </p>
+                        </div>
+                        <div>
+                          <Label htmlFor="temp_weapon_count">Armas Temporárias</Label>
+                          <Input
+                            id="temp_weapon_count"
+                            type="number"
+                            min="0"
+                            value={formData.temp_weapon_count}
+                            onChange={(e) =>
+                              setFormData({ ...formData, temp_weapon_count: e.target.value })
+                            }
+                            placeholder="0"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Quantas armas temporárias o usuário pode escolher
+                          </p>
+                        </div>
                       </div>
                     )}
                   </div>
