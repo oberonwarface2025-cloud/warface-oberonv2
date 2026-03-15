@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift } from "lucide-react";
+import ProfileMenu from "@/components/ProfileMenu";
 import warfaceLogo from "@/assets/warface-logo.png";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
