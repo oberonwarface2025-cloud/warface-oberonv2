@@ -31,19 +31,23 @@ const ProfileMenu = () => {
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
+  const fetchProfile = async () => {
     if (!user) return;
-    
-    const fetchProfile = async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("nick, email")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (data) setProfile(data);
-    };
+    const { data } = await supabase
+      .from("profiles")
+      .select("nick, email")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (data) setProfile(data);
+  };
+
+  useEffect(() => {
     fetchProfile();
   }, [user]);
+
+  useEffect(() => {
+    if (open) fetchProfile();
+  }, [open]);
 
   useEffect(() => {
     if (!open || !user) return;
