@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { 
   Coins, Crown, Star, QrCode, AlertTriangle, Sword, 
-  Zap, Flame, Trophy, Diamond, Sparkles
+  Zap, Flame, Trophy, Diamond, Sparkles, Info
 } from "lucide-react";
 import { GpIcon } from "@/components/icons/GpIcon";
 interface ShopPlan {
