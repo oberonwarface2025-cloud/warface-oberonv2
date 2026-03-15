@@ -82,7 +82,8 @@ const ProfileMenu = () => {
 
   if (!user || !profile) return null;
 
-  const initials = (profile.nick || profile.email || "U").charAt(0).toUpperCase();
+  const rawName = profile.nick || profile.email || "U";
+  const firstLetter = rawName.match(/[a-zA-ZÀ-ÿ]/)?.[0]?.toUpperCase() || "U";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
