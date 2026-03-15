@@ -73,7 +73,7 @@ export const PlanCard = ({
 
       {/* Main Card */}
       <div
-        className={`relative h-full overflow-hidden transition-all duration-500 group-hover:-translate-y-2 ${
+        className={`relative h-full flex flex-col overflow-hidden transition-all duration-500 group-hover:-translate-y-2 ${
           isCombat ? "rounded-lg" : "rounded-2xl"
         } ${
           isBestValue
