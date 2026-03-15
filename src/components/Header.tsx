@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift } from "lucide-react";
+import ProfileMenu from "@/components/ProfileMenu";
 import warfaceLogo from "@/assets/warface-logo.png";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -290,45 +291,7 @@ const Header = () => {
             </Button>
             
             {user ? (
-              <>
-                {isSponsor && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => navigate("/vip")}
-                    className="gap-1 transition-all duration-200 hover:scale-105 font-rajdhani border-amber-500/50 hover:bg-amber-500/20 hover:border-amber-500 text-amber-400"
-                  >
-                    <Crown className="w-4 h-4" />
-                    VIP
-                  </Button>
-                )}
-                {isAdmin && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => navigate("/admin")}
-                    className={`gap-1 transition-all duration-200 hover:scale-105 font-rajdhani ${
-                      isFuturista 
-                        ? "border-primary/50 hover:bg-primary/20 hover:border-primary" 
-                        : isCombat
-                          ? "border-primary/50 hover:bg-primary/20 hover:border-primary"
-                          : "border-border/50"
-                    }`}
-                  >
-                    <Shield className="w-4 h-4" />
-                    Admin
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={signOut}
-                  className="gap-1 text-muted-foreground transition-all duration-200 hover:scale-105 font-rajdhani"
-                >
-                  <LogOut className="w-4 h-4" />
-                  {t("nav.logout")}
-                </Button>
-              </>
+              <ProfileMenu />
             ) : (
               <Button
                 size="sm"
