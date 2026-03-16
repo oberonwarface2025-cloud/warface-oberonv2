@@ -8,7 +8,8 @@ import CommunitySection from "@/components/CommunitySection";
 import ClanRankingSection from "@/components/ClanRankingSection";
 import StaffSection from "@/components/StaffSection";
 import WeaponVotingSection from "@/components/WeaponVotingSection";
-import VipSection from "@/components/VipSection";
+// VipSection desativado temporariamente
+// import VipSection from "@/components/VipSection";
 import YouTubeSection from "@/components/YouTubeSection";
 import FaqSection from "@/components/FaqSection";
 import Footer from "@/components/Footer";
