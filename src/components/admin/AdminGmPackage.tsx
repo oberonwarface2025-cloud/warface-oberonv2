@@ -62,7 +62,8 @@ const AdminGmPackage = () => {
   const [lastGeneratedCodes, setLastGeneratedCodes] = useState<string[]>([]);
 
   const generateRandomPin = (): string => {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    // Removed confusing characters: I, L, O, 0, 1
+    const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     let pin = "";
     for (let i = 0; i < 9; i++) {
       pin += chars.charAt(Math.floor(Math.random() * chars.length));
