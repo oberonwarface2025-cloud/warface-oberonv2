@@ -10,7 +10,8 @@ import { TermsNotice } from "@/components/TermsNotice";
 import RafflePopup from "@/components/RafflePopup";
 import WinnerNotification from "@/components/WinnerNotification";
 import RegistrationBonusPopup from "@/components/RegistrationBonusPopup";
-import VipRenewalPopup from "@/components/VipRenewalPopup";
+// VipRenewalPopup desativado temporariamente
+// import VipRenewalPopup from "@/components/VipRenewalPopup";
 import { ChatWidget } from "@/components/ChatWidget";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -46,7 +47,7 @@ const App = () => (
             <WinnerNotification />
             <RegistrationBonusPopup />
             <ChatWidget />
-            <VipRenewalPopup />
+            {/* VipRenewalPopup desativado */}
 
             <Routes>
               <Route path="/" element={<Index />} />

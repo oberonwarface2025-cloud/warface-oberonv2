@@ -1361,6 +1361,24 @@ const AdminSponsor = () => {
             </div>
             <div className="space-y-2">
               <Label>Data de Vencimento</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full gap-2 border-green-500/30 text-green-400 hover:bg-green-500/10"
+                onClick={() => {
+                  const today = new Date();
+                  const expires = new Date(today);
+                  expires.setMonth(expires.getMonth() + 1);
+                  const y = expires.getFullYear();
+                  const m = String(expires.getMonth() + 1).padStart(2, "0");
+                  const d = String(expires.getDate()).padStart(2, "0");
+                  setNewSubExpiresAt(`${y}-${m}-${d}`);
+                }}
+              >
+                <CalendarIcon className="w-4 h-4" />
+                ⚡ Ativou Hoje (vence em 30 dias)
+              </Button>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -1371,7 +1389,7 @@ const AdminSponsor = () => {
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {newSubExpiresAt ? format(new Date(newSubExpiresAt + "T12:00:00"), "dd/MM/yyyy") : "Selecione a data"}
+                    {newSubExpiresAt ? format(new Date(newSubExpiresAt + "T12:00:00"), "dd/MM/yyyy") : "Ou selecione a data manualmente"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -1392,6 +1410,11 @@ const AdminSponsor = () => {
                   />
                 </PopoverContent>
               </Popover>
+              {newSubExpiresAt && (
+                <p className="text-xs text-muted-foreground">
+                  📅 Vencimento: {format(new Date(newSubExpiresAt + "T12:00:00"), "dd/MM/yyyy")} — Notificações automáticas serão enviadas no Telegram aos 7, 3 e 1 dia(s) antes.
+                </p>
+              )}
             </div>
           </div>
           <DialogFooter>
@@ -1433,6 +1456,25 @@ const AdminSponsor = () => {
               </div>
               <div className="space-y-2">
                 <Label>Data de Vencimento</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full gap-2 border-green-500/30 text-green-400 hover:bg-green-500/10"
+                  onClick={() => {
+                    const today = new Date();
+                    const expires = new Date(today);
+                    expires.setMonth(expires.getMonth() + 1);
+                    const y = expires.getFullYear();
+                    const m = String(expires.getMonth() + 1).padStart(2, "0");
+                    const d = String(expires.getDate()).padStart(2, "0");
+                    setEditExpiresAt(`${y}-${m}-${d}`);
+                    setEditStatus("active");
+                  }}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  🔄 Renovou Hoje (+ 30 dias)
+                </Button>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -1443,7 +1485,7 @@ const AdminSponsor = () => {
                       )}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {editExpiresAt ? format(new Date(`${editExpiresAt}T12:00:00`), "dd/MM/yyyy") : "Selecione a data"}
+                      {editExpiresAt ? format(new Date(`${editExpiresAt}T12:00:00`), "dd/MM/yyyy") : "Ou selecione a data manualmente"}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0 pointer-events-auto" align="start">
@@ -1464,9 +1506,11 @@ const AdminSponsor = () => {
                     />
                   </PopoverContent>
                 </Popover>
-                <p className="text-xs text-muted-foreground">
-                  💡 Dica: Coloque uma data próxima (ex: amanhã) para testar as notificações de renovação.
-                </p>
+                {editExpiresAt && (
+                  <p className="text-xs text-muted-foreground">
+                    📅 Novo vencimento: {format(new Date(`${editExpiresAt}T12:00:00`), "dd/MM/yyyy")} — Notificações serão resetadas e reenviadas automaticamente.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Status</Label>
