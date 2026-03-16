@@ -47,7 +47,7 @@ const App = () => (
             <WinnerNotification />
             <RegistrationBonusPopup />
             <ChatWidget />
-            <VipRenewalPopup />
+            {/* VipRenewalPopup desativado */}
 
             <Routes>
               <Route path="/" element={<Index />} />
