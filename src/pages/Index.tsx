@@ -41,7 +41,7 @@ const Index = () => {
           <DownloadSection />
           <FeaturedWeaponsSection />
           <WeaponVotingSection />
-          <VipSection />
+          {/* VipSection desativado */}
           <YouTubeSection />
           <NewsSection />
           <UpdatesSection />
