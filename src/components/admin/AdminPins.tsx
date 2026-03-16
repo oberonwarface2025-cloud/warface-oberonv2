@@ -155,19 +155,37 @@ const AdminPins = () => {
     return pin;
   };
 
-  // Generate unique PINs that don't exist in the database
+  // Check if a PIN code already exists in ANY pin table in the database
+  const checkPinExistsInDb = async (pinCode: string): Promise<boolean> => {
+    const [cashResult, gmResult, bonusResult] = await Promise.all([
+      supabase.from("cash_pins").select("id").eq("pin_code", pinCode).maybeSingle(),
+      supabase.from("gm_package_pins").select("id").eq("pin_code", pinCode).maybeSingle(),
+      supabase.from("registration_bonus_pins").select("id").eq("pin_code", pinCode).maybeSingle(),
+    ]);
+    return !!(cashResult.data || gmResult.data || bonusResult.data);
+  };
+
+  // Generate unique PINs that don't exist in ANY table in the database
   const generateUniquePins = async (quantity: number): Promise<string[]> => {
-    const existingPinCodes = new Set(pins.map(p => p.pin_code));
     const newPinCodes: string[] = [];
     let attempts = 0;
-    const maxAttempts = quantity * 10; // Prevent infinite loops
+    const maxAttempts = quantity * 50; // More attempts to account for DB checks
 
     while (newPinCodes.length < quantity && attempts < maxAttempts) {
       const pin = generateRandomPin();
-      if (!existingPinCodes.has(pin) && !newPinCodes.includes(pin)) {
+      if (newPinCodes.includes(pin)) {
+        attempts++;
+        continue;
+      }
+      const exists = await checkPinExistsInDb(pin);
+      if (!exists) {
         newPinCodes.push(pin);
       }
       attempts++;
+    }
+
+    if (newPinCodes.length < quantity) {
+      throw new Error(`Só foi possível gerar ${newPinCodes.length} de ${quantity} PINs únicos. Tente novamente.`);
     }
 
     return newPinCodes;

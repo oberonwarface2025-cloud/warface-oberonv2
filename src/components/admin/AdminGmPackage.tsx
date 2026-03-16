@@ -97,17 +97,34 @@ const AdminGmPackage = () => {
   });
   const sortedWinners = Object.entries(winnerCounts).sort((a, b) => b[1] - a[1]);
 
+  // Check if a PIN code already exists in ANY pin table
+  const checkPinExistsInDb = async (pinCode: string): Promise<boolean> => {
+    const [cashResult, gmResult, bonusResult] = await Promise.all([
+      supabase.from("cash_pins").select("id").eq("pin_code", pinCode).maybeSingle(),
+      supabase.from("gm_package_pins").select("id").eq("pin_code", pinCode).maybeSingle(),
+      supabase.from("registration_bonus_pins").select("id").eq("pin_code", pinCode).maybeSingle(),
+    ]);
+    return !!(cashResult.data || gmResult.data || bonusResult.data);
+  };
+
   const generatePins = useMutation({
     mutationFn: async () => {
-      const existingCodes = new Set(pins.map((p) => p.pin_code));
       const newCodes: string[] = [];
       let attempts = 0;
-      while (newCodes.length < quantity && attempts < quantity * 10) {
+      while (newCodes.length < quantity && attempts < quantity * 50) {
         const pin = generateRandomPin();
-        if (!existingCodes.has(pin) && !newCodes.includes(pin)) {
+        if (newCodes.includes(pin)) {
+          attempts++;
+          continue;
+        }
+        const exists = await checkPinExistsInDb(pin);
+        if (!exists) {
           newCodes.push(pin);
         }
         attempts++;
+      }
+      if (newCodes.length < quantity) {
+        throw new Error(`Só foi possível gerar ${newCodes.length} de ${quantity} PINs únicos.`);
       }
       const rows = newCodes.map((code) => ({
         pin_code: code,
