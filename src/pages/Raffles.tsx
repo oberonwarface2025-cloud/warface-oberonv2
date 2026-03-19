@@ -78,6 +78,7 @@ const Raffles = () => {
   const { user, isAdmin } = useAuth();
   const { theme } = useTheme();
   const isEsports = theme === "esports";
+  const isCombatV2 = theme === "combat-v2";
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRaffle, setSelectedRaffle] = useState<Raffle | null>(null);
