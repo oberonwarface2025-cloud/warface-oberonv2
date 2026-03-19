@@ -49,6 +49,7 @@ const Weapons = () => {
   const { isAdmin } = useAuth();
   const { theme } = useTheme();
   const isEsports = theme === "esports";
+  const isCombatV2 = theme === "combat-v2";
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
