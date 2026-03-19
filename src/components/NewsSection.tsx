@@ -26,7 +26,7 @@ const NewsSection = () => {
   const [galleryIndex, setGalleryIndex] = useState(0);
   const { theme } = useTheme();
   const { t, language } = useLanguage();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
   const isEsports = theme === "esports";
 
   useEffect(() => {
