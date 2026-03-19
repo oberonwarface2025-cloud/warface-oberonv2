@@ -19,6 +19,7 @@ import {
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 import { toast } from "sonner";
 import { format, differenceInDays, differenceInHours, addMonths } from "date-fns";
