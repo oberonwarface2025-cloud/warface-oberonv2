@@ -21,6 +21,7 @@ const Eula = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const isCombat = theme === "combat" || theme === "combat-v2";
+  const isCombatV2 = theme === "combat-v2";
 
   useEffect(() => {
     fetchEula();
