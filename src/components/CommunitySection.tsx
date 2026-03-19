@@ -41,10 +41,10 @@ const CommunitySection = () => {
   };
 
   return (
-    <section id="community" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,6%)]" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
+    <section id="community" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,5%)]" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
       {isCombat && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[hsl(0,0%,4%)] to-transparent" />
           <div className="absolute inset-0 data-stream opacity-10" />
         </>
       )}

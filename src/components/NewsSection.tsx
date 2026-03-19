@@ -44,10 +44,10 @@ const NewsSection = () => {
   }, []);
 
   return (
-    <section id="news" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,8%)]" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
+    <section id="news" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,7%)]" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
       {isCombat && (
         <>
-          <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[hsl(0,0%,5%)] to-transparent" />
           <div className="absolute inset-0 data-stream opacity-10" />
         </>
       )}
