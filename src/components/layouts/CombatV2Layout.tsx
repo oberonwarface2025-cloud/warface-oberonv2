@@ -335,9 +335,12 @@ const CombatV2Layout = () => {
           </div>
         )}
 
+        {/* Interactive grid pattern */}
+        <GridPattern />
+
         {/* Decorative glows */}
-        <div className="absolute top-1/3 -left-32 w-96 h-96 bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-1/4 right-0 w-72 h-72 bg-primary/8 rounded-full blur-[100px]" />
+        <div className="absolute top-1/3 -left-32 w-96 h-96 bg-[hsl(0,0%,20%,0.1)] rounded-full blur-[120px]" />
+        <div className="absolute bottom-1/4 right-0 w-72 h-72 bg-[hsl(0,0%,20%,0.08)] rounded-full blur-[100px]" />
 
         <div className="relative z-10 container mx-auto px-4">
           <div className="grid lg:grid-cols-12 gap-12 items-center">
