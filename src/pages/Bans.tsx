@@ -32,6 +32,7 @@ const Bans = () => {
   const isCombat = theme === "combat" || theme === "combat-v2";
   const isFuturista = theme === "futurista";
   const isEsports = theme === "esports";
+  const isCombatV2 = theme === "combat-v2";
 
   useEffect(() => {
     fetchBans();
