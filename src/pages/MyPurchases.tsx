@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ArrowLeft, Package, Key, Copy, Clock, CheckCircle, XCircle, AlertCircle, Sword, Gift, Trophy } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import { toast } from "sonner";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 
