@@ -1,4 +1,5 @@
 import { Facebook, Twitter, Instagram, Youtube, Terminal, Signal } from "lucide-react";
+import MouseGlow from "@/components/MouseGlow";
 import { Link } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
