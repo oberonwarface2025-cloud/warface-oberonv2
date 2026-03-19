@@ -16,6 +16,8 @@ export default {
       fontFamily: {
         'orbitron': ['Orbitron', 'sans-serif'],
         'rajdhani': ['Rajdhani', 'sans-serif'],
+        'teko': ['Teko', 'sans-serif'],
+        'space': ['Space Grotesk', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
