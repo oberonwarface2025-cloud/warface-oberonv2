@@ -10,7 +10,7 @@ const Footer = () => {
   const isCombatV2 = theme === "combat-v2";
 
   return (
-    <footer className={`border-t py-12 ${isCombatV2 ? "relative bg-gradient-to-b from-card/60 via-card/30 to-background border-primary/15" : isCombat ? "relative bg-card/50 border-border/50" : "bg-secondary/30 border-border/50"}`}>
+    <footer className={`border-t py-12 ${isCombatV2 ? "relative bg-[hsl(0,0%,5%)] border-primary/15" : isCombat ? "relative bg-card/50 border-border/50" : "bg-secondary/30 border-border/50"}`}>
       {isCombat && <div className="absolute inset-0 scanlines opacity-50" />}
       
       <div className="container mx-auto px-4 relative">
