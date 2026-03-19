@@ -44,7 +44,7 @@ const NewsSection = () => {
   }, []);
 
   return (
-    <section id="news" className={`py-20 ${isCombat ? "relative" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
+    <section id="news" className={`py-20 ${isCombat ? "relative bg-gradient-to-b from-card/80 via-background to-background" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
       {isCombat && (
         <>
           <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent" />
