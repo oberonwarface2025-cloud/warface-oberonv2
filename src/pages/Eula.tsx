@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, FileText, Shield, AlertTriangle } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 
 interface EulaContent {
   id: string;
