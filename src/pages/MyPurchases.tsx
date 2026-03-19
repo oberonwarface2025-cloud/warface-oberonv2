@@ -86,7 +86,7 @@ const MyPurchases = () => {
   const { theme } = useTheme();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
   useEffect(() => {
     if (!authLoading && !user) {

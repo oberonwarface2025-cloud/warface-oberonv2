@@ -19,7 +19,7 @@ const Eula = () => {
   const [loading, setLoading] = useState(true);
   const { theme } = useTheme();
   const navigate = useNavigate();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
   useEffect(() => {
     fetchEula();
