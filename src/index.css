@@ -152,6 +152,43 @@
     --sidebar-ring: 0 85% 50%;
   }
 
+  /* Theme Combat V2 (Tactical Red V2 - Premium Redesign) */
+  [data-theme="combat-v2"] {
+    --background: 0 0% 2%;
+    --foreground: 0 0% 96%;
+    --card: 0 5% 5%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 5% 6%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 0 90% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 15 80% 45%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 5% 12%;
+    --muted-foreground: 0 10% 55%;
+    --accent: 0 70% 40%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 90% 55%;
+    --destructive-foreground: 0 0% 96%;
+    --border: 0 40% 15%;
+    --input: 0 5% 8%;
+    --ring: 0 90% 50%;
+    --radius: 0.5rem;
+    --gradient-hero: linear-gradient(135deg, hsl(0 90% 50% / 0.1), hsl(0 0% 2% / 0.98));
+    --gradient-card: linear-gradient(180deg, hsl(0 5% 6% / 0.95), hsl(0 0% 2% / 0.98));
+    --shadow-glow: 0 0 50px hsl(0 90% 50% / 0.25), 0 0 100px hsl(0 90% 50% / 0.1);
+    --shadow-intense: 0 0 80px hsl(0 90% 50% / 0.4);
+    --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    --sidebar-background: 0 5% 5%;
+    --sidebar-foreground: 0 0% 96%;
+    --sidebar-primary: 0 90% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 5% 10%;
+    --sidebar-accent-foreground: 0 0% 96%;
+    --sidebar-border: 0 40% 15%;
+    --sidebar-ring: 0 90% 50%;
+  }
+
   /* Theme E-sports (Gaming Blue - Modern Esports) */
   [data-theme="esports"] {
     --background: 220 20% 4%;
@@ -1117,6 +1154,54 @@
     transform: translateX(200%) skewX(-20deg);
     opacity: 0;
   }
+}
+
+/* ========== COMBAT V2 THEME STYLES ========== */
+
+/* Title accent gradient sweep */
+.combat-v2-title-accent {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--primary)) 0%,
+    hsl(0 70% 70%) 30%,
+    hsl(0 0% 100% / 0.9) 50%,
+    hsl(0 70% 70%) 70%,
+    hsl(var(--primary)) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textLightSweep 3s ease-in-out infinite;
+}
+
+/* Button glow for combat v2 */
+.combat-v2-btn-glow {
+  box-shadow: 0 0 20px hsl(var(--primary) / 0.3), 0 4px 20px hsl(0 0% 0% / 0.3);
+  animation: combatV2BtnPulse 3s ease-in-out infinite;
+}
+
+@keyframes combatV2BtnPulse {
+  0%, 100% { box-shadow: 0 0 20px hsl(var(--primary) / 0.3), 0 4px 20px hsl(0 0% 0% / 0.3); }
+  50% { box-shadow: 0 0 35px hsl(var(--primary) / 0.5), 0 4px 25px hsl(0 0% 0% / 0.4); }
+}
+
+/* Stats panel subtle border animation */
+.combat-v2-panel {
+  box-shadow: 0 8px 40px hsl(0 0% 0% / 0.4), inset 0 1px 0 hsl(var(--primary) / 0.1);
+}
+
+.combat-v2-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, hsl(var(--primary) / 0.2), transparent 40%, transparent 60%, hsl(var(--primary) / 0.1));
+  z-index: -1;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  padding: 1px;
 }
 
 @keyframes buttonPulse {

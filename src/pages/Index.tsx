@@ -8,20 +8,18 @@ import CommunitySection from "@/components/CommunitySection";
 import ClanRankingSection from "@/components/ClanRankingSection";
 import StaffSection from "@/components/StaffSection";
 import WeaponVotingSection from "@/components/WeaponVotingSection";
-// VipSection desativado temporariamente
-// import VipSection from "@/components/VipSection";
 import YouTubeSection from "@/components/YouTubeSection";
 import FaqSection from "@/components/FaqSection";
 import Footer from "@/components/Footer";
 import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
+import CombatV2Layout from "@/components/layouts/CombatV2Layout";
 import MigrationBanner from "@/components/MigrationBanner";
 import { useTheme } from "@/contexts/ThemeContext";
 
 const Index = () => {
   const { theme } = useTheme();
   
-  // Warfare theme uses completely different layout
   if (theme === "warfare") {
     return (
       <div className="min-h-screen">
@@ -32,7 +30,6 @@ const Index = () => {
     );
   }
 
-  // E-sports theme with new gaming layout
   if (theme === "esports") {
     return (
       <div className="min-h-screen">
@@ -41,7 +38,27 @@ const Index = () => {
           <DownloadSection />
           <FeaturedWeaponsSection />
           <WeaponVotingSection />
-          {/* VipSection desativado */}
+          <YouTubeSection />
+          <NewsSection />
+          <UpdatesSection />
+          <StaffSection />
+          <CommunitySection />
+          <ClanRankingSection />
+          <FaqSection />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (theme === "combat-v2") {
+    return (
+      <div className="min-h-screen">
+        <CombatV2Layout />
+        <main>
+          <DownloadSection />
+          <FeaturedWeaponsSection />
+          <WeaponVotingSection />
           <YouTubeSection />
           <NewsSection />
           <UpdatesSection />
@@ -64,7 +81,6 @@ const Index = () => {
         <DownloadSection />
         <FeaturedWeaponsSection />
         <WeaponVotingSection />
-        {/* VipSection desativado */}
         <YouTubeSection />
         <NewsSection />
         <UpdatesSection />
