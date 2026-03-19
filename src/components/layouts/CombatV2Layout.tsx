@@ -154,12 +154,12 @@ const CombatV2Layout = () => {
               </Link>
 
               {/* Center Navigation - Desktop */}
-              <div className="hidden lg:flex items-center gap-0.5">
+              <div className="hidden lg:flex items-center gap-0">
                 {navLinks.map((link) => (
                   <button
                     key={link.id}
                     onClick={() => handleNavClick(link.id)}
-                    className="relative px-4 py-2 text-sm font-medium font-space text-muted-foreground hover:text-white transition-all duration-300 group"
+                    className="relative px-3 py-2 text-xs font-medium font-space text-muted-foreground hover:text-white transition-all duration-300 group"
                   >
                     <span className="relative z-10">{link.label}</span>
                     <span className="absolute inset-x-2 bottom-0 h-[2px] bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center" />
@@ -169,7 +169,7 @@ const CombatV2Layout = () => {
                   <Link
                     key={link.to}
                     to={link.to}
-                    className="relative px-4 py-2 text-sm font-medium font-space text-muted-foreground hover:text-white transition-all duration-300 group"
+                    className="relative px-3 py-2 text-xs font-medium font-space text-muted-foreground hover:text-white transition-all duration-300 group"
                   >
                     <span className="relative z-10">{link.label}</span>
                     <span className="absolute inset-x-2 bottom-0 h-[2px] bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center" />
@@ -178,7 +178,7 @@ const CombatV2Layout = () => {
               </div>
 
               {/* Right Actions */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 {/* Server Status Pill - Desktop */}
                 <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/60 border border-primary/15">
                   <div className={`w-2 h-2 rounded-full ${serverStatus === "online" ? "bg-green-500 shadow-[0_0_8px_#22c55e]" : "bg-red-500"}`} />
@@ -186,15 +186,6 @@ const CombatV2Layout = () => {
                     {serverStatus === "online" ? t("nav.online") : t("nav.offline")}
                   </span>
                 </div>
-
-                {/* Online Count */}
-                <button
-                  onClick={() => setShowOnlineModal(true)}
-                  className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card/60 border border-primary/15 hover:border-primary/40 hover:bg-primary/5 transition-all duration-300"
-                >
-                  <Radio className="w-3.5 h-3.5 text-primary animate-pulse" />
-                  <span className="text-xs font-bold font-space text-primary">{onlineCount}</span>
-                </button>
 
                 <LanguageSwitcher />
 
@@ -245,13 +236,6 @@ const CombatV2Layout = () => {
                 <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
                 <span className="text-sm font-space">{serverStatus === "online" ? "Online" : "Offline"}</span>
               </div>
-              <button
-                onClick={() => { setShowOnlineModal(true); setIsMenuOpen(false); }}
-                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-card/50 border border-primary/10 hover:bg-primary/5"
-              >
-                <Radio className="w-4 h-4 text-primary" />
-                <span className="text-sm font-bold text-primary font-space">{onlineCount}</span>
-              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
