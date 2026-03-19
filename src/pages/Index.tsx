@@ -53,7 +53,7 @@ const Index = () => {
 
   if (theme === "combat-v2") {
     return (
-      <div className="min-h-screen">
+      <div className="min-h-screen overflow-x-hidden">
         <CombatV2Layout />
         <main>
           <DownloadSection />
