@@ -91,7 +91,11 @@ const Footer = () => {
             <div className="flex gap-4">
               {[Facebook, Twitter, Instagram, Youtube].map((Icon, i) => (
                 <a key={i} href="#" className={`w-10 h-10 flex items-center justify-center transition-all ${
-                  isCombat ? "bg-secondary/50 hover:bg-primary hover:shadow-glow corner-cut border border-primary/30" : "rounded-full bg-muted hover:bg-primary"
+                  isCombatV2 
+                    ? "bg-[hsl(0,0%,10%)] border border-primary/30 rounded-lg hover:bg-primary hover:shadow-glow"
+                    : isCombat 
+                    ? "bg-secondary/50 hover:bg-primary hover:shadow-glow corner-cut border border-primary/30" 
+                    : "rounded-full bg-muted hover:bg-primary"
                 }`}>
                   <Icon className="w-5 h-5" />
                 </a>
@@ -102,7 +106,7 @@ const Footer = () => {
 
         {/* Selo de Compra Segura */}
         <div className="flex flex-col items-center gap-3 mb-8">
-          <div className={`flex items-center gap-3 px-6 py-3 rounded-lg border ${isCombat ? "border-primary/30 bg-secondary/30" : "border-border bg-muted/50"}`}>
+          <div className={`flex items-center gap-3 px-6 py-3 rounded-lg border ${isCombatV2 ? "border-primary/30 bg-[hsl(0,0%,8%)]" : isCombat ? "border-primary/30 bg-secondary/30" : "border-border bg-muted/50"}`}>
             <svg viewBox="0 0 24 24" className="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               <path d="m9 12 2 2 4-4" />

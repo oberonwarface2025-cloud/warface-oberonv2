@@ -126,7 +126,7 @@ const Shop = () => {
   
   const TEST_PURCHASE_EMAILS = ["weltomtavares01@gmail.com", "patricke985@gmail.com", "denisgabrielreis@gmail.com", "paulistinhabatera1351@gmail.com"];
   const canTestPurchase = isAdmin && hasFinancialAccess && !!user?.email && TEST_PURCHASE_EMAILS.includes(user.email);
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
   const isFuturista = theme === "futurista";
   const isEsports = theme === "esports";
 

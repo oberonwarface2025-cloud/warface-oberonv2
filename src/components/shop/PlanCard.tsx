@@ -51,7 +51,7 @@ export const PlanCard = ({
   onTestPurchase,
 }: PlanCardProps) => {
   const { theme } = useTheme();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
   const isFuturista = theme === "futurista";
 
   const Icon = PLAN_ICONS[index % PLAN_ICONS.length];

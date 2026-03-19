@@ -5,7 +5,7 @@ const LanguageSwitcher = () => {
   const { language, setLanguage } = useLanguage();
   const { theme } = useTheme();
   const isFuturista = theme === "futurista";
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
   const toggleLanguage = () => {
     setLanguage(language === "pt" ? "en" : "pt");

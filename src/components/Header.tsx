@@ -30,7 +30,7 @@ const Header = () => {
 
   const isHomePage = location.pathname === "/";
   const isFuturista = theme === "futurista";
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
   useEffect(() => {
     const fetchServerStatus = async () => {

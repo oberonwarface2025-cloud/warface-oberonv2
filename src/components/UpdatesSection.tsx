@@ -20,7 +20,7 @@ const UpdatesSection = () => {
   const [updates, setUpdates] = useState<Update[]>([]);
   const { theme } = useTheme();
   const { t, language } = useLanguage();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
   useEffect(() => {
     const fetchUpdates = async () => {
