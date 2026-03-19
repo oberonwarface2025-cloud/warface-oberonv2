@@ -189,7 +189,6 @@ const NewsSection = () => {
         </DialogContent>
       </Dialog>
     </section>
-    </MouseGlow>
   );
 };
 
