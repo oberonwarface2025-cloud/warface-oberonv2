@@ -9,6 +9,7 @@ import { ArrowLeft, Search, Ban, AlertTriangle, Calendar, User, Zap, Shield, Clo
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 
 interface BanRecord {
   id: string;
