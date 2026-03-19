@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import {
   Sword,
   Search,
