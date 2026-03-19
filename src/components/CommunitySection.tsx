@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import MouseGlow from "@/components/MouseGlow";
-import GridPattern from "@/components/GridPattern";
 import * as LucideIcons from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
