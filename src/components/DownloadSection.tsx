@@ -22,7 +22,7 @@ const DownloadSection = () => {
   const { theme } = useTheme();
   const { user } = useAuth();
   const { t } = useLanguage();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
   useEffect(() => {
     const fetchDownload = async () => {

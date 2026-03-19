@@ -42,7 +42,7 @@ export const SponsorPlanCard = ({
   onTestPurchase,
 }: SponsorPlanCardProps) => {
   const { theme } = useTheme();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
 
   return (

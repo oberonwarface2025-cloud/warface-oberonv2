@@ -42,7 +42,7 @@ export const VipPlanCard = ({
   onTestPurchase,
 }: VipPlanCardProps) => {
   const { theme } = useTheme();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
 
   return (
     <div className="col-span-full max-w-2xl mx-auto">
