@@ -85,7 +85,7 @@ const CombatV2Header = () => {
       <header className="fixed top-0 left-0 right-0 z-50">
         <div className="h-[2px] combat-v2-header-line" />
         
-        <nav className="bg-[hsl(0,0%,2%)] border-b border-primary/20 shadow-[0_4px_30px_hsl(0,0%,0%/0.5)]">
+        <nav className="bg-[hsl(0,0%,2%)] border-b border-[hsl(0,0%,2%)] shadow-[0_4px_30px_hsl(0,0%,0%/0.5)]">
           <div className="container mx-auto px-4 py-2.5">
             <div className="flex items-center justify-between">
               
