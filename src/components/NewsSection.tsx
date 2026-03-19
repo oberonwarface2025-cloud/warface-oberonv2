@@ -46,11 +46,12 @@ const NewsSection = () => {
   }, []);
 
   return (
-    <section id="news" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,7%)]" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
+    <MouseGlow>
+    <section id="news" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,7%)] overflow-hidden" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
       {isCombat && (
         <>
+          <GridPattern />
           <div className="absolute inset-0 bg-gradient-to-b from-[hsl(0,0%,5%)] to-transparent" />
-          <div className="absolute inset-0 data-stream opacity-10" />
         </>
       )}
       

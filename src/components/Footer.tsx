@@ -11,6 +11,7 @@ const Footer = () => {
   const isCombatV2 = theme === "combat-v2";
 
   return (
+    <MouseGlow>
     <footer className={`border-t py-12 ${isCombatV2 ? "relative bg-[hsl(0,0%,5%)] border-primary/15" : isCombat ? "relative bg-card/50 border-border/50" : "bg-secondary/30 border-border/50"}`}>
       {isCombat && <div className="absolute inset-0 scanlines opacity-50" />}
       
