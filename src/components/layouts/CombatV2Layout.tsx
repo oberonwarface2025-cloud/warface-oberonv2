@@ -236,13 +236,6 @@ const CombatV2Layout = () => {
                 <div className={`w-2.5 h-2.5 rounded-full ${serverStatus === "online" ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
                 <span className="text-sm font-space">{serverStatus === "online" ? "Online" : "Offline"}</span>
               </div>
-              <button
-                onClick={() => { setShowOnlineModal(true); setIsMenuOpen(false); }}
-                className="flex items-center gap-2 px-4 py-3 rounded-xl bg-card/50 border border-primary/10 hover:bg-primary/5"
-              >
-                <Radio className="w-4 h-4 text-primary" />
-                <span className="text-sm font-bold text-primary font-space">{onlineCount}</span>
-              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
