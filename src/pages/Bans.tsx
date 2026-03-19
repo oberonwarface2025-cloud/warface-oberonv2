@@ -128,7 +128,7 @@ const Bans = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""} ${isFuturista ? "hex-pattern" : ""} ${isEsports ? "pb-20" : ""}`}>
-      {isEsports ? <EsportsNavigation /> : <Header />}
+      {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
       
       {/* Background decorative elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">

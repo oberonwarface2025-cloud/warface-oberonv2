@@ -744,7 +744,7 @@ const Raffles = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isEsports ? "pb-20" : ""}`}>
-      {isEsports ? <EsportsNavigation /> : <Header />}
+      {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
       
       <main className={`pt-24 pb-12 ${isEsports ? "px-4 md:pl-24" : ""}`}>
         <div className="container mx-auto px-4">

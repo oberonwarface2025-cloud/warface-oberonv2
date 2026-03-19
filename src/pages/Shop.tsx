@@ -695,7 +695,7 @@ const Shop = () => {
         </div>
       )}
 
-      <div className="relative z-20">{isEsports ? <EsportsNavigation /> : <Header />}</div>
+      <div className="relative z-20">{isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}</div>
       
       <main className={`relative z-10 pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
         {/* Hero Section */}

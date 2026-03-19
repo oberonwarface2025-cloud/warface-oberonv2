@@ -139,7 +139,7 @@ const Weapons = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isEsports ? "pb-20" : ""}`}>
-      {isEsports ? <EsportsNavigation /> : <Header />}
+      {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
 
       <main className={`container mx-auto px-4 pt-24 pb-12 ${isEsports ? "pl-4 md:pl-24" : ""}`}>
         {/* Hero Section */}
