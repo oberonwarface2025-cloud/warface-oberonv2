@@ -125,6 +125,7 @@ const CommunitySection = () => {
         </div>
       </div>
     </section>
+    </MouseGlow>
   );
 };
 

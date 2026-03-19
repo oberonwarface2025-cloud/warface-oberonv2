@@ -140,6 +140,7 @@ const Footer = () => {
         </div>
       </div>
     </footer>
+    </MouseGlow>
   );
 };
 
