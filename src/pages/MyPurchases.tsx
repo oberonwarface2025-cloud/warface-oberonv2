@@ -329,7 +329,7 @@ const MyPurchases = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
-      <Header />
+      {isCombatV2 ? <CombatV2Header /> : <Header />}
       
       <main className="container mx-auto px-4 pt-24 pb-12">
         <div className="mb-8">
