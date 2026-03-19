@@ -19,6 +19,7 @@ import {
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 import { toast } from "sonner";
 import { format, differenceInDays, differenceInHours, addMonths } from "date-fns";
@@ -100,6 +101,7 @@ const Vip = () => {
   const isEsports = theme === "esports";
   const isFuturista = theme === "futurista";
   const isCombat = theme === "combat" || theme === "combat-v2";
+  const isCombatV2 = theme === "combat-v2";
 
   useEffect(() => {
     if (!user) {
@@ -556,7 +558,7 @@ const Vip = () => {
   if (!subscription) {
     return (
       <div className="min-h-screen bg-background">
-        {isEsports ? <EsportsNavigation /> : <Header />}
+        {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
         <main className="container mx-auto px-4 pt-24 pb-20">
           <Card className="max-w-2xl mx-auto border-amber-500/30 bg-gradient-to-br from-amber-950/20 to-card">
             <CardHeader className="text-center">
@@ -606,7 +608,7 @@ const Vip = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
-      {isEsports ? <EsportsNavigation /> : <Header />}
+      {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
       
       <main className={`container mx-auto px-4 pt-24 pb-20 ${isEsports ? "md:pr-24" : ""}`}>
         {/* Header */}

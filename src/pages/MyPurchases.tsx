@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ArrowLeft, Package, Key, Copy, Clock, CheckCircle, XCircle, AlertCircle, Sword, Gift, Trophy } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import { toast } from "sonner";
 import WeaponCatalogModal from "@/components/WeaponCatalogModal";
 
@@ -87,6 +88,7 @@ const MyPurchases = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const isCombat = theme === "combat" || theme === "combat-v2";
+  const isCombatV2 = theme === "combat-v2";
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -314,7 +316,7 @@ const MyPurchases = () => {
   if (authLoading || loading) {
     return (
       <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
-        <Header />
+        {isCombatV2 ? <CombatV2Header /> : <Header />}
         <div className="container mx-auto px-4 pt-24 pb-12 text-center">
           <div className={`animate-pulse ${isCombat ? "font-mono text-primary" : ""}`}>
             Carregando...
@@ -327,7 +329,7 @@ const MyPurchases = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
-      <Header />
+      {isCombatV2 ? <CombatV2Header /> : <Header />}
       
       <main className="container mx-auto px-4 pt-24 pb-12">
         <div className="mb-8">

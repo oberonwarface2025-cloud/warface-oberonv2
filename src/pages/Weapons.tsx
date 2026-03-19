@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import {
   Sword,
   Search,
@@ -48,6 +49,7 @@ const Weapons = () => {
   const { isAdmin } = useAuth();
   const { theme } = useTheme();
   const isEsports = theme === "esports";
+  const isCombatV2 = theme === "combat-v2";
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -137,7 +139,7 @@ const Weapons = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isEsports ? "pb-20" : ""}`}>
-      {isEsports ? <EsportsNavigation /> : <Header />}
+      {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
 
       <main className={`container mx-auto px-4 pt-24 pb-12 ${isEsports ? "pl-4 md:pl-24" : ""}`}>
         {/* Hero Section */}

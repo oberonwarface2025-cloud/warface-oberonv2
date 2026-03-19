@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, FileText, Shield, AlertTriangle } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 
 interface EulaContent {
   id: string;
@@ -20,6 +21,7 @@ const Eula = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const isCombat = theme === "combat" || theme === "combat-v2";
+  const isCombatV2 = theme === "combat-v2";
 
   useEffect(() => {
     fetchEula();
@@ -86,7 +88,7 @@ const Eula = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isCombat ? "scanlines" : ""}`}>
-      <Header />
+      {isCombatV2 ? <CombatV2Header /> : <Header />}
       
       <main className="container mx-auto px-4 pt-24 pb-12">
         <div className="max-w-4xl mx-auto">

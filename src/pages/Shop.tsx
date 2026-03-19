@@ -12,6 +12,7 @@ import { ArrowLeft, Coins, Sparkles, Zap, Crown, Star, ShoppingCart, QrCode, Cop
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NickVerificationModal from "@/components/NickVerificationModal";
@@ -129,6 +130,7 @@ const Shop = () => {
   const isCombat = theme === "combat" || theme === "combat-v2";
   const isFuturista = theme === "futurista";
   const isEsports = theme === "esports";
+  const isCombatV2 = theme === "combat-v2";
 
   useEffect(() => {
     fetchPlans();
@@ -693,7 +695,7 @@ const Shop = () => {
         </div>
       )}
 
-      <div className="relative z-20">{isEsports ? <EsportsNavigation /> : <Header />}</div>
+      <div className="relative z-20">{isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}</div>
       
       <main className={`relative z-10 pt-24 pb-20 ${isEsports ? `px-4 ${getEsportsPadding()}` : ""}`}>
         {/* Hero Section */}
