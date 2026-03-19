@@ -6,7 +6,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 const Footer = () => {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
+  const isCombatV2 = theme === "combat-v2";
 
   return (
     <footer className={`border-t border-border/50 py-12 ${isCombat ? "relative bg-card/50" : "bg-secondary/30"}`}>
