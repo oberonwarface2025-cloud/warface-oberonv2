@@ -6,10 +6,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 const Footer = () => {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
+  const isCombatV2 = theme === "combat-v2";
 
   return (
-    <footer className={`border-t border-border/50 py-12 ${isCombat ? "relative bg-card/50" : "bg-secondary/30"}`}>
+    <footer className={`border-t py-12 ${isCombatV2 ? "relative bg-gradient-to-b from-card/60 via-card/30 to-background border-primary/15" : isCombat ? "relative bg-card/50 border-border/50" : "bg-secondary/30 border-border/50"}`}>
       {isCombat && <div className="absolute inset-0 scanlines opacity-50" />}
       
       <div className="container mx-auto px-4 relative">

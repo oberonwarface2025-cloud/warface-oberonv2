@@ -19,7 +19,7 @@ const CommunitySection = () => {
   const [communityLinks, setCommunityLinks] = useState<CommunityLink[]>([]);
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
   const isEsports = theme === "esports";
 
   useEffect(() => {
@@ -41,7 +41,7 @@ const CommunitySection = () => {
   };
 
   return (
-    <section id="community" className={`py-20 ${isCombat ? "relative" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
+    <section id="community" className={`py-20 ${isCombat ? "relative bg-gradient-to-b from-background via-card/50 to-background" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
       {isCombat && (
         <>
           <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent" />

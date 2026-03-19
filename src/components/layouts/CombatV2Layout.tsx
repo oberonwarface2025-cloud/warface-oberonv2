@@ -123,30 +123,30 @@ const CombatV2Layout = () => {
     <>
       {/* ===== HEADER V2 - Glassmorphism Tactical ===== */}
       <header className="fixed top-0 left-0 right-0 z-50">
-        {/* Top accent line */}
-        <div className="h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent" />
+        {/* Top accent line - animated */}
+        <div className="h-[2px] combat-v2-header-line" />
         
-        <nav className="bg-background/70 backdrop-blur-2xl border-b border-primary/10">
+        <nav className="bg-background/70 backdrop-blur-2xl border-b border-primary/20 shadow-[0_4px_30px_hsl(var(--primary)/0.08)]">
           <div className="container mx-auto px-4 py-2.5">
             <div className="flex items-center justify-between">
               
-              {/* Logo - Enhanced */}
+              {/* Logo - Tactical Highlight */}
               <Link to="/" className="flex items-center gap-3 group relative">
                 <div className="relative">
-                  <div className="absolute -inset-2 bg-primary/20 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-all duration-500" />
-                  <div className="relative w-10 h-10 flex items-center justify-center">
+                  <div className="absolute -inset-3 bg-primary/15 rounded-lg blur-xl group-hover:bg-primary/30 transition-all duration-500" />
+                  <div className="relative w-11 h-11 flex items-center justify-center rounded-lg bg-primary/10 border border-primary/30 group-hover:border-primary/60 transition-all duration-300">
                     <img 
                       src={warfaceLogo} 
                       alt="Oberon Project Logo" 
-                      className="w-9 h-9 transition-all duration-500 group-hover:scale-110 group-hover:drop-shadow-[0_0_12px_hsl(var(--primary)/0.8)]"
+                      className="w-8 h-8 transition-all duration-500 group-hover:scale-110 drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]"
                     />
                   </div>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-2xl font-black tracking-tight text-white font-teko uppercase group-hover:text-primary transition-colors duration-300 leading-none" style={{ letterSpacing: "0.05em" }}>
+                  <span className="text-2xl font-black text-white font-teko uppercase leading-none group-hover:text-primary transition-colors duration-300 drop-shadow-[0_0_10px_hsl(var(--primary)/0.3)]" style={{ letterSpacing: "0.08em" }}>
                     OBERON
                   </span>
-                  <span className="text-[10px] font-bold tracking-[0.3em] text-primary font-space uppercase -mt-0.5">
+                  <span className="text-[10px] font-bold tracking-[0.35em] text-primary font-space uppercase -mt-0.5 drop-shadow-[0_0_6px_hsl(var(--primary)/0.4)]">
                     PROJECT
                   </span>
                 </div>
