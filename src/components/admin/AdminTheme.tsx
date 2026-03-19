@@ -107,6 +107,13 @@ const AdminTheme = () => {
       icon: Gamepad2,
       preview: "bg-gradient-to-br from-blue-600 via-cyan-500 to-slate-900",
     },
+    {
+      id: "combat-v2" as SiteTheme,
+      name: "Tático V2",
+      description: "Tema tático premium repaginado com fontes Teko/Space Grotesk, header glassmorphism, logo destacada e efeitos refinados.",
+      icon: Crosshair,
+      preview: "bg-gradient-to-br from-red-600 via-red-900 to-black",
+    },
   ];
 
   const handleSave = async () => {
