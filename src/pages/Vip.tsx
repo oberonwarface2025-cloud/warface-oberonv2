@@ -558,7 +558,7 @@ const Vip = () => {
   if (!subscription) {
     return (
       <div className="min-h-screen bg-background">
-        {isEsports ? <EsportsNavigation /> : <Header />}
+        {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
         <main className="container mx-auto px-4 pt-24 pb-20">
           <Card className="max-w-2xl mx-auto border-amber-500/30 bg-gradient-to-br from-amber-950/20 to-card">
             <CardHeader className="text-center">
