@@ -101,6 +101,7 @@ const Vip = () => {
   const isEsports = theme === "esports";
   const isFuturista = theme === "futurista";
   const isCombat = theme === "combat" || theme === "combat-v2";
+  const isCombatV2 = theme === "combat-v2";
 
   useEffect(() => {
     if (!user) {
