@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, Users, Trophy, Gift, Wifi, Target, Crosshair, Map, Server, Play, Home, Newspaper, Bell, UsersRound, Star, ChevronRight, Radio } from "lucide-react";
-import GridPattern from "@/components/GridPattern";
+
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
