@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, Users, Trophy, Gift, Wifi, Target, Crosshair, Map, Server, Play, Home, Newspaper, Bell, UsersRound, Star, ChevronRight, Radio } from "lucide-react";
+import GridPattern from "@/components/GridPattern";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -126,7 +127,7 @@ const CombatV2Layout = () => {
         {/* Top accent line - animated */}
         <div className="h-[2px] combat-v2-header-line" />
         
-        <nav className="bg-background/70 backdrop-blur-2xl border-b border-primary/20 shadow-[0_4px_30px_hsl(var(--primary)/0.08)]">
+        <nav className="bg-[hsl(0,0%,2%)] border-b border-primary/20 shadow-[0_4px_30px_hsl(0,0%,0%/0.5)]">
           <div className="container mx-auto px-4 py-2.5">
             <div className="flex items-center justify-between">
               
@@ -334,9 +335,12 @@ const CombatV2Layout = () => {
           </div>
         )}
 
+        {/* Interactive grid pattern */}
+        <GridPattern />
+
         {/* Decorative glows */}
-        <div className="absolute top-1/3 -left-32 w-96 h-96 bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-1/4 right-0 w-72 h-72 bg-primary/8 rounded-full blur-[100px]" />
+        <div className="absolute top-1/3 -left-32 w-96 h-96 bg-[hsl(0,0%,20%,0.1)] rounded-full blur-[120px]" />
+        <div className="absolute bottom-1/4 right-0 w-72 h-72 bg-[hsl(0,0%,20%,0.08)] rounded-full blur-[100px]" />
 
         <div className="relative z-10 container mx-auto px-4">
           <div className="grid lg:grid-cols-12 gap-12 items-center">
