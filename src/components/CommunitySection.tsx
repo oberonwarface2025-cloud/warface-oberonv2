@@ -19,7 +19,7 @@ const CommunitySection = () => {
   const [communityLinks, setCommunityLinks] = useState<CommunityLink[]>([]);
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const isCombat = theme === "combat";
+  const isCombat = theme === "combat" || theme === "combat-v2";
   const isEsports = theme === "esports";
 
   useEffect(() => {
