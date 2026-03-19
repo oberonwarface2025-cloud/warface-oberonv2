@@ -342,14 +342,6 @@ const CombatV2Layout = () => {
           <div className="grid lg:grid-cols-12 gap-12 items-center">
             {/* Left Content - 7 cols */}
             <div className="lg:col-span-7 space-y-8">
-              {/* Tag */}
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg bg-primary/8 border border-primary/20 animate-fade-in">
-                <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                <span className="text-xs font-bold font-space tracking-[0.2em] text-primary uppercase">
-                  FPS Tático V2
-                </span>
-              </div>
-
               {/* Title */}
               <div className="animate-fade-in" style={{ animationDelay: "0.1s" }}>
                 <h1 className="font-teko uppercase leading-[0.85]">
