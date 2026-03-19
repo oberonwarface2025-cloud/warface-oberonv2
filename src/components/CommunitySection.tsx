@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import MouseGlow from "@/components/MouseGlow";
-import GridPattern from "@/components/GridPattern";
 import * as LucideIcons from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,11 +41,9 @@ const CommunitySection = () => {
   };
 
   return (
-    <MouseGlow>
-    <section id="community" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,5%)] overflow-hidden" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
+    <section id="community" className={`py-20 ${isCombat ? "relative bg-[hsl(0,0%,5%)]" : isEsports ? "relative bg-background" : "bg-secondary/30"}`}>
       {isCombat && (
         <>
-          <GridPattern />
           <div className="absolute inset-0 bg-gradient-to-b from-[hsl(0,0%,4%)] to-transparent" />
         </>
       )}
@@ -125,7 +121,6 @@ const CommunitySection = () => {
         </div>
       </div>
     </section>
-    </MouseGlow>
   );
 };
 
