@@ -142,11 +142,11 @@ const CombatV2Layout = () => {
                     />
                   </div>
                 </div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black tracking-tight text-white font-teko uppercase group-hover:text-primary transition-colors duration-300" style={{ letterSpacing: "0.05em" }}>
+                <div className="flex flex-col">
+                  <span className="text-2xl font-black tracking-tight text-white font-teko uppercase group-hover:text-primary transition-colors duration-300 leading-none" style={{ letterSpacing: "0.05em" }}>
                     OBERON
                   </span>
-                  <span className="text-sm font-bold tracking-[0.3em] text-primary font-space uppercase">
+                  <span className="text-[10px] font-bold tracking-[0.3em] text-primary font-space uppercase -mt-0.5">
                     PROJECT
                   </span>
                 </div>
