@@ -91,7 +91,11 @@ const Footer = () => {
             <div className="flex gap-4">
               {[Facebook, Twitter, Instagram, Youtube].map((Icon, i) => (
                 <a key={i} href="#" className={`w-10 h-10 flex items-center justify-center transition-all ${
-                  isCombat ? "bg-secondary/50 hover:bg-primary hover:shadow-glow corner-cut border border-primary/30" : "rounded-full bg-muted hover:bg-primary"
+                  isCombatV2 
+                    ? "bg-[hsl(0,0%,10%)] border border-primary/30 rounded-lg hover:bg-primary hover:shadow-glow"
+                    : isCombat 
+                    ? "bg-secondary/50 hover:bg-primary hover:shadow-glow corner-cut border border-primary/30" 
+                    : "rounded-full bg-muted hover:bg-primary"
                 }`}>
                   <Icon className="w-5 h-5" />
                 </a>
