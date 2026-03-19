@@ -1204,6 +1204,18 @@
   padding: 1px;
 }
 
+/* Header animated line */
+.combat-v2-header-line {
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.3), hsl(var(--primary)), hsl(var(--primary) / 0.3), transparent);
+  background-size: 200% 100%;
+  animation: combatV2HeaderLine 4s ease-in-out infinite;
+}
+
+@keyframes combatV2HeaderLine {
+  0%, 100% { background-position: -100% 0; }
+  50% { background-position: 200% 0; }
+}
+
 @keyframes buttonPulse {
   0%, 100% {
     box-shadow: 0 0 15px hsl(var(--primary)/0.5);
