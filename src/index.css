@@ -152,6 +152,43 @@
     --sidebar-ring: 0 85% 50%;
   }
 
+  /* Theme Combat V2 (Tactical Red V2 - Premium Redesign) */
+  [data-theme="combat-v2"] {
+    --background: 0 0% 2%;
+    --foreground: 0 0% 96%;
+    --card: 0 5% 5%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 5% 6%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 0 90% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 15 80% 45%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 5% 12%;
+    --muted-foreground: 0 10% 55%;
+    --accent: 0 70% 40%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 90% 55%;
+    --destructive-foreground: 0 0% 96%;
+    --border: 0 40% 15%;
+    --input: 0 5% 8%;
+    --ring: 0 90% 50%;
+    --radius: 0.5rem;
+    --gradient-hero: linear-gradient(135deg, hsl(0 90% 50% / 0.1), hsl(0 0% 2% / 0.98));
+    --gradient-card: linear-gradient(180deg, hsl(0 5% 6% / 0.95), hsl(0 0% 2% / 0.98));
+    --shadow-glow: 0 0 50px hsl(0 90% 50% / 0.25), 0 0 100px hsl(0 90% 50% / 0.1);
+    --shadow-intense: 0 0 80px hsl(0 90% 50% / 0.4);
+    --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    --sidebar-background: 0 5% 5%;
+    --sidebar-foreground: 0 0% 96%;
+    --sidebar-primary: 0 90% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 5% 10%;
+    --sidebar-accent-foreground: 0 0% 96%;
+    --sidebar-border: 0 40% 15%;
+    --sidebar-ring: 0 90% 50%;
+  }
+
   /* Theme E-sports (Gaming Blue - Modern Esports) */
   [data-theme="esports"] {
     --background: 220 20% 4%;
