@@ -142,11 +142,11 @@ const CombatV2Layout = () => {
                     />
                   </div>
                 </div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black tracking-tight text-white font-teko uppercase group-hover:text-primary transition-colors duration-300" style={{ letterSpacing: "0.05em" }}>
+                <div className="flex flex-col">
+                  <span className="text-2xl font-black tracking-tight text-white font-teko uppercase group-hover:text-primary transition-colors duration-300 leading-none" style={{ letterSpacing: "0.05em" }}>
                     OBERON
                   </span>
-                  <span className="text-sm font-bold tracking-[0.3em] text-primary font-space uppercase">
+                  <span className="text-[10px] font-bold tracking-[0.3em] text-primary font-space uppercase -mt-0.5">
                     PROJECT
                   </span>
                 </div>
@@ -342,14 +342,6 @@ const CombatV2Layout = () => {
           <div className="grid lg:grid-cols-12 gap-12 items-center">
             {/* Left Content - 7 cols */}
             <div className="lg:col-span-7 space-y-8">
-              {/* Tag */}
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg bg-primary/8 border border-primary/20 animate-fade-in">
-                <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                <span className="text-xs font-bold font-space tracking-[0.2em] text-primary uppercase">
-                  FPS Tático V2
-                </span>
-              </div>
-
               {/* Title */}
               <div className="animate-fade-in" style={{ animationDelay: "0.1s" }}>
                 <h1 className="font-teko uppercase leading-[0.85]">
