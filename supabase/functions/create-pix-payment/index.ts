@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${MERCADOPAGO_ACCESS_TOKEN}`,
+          'Authorization': `Bearer ${mpAccessToken}`,
           'X-Idempotency-Key': order.id,
         },
         body: JSON.stringify({
