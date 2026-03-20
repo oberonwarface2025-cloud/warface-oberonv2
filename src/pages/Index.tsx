@@ -56,6 +56,7 @@ const Index = () => {
       <div className="min-h-screen overflow-x-hidden">
         <CombatV2Layout />
         <main>
+          <MigrationBanner />
           <DownloadSection />
           <FeaturedWeaponsSection />
           <WeaponVotingSection />
