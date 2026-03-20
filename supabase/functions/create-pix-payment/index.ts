@@ -80,8 +80,14 @@ Deno.serve(async (req) => {
         )
       }
 
-      const MERCADOPAGO_ACCESS_TOKEN = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
-      if (!MERCADOPAGO_ACCESS_TOKEN) {
+      const { data: mpSetting } = await supabaseAdmin
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'mercadopago_access_token')
+        .single()
+
+      const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+      if (!mpAccessToken) {
         return new Response(
           JSON.stringify({ error: 'Payment gateway not configured' }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
