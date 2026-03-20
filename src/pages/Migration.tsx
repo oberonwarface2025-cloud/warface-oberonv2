@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/contexts/ThemeContext";
 import Header from "@/components/Header";
+import EsportsNavigation from "@/components/layouts/EsportsNavigation";
+import CombatV2Header from "@/components/layouts/CombatV2Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
