@@ -543,11 +543,15 @@ const AdminUsers = () => {
     }
   };
 
-  const filteredUsers = users.filter(
-    (user) =>
-      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.nick?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredUsers = useMemo(() => {
+    if (!debouncedSearch) return users;
+    const term = debouncedSearch.toLowerCase();
+    return users.filter(
+      (user) =>
+        user.email.toLowerCase().includes(term) ||
+        user.nick?.toLowerCase().includes(term)
+    );
+  }, [users, debouncedSearch]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("pt-BR", {
