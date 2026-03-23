@@ -108,6 +108,14 @@ const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
 
+  // Debounce search to avoid lag with 1000+ users
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
 
 const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
