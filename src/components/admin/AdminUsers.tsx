@@ -107,7 +107,7 @@ const ALL_MENU_ITEMS = [
 const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
-const DEVELOPER_EMAILS = ["weltomtavares01@gmail.com", "warfaceoberon2025@gmail.com"];
+
 
 const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
