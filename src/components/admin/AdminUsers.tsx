@@ -124,6 +124,14 @@ const AdminUsers = () => {
   const { toast } = useToast();
   const { user: currentUser, hasFinancialAccess } = useAuth();
 
+  // Debounce search to avoid lag with 1000+ users
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
   useEffect(() => {
     fetchUsers();
   }, []);
