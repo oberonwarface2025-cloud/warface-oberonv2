@@ -113,6 +113,7 @@ const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editNickDialog, setEditNickDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
   const [changePasswordDialog, setChangePasswordDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
