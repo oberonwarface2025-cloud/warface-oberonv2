@@ -107,7 +107,7 @@ const ALL_MENU_ITEMS = [
 const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
-const DEVELOPER_EMAILS = ["weltomtavares01@gmail.com", "warfaceoberon2025@gmail.com"];
+
 
 const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -187,17 +187,24 @@ const AdminUsers = () => {
   };
 
   const toggleAdminRole = async (userId: string, currentRole: string, userEmail: string) => {
-    // Check if trying to remove admin from a developer account
-    if (currentRole === "admin" && DEVELOPER_EMAILS.includes(userEmail)) {
-      // Only the developer themselves can remove their own admin
-      if (currentUser?.email !== userEmail) {
-        toast({
-          title: "Ação não permitida",
-          description: "Apenas os desenvolvedores podem remover seu próprio status de admin.",
-          variant: "destructive",
-        });
-        return;
-      }
+    // Only the super admin can grant or remove admin roles
+    if (currentUser?.email !== SUPER_ADMIN_EMAIL) {
+      toast({
+        title: "Ação não permitida",
+        description: "Apenas o super administrador pode conceder ou remover privilégios de admin.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Cannot remove super admin's own role
+    if (currentRole === "admin" && userEmail === SUPER_ADMIN_EMAIL) {
+      toast({
+        title: "Ação não permitida",
+        description: "Você não pode remover seu próprio status de admin.",
+        variant: "destructive",
+      });
+      return;
     }
 
     try {
@@ -653,8 +660,8 @@ const AdminUsers = () => {
                       <TableCell>{formatDate(user.created_at)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          {/* Toggle Admin Button - Hide remove option for developers unless they are removing themselves */}
-                          {!(user.role === "admin" && DEVELOPER_EMAILS.includes(user.email) && currentUser?.email !== user.email) && (
+                          {/* Toggle Admin Button - Only super admin can manage admin roles */}
+                          {currentUser?.email === SUPER_ADMIN_EMAIL && user.email !== SUPER_ADMIN_EMAIL && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button
@@ -689,13 +696,6 @@ const AdminUsers = () => {
                                 </AlertDialogFooter>
                               </AlertDialogContent>
                             </AlertDialog>
-                          )}
-                          {/* Show badge for protected developers */}
-                          {user.role === "admin" && DEVELOPER_EMAILS.includes(user.email) && currentUser?.email !== user.email && (
-                            <Badge variant="outline" className="gap-1 text-blue-600 border-blue-600/50 bg-blue-500/10">
-                              <Crown className="w-3 h-3" />
-                              Desenvolvedor
-                            </Badge>
                           )}
 
                           {/* More Actions Dropdown */}
