@@ -187,17 +187,24 @@ const AdminUsers = () => {
   };
 
   const toggleAdminRole = async (userId: string, currentRole: string, userEmail: string) => {
-    // Check if trying to remove admin from a developer account
-    if (currentRole === "admin" && DEVELOPER_EMAILS.includes(userEmail)) {
-      // Only the developer themselves can remove their own admin
-      if (currentUser?.email !== userEmail) {
-        toast({
-          title: "Ação não permitida",
-          description: "Apenas os desenvolvedores podem remover seu próprio status de admin.",
-          variant: "destructive",
-        });
-        return;
-      }
+    // Only the super admin can grant or remove admin roles
+    if (currentUser?.email !== SUPER_ADMIN_EMAIL) {
+      toast({
+        title: "Ação não permitida",
+        description: "Apenas o super administrador pode conceder ou remover privilégios de admin.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Cannot remove super admin's own role
+    if (currentRole === "admin" && userEmail === SUPER_ADMIN_EMAIL) {
+      toast({
+        title: "Ação não permitida",
+        description: "Você não pode remover seu próprio status de admin.",
+        variant: "destructive",
+      });
+      return;
     }
 
     try {
