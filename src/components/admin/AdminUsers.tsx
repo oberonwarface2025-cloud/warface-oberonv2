@@ -660,8 +660,8 @@ const AdminUsers = () => {
                       <TableCell>{formatDate(user.created_at)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          {/* Toggle Admin Button - Hide remove option for developers unless they are removing themselves */}
-                          {!(user.role === "admin" && DEVELOPER_EMAILS.includes(user.email) && currentUser?.email !== user.email) && (
+                          {/* Toggle Admin Button - Only super admin can manage admin roles */}
+                          {currentUser?.email === SUPER_ADMIN_EMAIL && user.email !== SUPER_ADMIN_EMAIL && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button
@@ -696,13 +696,6 @@ const AdminUsers = () => {
                                 </AlertDialogFooter>
                               </AlertDialogContent>
                             </AlertDialog>
-                          )}
-                          {/* Show badge for protected developers */}
-                          {user.role === "admin" && DEVELOPER_EMAILS.includes(user.email) && currentUser?.email !== user.email && (
-                            <Badge variant="outline" className="gap-1 text-blue-600 border-blue-600/50 bg-blue-500/10">
-                              <Crown className="w-3 h-3" />
-                              Desenvolvedor
-                            </Badge>
                           )}
 
                           {/* More Actions Dropdown */}
