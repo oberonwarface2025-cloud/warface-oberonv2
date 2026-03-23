@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,11 +108,11 @@ const ALL_MENU_CATEGORIES = [...new Set(ALL_MENU_ITEMS.map(i => i.category))];
 
 const SUPER_ADMIN_EMAIL = "weltomtavares01@gmail.com";
 
-
 const AdminUsers = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editNickDialog, setEditNickDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
   const [changePasswordDialog, setChangePasswordDialog] = useState<{ open: boolean; user: UserProfile | null }>({ open: false, user: null });
@@ -123,6 +123,14 @@ const AdminUsers = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const { toast } = useToast();
   const { user: currentUser, hasFinancialAccess } = useAuth();
+
+  // Debounce search to avoid lag with 1000+ users
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   useEffect(() => {
     fetchUsers();
@@ -535,11 +543,15 @@ const AdminUsers = () => {
     }
   };
 
-  const filteredUsers = users.filter(
-    (user) =>
-      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.nick?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredUsers = useMemo(() => {
+    if (!debouncedSearch) return users;
+    const term = debouncedSearch.toLowerCase();
+    return users.filter(
+      (user) =>
+        user.email.toLowerCase().includes(term) ||
+        user.nick?.toLowerCase().includes(term)
+    );
+  }, [users, debouncedSearch]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("pt-BR", {
