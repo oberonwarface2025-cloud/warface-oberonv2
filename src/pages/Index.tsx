@@ -74,6 +74,28 @@ const Index = () => {
     );
   }
 
+  if (theme === "warface") {
+    return (
+      <div className="min-h-screen overflow-x-hidden">
+        <WarfaceLayout />
+        <main>
+          <MigrationBanner />
+          <DownloadSection />
+          <FeaturedWeaponsSection />
+          <WeaponVotingSection />
+          <YouTubeSection />
+          <NewsSection />
+          <UpdatesSection />
+          <StaffSection />
+          <CommunitySection />
+          <ClanRankingSection />
+          <FaqSection />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <Header />
