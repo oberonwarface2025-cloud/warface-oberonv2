@@ -18,6 +18,9 @@ export default {
         'rajdhani': ['Rajdhani', 'sans-serif'],
         'teko': ['Teko', 'sans-serif'],
         'space': ['Space Grotesk', 'sans-serif'],
+        'blackops': ['"Black Ops One"', 'Impact', 'sans-serif'],
+        'russo': ['"Russo One"', 'Impact', 'sans-serif'],
+        'saira': ['"Saira Condensed"', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
