@@ -263,7 +263,8 @@
     --sidebar-ring: 0 84% 47%;
   }
 
-    --background: 0 0% 4%;
+  .dark {
+
     --foreground: 0 0% 98%;
     --card: 0 0% 8%;
     --card-foreground: 0 0% 98%;
