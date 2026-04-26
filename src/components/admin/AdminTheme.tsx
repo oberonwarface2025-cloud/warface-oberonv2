@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Palette, Monitor, Crosshair, Save, Zap, Shield, Gamepad2, Layout, PanelLeft, PanelRight, Menu, Rows3, PanelTop } from "lucide-react";
+import { Palette, Monitor, Crosshair, Save, Zap, Shield, Gamepad2, Layout, PanelLeft, PanelRight, Menu, Rows3, PanelTop, Flame } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -113,6 +113,13 @@ const AdminTheme = () => {
       description: "Tema tático premium repaginado com fontes Teko/Space Grotesk, header glassmorphism, logo destacada e efeitos refinados.",
       icon: Crosshair,
       preview: "bg-gradient-to-br from-red-600 via-red-900 to-black",
+    },
+    {
+      id: "warface" as SiteTheme,
+      name: "WARFACE",
+      description: "Tema completamente novo: marca WARFACE, layout militar agressivo preto/vermelho/cinza, tipografia stencil pesada e header de elite.",
+      icon: Flame,
+      preview: "bg-gradient-to-br from-red-700 via-zinc-800 to-black",
     },
   ];
 

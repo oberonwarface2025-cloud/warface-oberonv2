@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
-import { Crosshair, Zap, Shield } from "lucide-react";
+import { Crosshair, Zap, Shield, Flame } from "lucide-react";
 
 const ThemeSwitcher = () => {
   const { theme } = useTheme();
@@ -23,6 +23,8 @@ const ThemeSwitcher = () => {
         return { icon: Crosshair, label: "E-sports" };
       case "combat-v2":
         return { icon: Crosshair, label: "Tático V2" };
+      case "warface":
+        return { icon: Flame, label: "WARFACE" };
       default:
         return { icon: Crosshair, label: "Tático" };
     }
@@ -34,7 +36,7 @@ const ThemeSwitcher = () => {
     <Badge
       variant="outline"
       className={`gap-2 cursor-default ${
-        theme === "combat" || theme === "warfare" || theme === "combat-v2"
+        theme === "combat" || theme === "warfare" || theme === "combat-v2" || theme === "warface"
           ? "border-primary/50 text-primary"
           : "border-border"
       }`}

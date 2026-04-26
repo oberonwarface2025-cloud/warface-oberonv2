@@ -7,8 +7,10 @@ import { useLanguage } from "@/contexts/LanguageContext";
 const Footer = () => {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const isCombat = theme === "combat" || theme === "combat-v2";
-  const isCombatV2 = theme === "combat-v2";
+  const isCombat = theme === "combat" || theme === "combat-v2" || theme === "warface";
+  const isCombatV2 = theme === "combat-v2" || theme === "warface";
+  const isWarface = theme === "warface";
+  const brandName = isWarface ? "WARFACE" : "OBERON PROJECT";
 
   return (
     <footer className={`border-t py-12 ${isCombatV2 ? "relative bg-[hsl(0,0%,5%)] border-primary/15" : isCombat ? "relative bg-card/50 border-border/50" : "bg-secondary/30 border-border/50"}`}>
@@ -17,13 +19,13 @@ const Footer = () => {
       <div className="container mx-auto px-4 relative">
         <div className="grid md:grid-cols-4 gap-8 mb-8">
           <div>
-            <h3 className={`font-bold text-xl mb-4 ${isCombat ? "font-mono tracking-wider cyber-glow" : ""} text-primary`}>
+            <h3 className={`font-bold text-xl mb-4 ${isWarface ? "warface-stencil text-2xl" : isCombat ? "font-mono tracking-wider cyber-glow" : ""} text-primary`}>
               {isCombat ? (
                 <span className="flex items-center gap-2">
                   <Terminal className="w-5 h-5" />
-                  OBERON PROJECT
+                  {brandName}
                 </span>
-              ) : "OBERON PROJECT"}
+              ) : brandName}
             </h3>
             <p className={`text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
               {isCombat ? t("footer.desc_combat") : t("footer.desc_default")}
@@ -131,7 +133,7 @@ const Footer = () => {
         </div>
 
         <div className={`border-t border-border/50 pt-8 text-center text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
-          <p>© 2023 Oberon Project.</p>
+          <p>© 2023 {brandName}.</p>
           <p className="mt-2">
             <Link to="/eula" className="hover:text-primary transition-colors">{t("footer.terms")}</Link>
             {" • "}

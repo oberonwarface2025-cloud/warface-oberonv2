@@ -226,9 +226,47 @@
     --sidebar-ring: 210 100% 55%;
   }
 
+  /* Theme WARFACE (Aggressive Military - Black/Red/Steel Gray) */
+  [data-theme="warface"] {
+    --background: 0 0% 6%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 9%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 0 84% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 16%;
+    --muted-foreground: 0 0% 62%;
+    --accent: 0 0% 35%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 90% 55%;
+    --destructive-foreground: 0 0% 96%;
+    --border: 0 30% 18%;
+    --input: 0 0% 12%;
+    --ring: 0 84% 47%;
+    --radius: 0.125rem;
+    --gradient-hero: linear-gradient(135deg, hsl(0 84% 47% / 0.25), hsl(0 0% 12%) 50%, hsl(0 0% 4%));
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 12% / 0.95), hsl(0 0% 6% / 0.98));
+    --shadow-glow: 0 0 40px hsl(0 84% 47% / 0.35), 0 0 80px hsl(0 84% 47% / 0.15);
+    --shadow-intense: 0 0 60px hsl(0 84% 47% / 0.55);
+    --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --sidebar-background: 0 0% 8%;
+    --sidebar-foreground: 0 0% 96%;
+    --sidebar-primary: 0 84% 47%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 14%;
+    --sidebar-accent-foreground: 0 0% 96%;
+    --sidebar-border: 0 30% 18%;
+    --sidebar-ring: 0 84% 47%;
+  }
+
   .dark {
     --background: 0 0% 4%;
     --foreground: 0 0% 98%;
+
     --card: 0 0% 8%;
     --card-foreground: 0 0% 98%;
     --popover: 0 0% 8%;
@@ -1255,4 +1293,78 @@
   );
   background-size: 400% 100%;
   animation: rainbow-flow 3s linear infinite;
+}
+
+/* ===== WARFACE THEME UTILITIES ===== */
+.warface-stencil {
+  font-family: 'Black Ops One', 'Russo One', 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.warface-clip {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.warface-clip-tab {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 14px 100%);
+}
+
+.warface-grid-bg {
+  background-image:
+    linear-gradient(hsl(var(--primary) / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--primary) / 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.warface-scanline {
+  position: relative;
+  overflow: hidden;
+}
+.warface-scanline::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0,
+    transparent 3px,
+    hsl(0 0% 0% / 0.18) 3px,
+    hsl(0 0% 0% / 0.18) 4px
+  );
+  pointer-events: none;
+}
+
+.warface-corner-cut {
+  clip-path: polygon(
+    12px 0, 100% 0, 100% calc(100% - 12px),
+    calc(100% - 12px) 100%, 0 100%, 0 12px
+  );
+}
+
+.warface-glow-text {
+  text-shadow: 0 0 12px hsl(var(--primary) / 0.6), 0 0 30px hsl(var(--primary) / 0.3);
+}
+
+@keyframes warfacePulse {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.5); }
+  50% { box-shadow: 0 0 0 8px hsl(var(--primary) / 0); }
+}
+
+.warface-pulse-ring {
+  animation: warfacePulse 2s ease-out infinite;
+}
+
+@keyframes warfaceLineSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.warface-line-sweep {
+  background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
+  animation: warfaceLineSweep 3s linear infinite;
+}
+
+[data-theme="warface"] body {
+  font-family: 'Rajdhani', 'Saira Condensed', 'Inter', system-ui, sans-serif;
 }

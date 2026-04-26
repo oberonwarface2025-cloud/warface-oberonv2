@@ -14,6 +14,7 @@ import Footer from "@/components/Footer";
 import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
 import CombatV2Layout from "@/components/layouts/CombatV2Layout";
+import WarfaceLayout from "@/components/layouts/WarfaceLayout";
 import MigrationBanner from "@/components/MigrationBanner";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -55,6 +56,28 @@ const Index = () => {
     return (
       <div className="min-h-screen overflow-x-hidden">
         <CombatV2Layout />
+        <main>
+          <MigrationBanner />
+          <DownloadSection />
+          <FeaturedWeaponsSection />
+          <WeaponVotingSection />
+          <YouTubeSection />
+          <NewsSection />
+          <UpdatesSection />
+          <StaffSection />
+          <CommunitySection />
+          <ClanRankingSection />
+          <FaqSection />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (theme === "warface") {
+    return (
+      <div className="min-h-screen overflow-x-hidden">
+        <WarfaceLayout />
         <main>
           <MigrationBanner />
           <DownloadSection />
