@@ -6,6 +6,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import Header from "@/components/Header";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
 import CombatV2Header from "@/components/layouts/CombatV2Header";
+import WarfaceHeader from "@/components/layouts/WarfaceHeader";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
