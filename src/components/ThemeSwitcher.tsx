@@ -36,7 +36,7 @@ const ThemeSwitcher = () => {
     <Badge
       variant="outline"
       className={`gap-2 cursor-default ${
-        theme === "combat" || theme === "warfare" || theme === "combat-v2"
+        theme === "combat" || theme === "warfare" || theme === "combat-v2" || theme === "warface"
           ? "border-primary/50 text-primary"
           : "border-border"
       }`}
