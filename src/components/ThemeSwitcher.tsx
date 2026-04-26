@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
-import { Crosshair, Zap, Shield } from "lucide-react";
+import { Crosshair, Zap, Shield, Flame } from "lucide-react";
 
 const ThemeSwitcher = () => {
   const { theme } = useTheme();
