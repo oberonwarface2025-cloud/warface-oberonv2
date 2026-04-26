@@ -169,7 +169,7 @@ const Migration = () => {
   if (!settings?.is_enabled) {
     return (
       <div className="min-h-screen bg-background">
-        {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
+        {isEsports ? <EsportsNavigation /> : isWarface ? <WarfaceHeader /> : isCombatV2 ? <CombatV2Header /> : <Header />}
         <div className="container mx-auto px-4 py-24 text-center">
           <AlertTriangle className="w-16 h-16 mx-auto text-yellow-500 mb-4" />
           <h1 className="text-2xl font-bold mb-2">Migração Indisponível</h1>
