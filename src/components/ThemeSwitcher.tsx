@@ -23,6 +23,8 @@ const ThemeSwitcher = () => {
         return { icon: Crosshair, label: "E-sports" };
       case "combat-v2":
         return { icon: Crosshair, label: "Tático V2" };
+      case "warface":
+        return { icon: Flame, label: "WARFACE" };
       default:
         return { icon: Crosshair, label: "Tático" };
     }
