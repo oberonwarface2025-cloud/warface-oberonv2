@@ -31,6 +31,7 @@ const Migration = () => {
   const isFuturista = theme === "futurista";
   const isEsports = theme === "esports";
   const isCombatV2 = theme === "combat-v2";
+  const isWarface = theme === "warface";
 
   const [selectedPlan, setSelectedPlan] = useState<"simple" | "general" | null>(null);
   const [nick, setNick] = useState("");
