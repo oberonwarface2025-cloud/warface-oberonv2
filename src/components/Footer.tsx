@@ -19,13 +19,13 @@ const Footer = () => {
       <div className="container mx-auto px-4 relative">
         <div className="grid md:grid-cols-4 gap-8 mb-8">
           <div>
-            <h3 className={`font-bold text-xl mb-4 ${isCombat ? "font-mono tracking-wider cyber-glow" : ""} text-primary`}>
+            <h3 className={`font-bold text-xl mb-4 ${isWarface ? "warface-stencil text-2xl" : isCombat ? "font-mono tracking-wider cyber-glow" : ""} text-primary`}>
               {isCombat ? (
                 <span className="flex items-center gap-2">
                   <Terminal className="w-5 h-5" />
-                  OBERON PROJECT
+                  {brandName}
                 </span>
-              ) : "OBERON PROJECT"}
+              ) : brandName}
             </h3>
             <p className={`text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
               {isCombat ? t("footer.desc_combat") : t("footer.desc_default")}
