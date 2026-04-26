@@ -183,7 +183,7 @@ const Migration = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isEsports ? "pb-20" : ""}`}>
-      {isEsports ? <EsportsNavigation /> : isCombatV2 ? <CombatV2Header /> : <Header />}
+      {isEsports ? <EsportsNavigation /> : isWarface ? <WarfaceHeader /> : isCombatV2 ? <CombatV2Header /> : <Header />}
       <div className="container mx-auto px-4 pt-24 pb-12">
         <Button variant="ghost" onClick={() => { if (selectedPlan) setSelectedPlan(null); else navigate("/"); }} className="mb-6 gap-2">
           <ArrowLeft className="w-4 h-4" />
