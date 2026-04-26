@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Menu, X, Download, Shield, LogOut, User, Ban, Crown, Sword, AlignJustify, Users, Trophy, Bell, Gift } from "lucide-react";
 import ProfileMenu from "@/components/ProfileMenu";
-import warfaceLogo from "@/assets/warface-logo.png";
+const oberonLogo = "/oberon-icon.png";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -131,7 +131,7 @@ const Header = () => {
           <div className="flex items-center gap-2 sm:gap-4">
             <Link to="/" className="flex items-center gap-2 group">
               <img 
-                src={warfaceLogo} 
+                src={oberonLogo} 
                 alt="Oberon Project Logo" 
                 className={`w-6 h-6 sm:w-7 sm:h-7 transition-all duration-300 group-hover:rotate-12 group-hover:scale-110 ${
                   isFuturista ? "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)]" : ""
