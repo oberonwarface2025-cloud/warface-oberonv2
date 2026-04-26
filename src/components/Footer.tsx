@@ -133,7 +133,7 @@ const Footer = () => {
         </div>
 
         <div className={`border-t border-border/50 pt-8 text-center text-sm ${isCombat ? "font-mono" : ""} text-muted-foreground`}>
-          <p>© 2023 Oberon Project.</p>
+          <p>© 2023 {brandName}.</p>
           <p className="mt-2">
             <Link to="/eula" className="hover:text-primary transition-colors">{t("footer.terms")}</Link>
             {" • "}
