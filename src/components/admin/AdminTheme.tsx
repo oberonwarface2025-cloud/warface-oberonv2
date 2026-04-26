@@ -114,6 +114,13 @@ const AdminTheme = () => {
       icon: Crosshair,
       preview: "bg-gradient-to-br from-red-600 via-red-900 to-black",
     },
+    {
+      id: "warface" as SiteTheme,
+      name: "WARFACE",
+      description: "Tema completamente novo: marca WARFACE, layout militar agressivo preto/vermelho/cinza, tipografia stencil pesada e header de elite.",
+      icon: Flame,
+      preview: "bg-gradient-to-br from-red-700 via-zinc-800 to-black",
+    },
   ];
 
   const handleSave = async () => {
