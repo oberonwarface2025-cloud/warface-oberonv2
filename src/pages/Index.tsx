@@ -14,6 +14,7 @@ import Footer from "@/components/Footer";
 import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
 import CombatV2Layout from "@/components/layouts/CombatV2Layout";
+import WarfaceLayout from "@/components/layouts/WarfaceLayout";
 import MigrationBanner from "@/components/MigrationBanner";
 import { useTheme } from "@/contexts/ThemeContext";
 
