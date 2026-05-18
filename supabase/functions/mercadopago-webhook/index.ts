@@ -585,7 +585,8 @@ async function processFirstPurchaseBonus(
     console.log(`First purchase bonus granted! PIN: ${availablePin.pin_code} to nick: ${nick}`)
 
     // Auto-activate the bonus PIN if activation is configured
-    try {
+    // TEMPORARIAMENTE DESABILITADO para compras reais (em testes). Reativar quando solicitado.
+    if (false) try {
       const { data: activateSettings } = await supabaseAdmin
         .from('site_settings')
         .select('key, value')
@@ -1061,7 +1062,8 @@ Deno.serve(async (req) => {
         const isSponsorActivationPurchase = shopPlan.plan_type === 'sponsor' && activationPrice > 0 && sponsorPaidAmount >= activationPrice
 
         // Auto-activate PINs if enabled OR if this is a sponsor activation purchase
-        if ((shopPlan.auto_activate || isSponsorActivationPurchase) && assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
+        // TEMPORARIAMENTE DESABILITADO para compras reais (em testes). Reativar quando solicitado.
+        if (false && (shopPlan.auto_activate || isSponsorActivationPurchase) && assignedPinsDetails.length > 0 && playerNick && playerNick !== 'Não informado') {
           console.log('Auto-activate enabled for plan:', shopPlan.name, 'Sending activation commands...')
           try {
             // Read activation settings from database
