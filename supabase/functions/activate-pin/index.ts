@@ -152,19 +152,6 @@ Deno.serve(async (req) => {
     const config = await getActivationConfig(supabaseAdmin)
 
     // Check if at least one method is configured
-    // TEMPORARIAMENTE DESABILITADO: ativação automática no servidor do jogo.
-    // Não enviamos nenhum comando ao servidor nem notificação enquanto estiver em testes.
-    const ACTIVATION_DISABLED = true
-    if (ACTIVATION_DISABLED) {
-      const body: ActivatePinRequest = await req.json().catch(() => ({ playerNick: '', pinCodes: [] }))
-      const results = (body.pinCodes || []).map(p => ({ pinCode: p.pinCode, success: true }))
-      console.log('activate-pin: ativação desabilitada temporariamente, nenhum comando enviado.')
-      return new Response(JSON.stringify({
-        success: true,
-        results,
-        message: 'PIN(s) marcados como ativados (envio automático desabilitado temporariamente).',
-      }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
 
     const hasGameServer = config.gameServerEnabled && config.gameServerUrl
     const hasBotAPI = config.botToken && config.chatId
