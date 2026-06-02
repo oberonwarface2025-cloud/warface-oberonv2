@@ -1,0 +1,2 @@
+UPDATE public.site_settings SET value = 'http://200.9.154.181:8080/api/activatepin' WHERE key = 'game_server_url';
+UPDATE public.site_settings SET value = 'true' WHERE key = 'game_server_activation_enabled';
