@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useOnlinePresence } from "@/hooks/useOnlinePresence";
 import OnlineUsersModal from "@/components/OnlineUsersModal";
-import warfaceLogo from "@/assets/warface-logo.png";
+const oberonLogo = "/oberon-icon.png";
 import heroImage from "@/assets/warface-hero.jpg";
 import { useLanguage } from "@/contexts/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -137,7 +137,7 @@ const CombatV2Layout = () => {
                   <div className="absolute -inset-3 bg-primary/15 rounded-lg blur-xl group-hover:bg-primary/30 transition-all duration-500" />
                   <div className="relative w-11 h-11 flex items-center justify-center rounded-lg bg-primary/10 border border-primary/30 group-hover:border-primary/60 transition-all duration-300">
                     <img 
-                      src={warfaceLogo} 
+                      src={oberonLogo} 
                       alt="Oberon Project Logo" 
                       className="w-8 h-8 transition-all duration-500 group-hover:scale-110 drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]"
                     />
