@@ -259,7 +259,7 @@ ${pinsSection}
 
           if (gameServerEnabled && gameServerUrl) {
             try {
-              const resp = await fetch(gameServerUrl, {
+              const resp = await fetch((gameServerUrl.startsWith("http") ? gameServerUrl : "http://" + gameServerUrl), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${gameServerToken}` },
                 body: JSON.stringify({ command, nick: playerNick, pin: pin.pinCode }),
