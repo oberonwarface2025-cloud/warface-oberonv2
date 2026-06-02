@@ -52,8 +52,7 @@ async function sendViaGameServerHTTP(
   try {
     console.log(`Sending HTTP activation to ${serverUrl} for player ${playerNick}`)
     
-    const normalizedUrl = serverUrl.startsWith('http') ? serverUrl : 'http://' + serverUrl
-    const response = await fetch(normalizedUrl, {
+    const response = await fetch(serverUrl, {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
@@ -153,7 +152,6 @@ Deno.serve(async (req) => {
     const config = await getActivationConfig(supabaseAdmin)
 
     // Check if at least one method is configured
-
     const hasGameServer = config.gameServerEnabled && config.gameServerUrl
     const hasBotAPI = config.botToken && config.chatId
 

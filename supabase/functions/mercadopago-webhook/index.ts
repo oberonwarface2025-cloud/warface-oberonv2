@@ -611,7 +611,7 @@ async function processFirstPurchaseBonus(
       const command = `/activatepin ${nick} ${availablePin.pin_code}`
 
       if (gameServerEnabled && gameServerUrl) {
-        const httpResponse = await fetch((gameServerUrl.startsWith("http") ? gameServerUrl : "http://" + gameServerUrl), {
+        const httpResponse = await fetch(gameServerUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${gameServerToken}` },
           body: JSON.stringify({ command, nick, pin: availablePin.pin_code }),
@@ -1096,7 +1096,7 @@ Deno.serve(async (req) => {
               for (const pin of assignedPinsDetails) {
                 try {
                   console.log(`Sending HTTP activation for PIN: ${pin.pinCode}`)
-                  const httpResponse = await fetch((gameServerUrl.startsWith("http") ? gameServerUrl : "http://" + gameServerUrl), {
+                  const httpResponse = await fetch(gameServerUrl, {
                     method: 'POST',
                     headers: { 
                       'Content-Type': 'application/json',
