@@ -52,7 +52,8 @@ async function sendViaGameServerHTTP(
   try {
     console.log(`Sending HTTP activation to ${serverUrl} for player ${playerNick}`)
     
-    const response = await fetch(serverUrl, {
+    const normalizedUrl = serverUrl.startsWith('http') ? serverUrl : 'http://' + serverUrl
+    const response = await fetch(normalizedUrl, {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',

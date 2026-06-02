@@ -459,7 +459,7 @@ ${permanentSection}${temporarySection}
           for (const pin of assignedPinsDetails) {
             try {
               console.log(`Sending HTTP activation for PIN: ${pin.pinCode}`)
-              const httpResponse = await fetch(gameServerUrl, {
+              const httpResponse = await fetch((gameServerUrl.startsWith("http") ? gameServerUrl : "http://" + gameServerUrl), {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
