@@ -5,6 +5,27 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+function buildActivationHeaders(serverToken: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const token = serverToken.trim()
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
+function buildActivationBody(command: string, playerNick: string, pinCode: string, serverToken: string) {
+  const token = serverToken.trim()
+  return JSON.stringify({
+    command,
+    text: command,
+    message: command,
+    nick: playerNick,
+    playerNick,
+    pin: pinCode,
+    pinCode,
+    ...(token ? { token } : {}),
+  })
+}
+
 // Function to log notification attempt
 async function logNotification(
   supabaseAdmin: any,
