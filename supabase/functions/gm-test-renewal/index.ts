@@ -5,6 +5,27 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
+function buildActivationHeaders(serverToken: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const token = serverToken.trim()
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
+function buildActivationBody(command: string, playerNick: string, pinCode: string, serverToken: string) {
+  const token = serverToken.trim()
+  return JSON.stringify({
+    command,
+    text: command,
+    message: command,
+    nick: playerNick,
+    playerNick,
+    pin: pinCode,
+    pinCode,
+    ...(token ? { token } : {}),
+  })
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -252,6 +273,7 @@ ${pinsSection}
 
         if (!activateBotToken) activateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
         if (!activateChatId) activateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
+        if (!gameServerToken) gameServerToken = Deno.env.get('GAME_SERVER_TOKEN') || ''
 
         for (const pin of assignedPinsDetails) {
           const command = `/activatepin ${playerNick} ${pin.pinCode}`
@@ -261,8 +283,8 @@ ${pinsSection}
             try {
               const resp = await fetch(gameServerUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${gameServerToken}` },
-                body: JSON.stringify({ command, nick: playerNick, pin: pin.pinCode }),
+                headers: buildActivationHeaders(gameServerToken),
+                body: buildActivationBody(command, playerNick, pin.pinCode, gameServerToken),
               })
               if (resp.ok) {
                 activated = true
