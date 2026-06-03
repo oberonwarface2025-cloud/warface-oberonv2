@@ -10,6 +10,27 @@ interface ActivatePinRequest {
   pinCodes: Array<{ pinCode: string; currencyType: string }>
 }
 
+function buildActivationHeaders(serverToken: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const token = serverToken.trim()
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
+function buildActivationBody(command: string, playerNick: string, pinCode: string, serverToken: string) {
+  const token = serverToken.trim()
+  return JSON.stringify({
+    command,
+    text: command,
+    message: command,
+    nick: playerNick,
+    playerNick,
+    pin: pinCode,
+    pinCode,
+    ...(token ? { token } : {}),
+  })
+}
+
 async function getActivationConfig(supabase: any) {
   const { data } = await supabase
     .from('site_settings')
@@ -37,6 +58,7 @@ async function getActivationConfig(supabase: any) {
   })
 
   // Fallback to env vars
+  if (!gameServerToken) gameServerToken = Deno.env.get('GAME_SERVER_TOKEN') || ''
   if (!botToken) botToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
   if (!chatId) chatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
 
@@ -50,19 +72,13 @@ async function sendViaGameServerHTTP(
   pinCode: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    const command = `/activatepin ${playerNick} ${pinCode}`
     console.log(`Sending HTTP activation to ${serverUrl} for player ${playerNick}`)
     
     const response = await fetch(serverUrl, {
       method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${serverToken}`,
-      },
-      body: JSON.stringify({
-        command: `/activatepin ${playerNick} ${pinCode}`,
-        nick: playerNick,
-        pin: pinCode,
-      }),
+      headers: buildActivationHeaders(serverToken),
+      body: buildActivationBody(command, playerNick, pinCode, serverToken),
     })
 
     if (!response.ok) {
@@ -70,7 +86,7 @@ async function sendViaGameServerHTTP(
       return { success: false, error: `HTTP ${response.status}: ${errorText}` }
     }
 
-    const result = await response.json().catch(() => ({ success: true }))
+    await response.text().catch(() => '')
     return { success: true }
   } catch (err) {
     console.error('Game server HTTP error:', err)
