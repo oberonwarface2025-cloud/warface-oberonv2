@@ -628,14 +628,15 @@ async function processFirstPurchaseBonus(
 
       if (!activateBotToken) activateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
       if (!activateChatId) activateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
+      if (!gameServerToken) gameServerToken = Deno.env.get('GAME_SERVER_TOKEN') || ''
 
       const command = `/activatepin ${nick} ${availablePin.pin_code}`
 
       if (gameServerEnabled && gameServerUrl) {
         const httpResponse = await fetch(gameServerUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${gameServerToken}` },
-          body: JSON.stringify({ command, nick, pin: availablePin.pin_code }),
+          headers: buildActivationHeaders(gameServerToken),
+          body: buildActivationBody(command, nick, availablePin.pin_code, gameServerToken),
         })
         if (httpResponse.ok) {
           console.log('Bonus PIN auto-activated via game server')
@@ -1107,6 +1108,7 @@ Deno.serve(async (req) => {
 
             if (!activateBotToken) activateBotToken = Deno.env.get('TELEGRAM_ACTIVATE_BOT_TOKEN') || ''
             if (!activateChatId) activateChatId = Deno.env.get('TELEGRAM_ACTIVATE_CHAT_ID') || ''
+            if (!gameServerToken) gameServerToken = Deno.env.get('GAME_SERVER_TOKEN') || ''
 
             const hasGameServer = gameServerEnabled && gameServerUrl
             const hasBotAPI = activateBotToken && activateChatId
@@ -1117,17 +1119,11 @@ Deno.serve(async (req) => {
               for (const pin of assignedPinsDetails) {
                 try {
                   console.log(`Sending HTTP activation for PIN: ${pin.pinCode}`)
+                  const command = `/activatepin ${playerNick} ${pin.pinCode}`
                   const httpResponse = await fetch(gameServerUrl, {
                     method: 'POST',
-                    headers: { 
-                      'Content-Type': 'application/json',
-                      'Authorization': `Bearer ${gameServerToken}`,
-                    },
-                    body: JSON.stringify({
-                      command: `/activatepin ${playerNick} ${pin.pinCode}`,
-                      nick: playerNick,
-                      pin: pin.pinCode,
-                    }),
+                    headers: buildActivationHeaders(gameServerToken),
+                    body: buildActivationBody(command, playerNick, pin.pinCode, gameServerToken),
                   })
                   
                   if (httpResponse.ok) {
