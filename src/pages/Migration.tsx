@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
 import CombatV2Header from "@/components/layouts/CombatV2Header";
 import WarfaceHeader from "@/components/layouts/WarfaceHeader";
+import WarfaceEvolutionHeader from "@/components/layouts/WarfaceEvolutionHeader";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,7 @@ const Migration = () => {
   const isEsports = theme === "esports";
   const isCombatV2 = theme === "combat-v2";
   const isWarface = theme === "warface";
+  const isWarfaceEvo = theme === "warface-evolution";
 
   const [selectedPlan, setSelectedPlan] = useState<"simple" | "general" | null>(null);
   const [nick, setNick] = useState("");
