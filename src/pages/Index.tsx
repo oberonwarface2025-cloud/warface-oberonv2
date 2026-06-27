@@ -15,6 +15,7 @@ import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
 import CombatV2Layout from "@/components/layouts/CombatV2Layout";
 import WarfaceLayout from "@/components/layouts/WarfaceLayout";
+import WarfaceEvolutionLayout from "@/components/layouts/WarfaceEvolutionLayout";
 import MigrationBanner from "@/components/MigrationBanner";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -95,6 +96,29 @@ const Index = () => {
       </div>
     );
   }
+
+  if (theme === "warface-evolution") {
+    return (
+      <div className="min-h-screen overflow-x-hidden">
+        <WarfaceEvolutionLayout />
+        <main>
+          <MigrationBanner />
+          <DownloadSection />
+          <FeaturedWeaponsSection />
+          <WeaponVotingSection />
+          <YouTubeSection />
+          <NewsSection />
+          <UpdatesSection />
+          <StaffSection />
+          <CommunitySection />
+          <ClanRankingSection />
+          <FaqSection />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
 
   return (
     <div className="min-h-screen">
