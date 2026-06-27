@@ -121,6 +121,13 @@ const AdminTheme = () => {
       icon: Flame,
       preview: "bg-gradient-to-br from-red-700 via-zinc-800 to-black",
     },
+    {
+      id: "warface-evolution" as SiteTheme,
+      name: "Warface Evolution",
+      description: "Projeto totalmente novo: marca Warface Evolution, paleta Tactical Steel (azul/ciano), tipografia Bebas Neue + Barlow e hero split-screen com HUD tático.",
+      icon: Shield,
+      preview: "bg-gradient-to-br from-cyan-400 via-slate-800 to-slate-950",
+    },
   ];
 
   const handleSave = async () => {

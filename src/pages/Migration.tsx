@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import EsportsNavigation from "@/components/layouts/EsportsNavigation";
 import CombatV2Header from "@/components/layouts/CombatV2Header";
 import WarfaceHeader from "@/components/layouts/WarfaceHeader";
+import WarfaceEvolutionHeader from "@/components/layouts/WarfaceEvolutionHeader";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,7 @@ const Migration = () => {
   const isEsports = theme === "esports";
   const isCombatV2 = theme === "combat-v2";
   const isWarface = theme === "warface";
+  const isWarfaceEvo = theme === "warface-evolution";
 
   const [selectedPlan, setSelectedPlan] = useState<"simple" | "general" | null>(null);
   const [nick, setNick] = useState("");
@@ -169,7 +171,7 @@ const Migration = () => {
   if (!settings?.is_enabled) {
     return (
       <div className="min-h-screen bg-background">
-        {isEsports ? <EsportsNavigation /> : isWarface ? <WarfaceHeader /> : isCombatV2 ? <CombatV2Header /> : <Header />}
+        {isEsports ? <EsportsNavigation /> : isWarfaceEvo ? <WarfaceEvolutionHeader /> : isWarface ? <WarfaceHeader /> : isCombatV2 ? <CombatV2Header /> : <Header />}
         <div className="container mx-auto px-4 py-24 text-center">
           <AlertTriangle className="w-16 h-16 mx-auto text-yellow-500 mb-4" />
           <h1 className="text-2xl font-bold mb-2">Migração Indisponível</h1>
@@ -183,7 +185,7 @@ const Migration = () => {
 
   return (
     <div className={`min-h-screen bg-background ${isEsports ? "pb-20" : ""}`}>
-      {isEsports ? <EsportsNavigation /> : isWarface ? <WarfaceHeader /> : isCombatV2 ? <CombatV2Header /> : <Header />}
+      {isEsports ? <EsportsNavigation /> : isWarfaceEvo ? <WarfaceEvolutionHeader /> : isWarface ? <WarfaceHeader /> : isCombatV2 ? <CombatV2Header /> : <Header />}
       <div className="container mx-auto px-4 pt-24 pb-12">
         <Button variant="ghost" onClick={() => { if (selectedPlan) setSelectedPlan(null); else navigate("/"); }} className="mb-6 gap-2">
           <ArrowLeft className="w-4 h-4" />
