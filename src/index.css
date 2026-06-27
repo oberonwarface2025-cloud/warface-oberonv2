@@ -1368,3 +1368,121 @@
 [data-theme="warface"] body {
   font-family: 'Rajdhani', 'Saira Condensed', 'Inter', system-ui, sans-serif;
 }
+
+/* ============================================================
+   THEME: WARFACE EVOLUTION (Tactical Steel + Cyan)
+   ============================================================ */
+[data-theme="warface-evolution"] {
+  --background: 210 40% 6%;
+  --foreground: 195 30% 96%;
+  --card: 213 35% 10%;
+  --card-foreground: 195 30% 96%;
+  --popover: 213 35% 10%;
+  --popover-foreground: 195 30% 96%;
+  --primary: 190 100% 50%;
+  --primary-foreground: 210 50% 6%;
+  --secondary: 213 30% 14%;
+  --secondary-foreground: 195 30% 96%;
+  --muted: 213 25% 18%;
+  --muted-foreground: 210 20% 65%;
+  --accent: 195 100% 55%;
+  --accent-foreground: 210 50% 6%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 210 35% 22%;
+  --input: 213 30% 14%;
+  --ring: 190 100% 50%;
+  --radius: 0.125rem;
+  --gradient-hero: linear-gradient(135deg, hsl(190 100% 50% / 0.18), hsl(210 40% 8%) 55%, hsl(210 40% 4%));
+  --gradient-card: linear-gradient(180deg, hsl(213 35% 12% / 0.95), hsl(210 40% 6% / 0.98));
+  --shadow-glow: 0 0 40px hsl(190 100% 50% / 0.4), 0 0 90px hsl(190 100% 50% / 0.18);
+  --shadow-intense: 0 0 70px hsl(190 100% 50% / 0.55);
+  --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --sidebar-background: 213 35% 9%;
+  --sidebar-foreground: 195 30% 96%;
+  --sidebar-primary: 190 100% 50%;
+  --sidebar-primary-foreground: 210 50% 6%;
+  --sidebar-accent: 213 30% 14%;
+  --sidebar-accent-foreground: 195 30% 96%;
+  --sidebar-border: 210 35% 22%;
+  --sidebar-ring: 190 100% 50%;
+}
+
+[data-theme="warface-evolution"] body {
+  font-family: 'Barlow', system-ui, sans-serif;
+}
+
+.we-display {
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.04em;
+}
+.we-body { font-family: 'Barlow', system-ui, sans-serif; }
+
+.we-hex-grid {
+  background-image:
+    linear-gradient(hsl(var(--primary) / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--primary) / 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.we-diagonal-bg {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0,
+    transparent 18px,
+    hsl(var(--primary) / 0.04) 18px,
+    hsl(var(--primary) / 0.04) 19px
+  );
+}
+
+.we-clip-l { clip-path: polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+.we-clip-r { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+.we-clip-both { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+
+.we-glow {
+  text-shadow: 0 0 14px hsl(var(--primary) / 0.7), 0 0 36px hsl(var(--primary) / 0.35);
+}
+
+.we-neon-border {
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.5), 0 0 24px hsl(var(--primary) / 0.25), inset 0 0 24px hsl(var(--primary) / 0.06);
+}
+
+@keyframes weScan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+.we-scan-line {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.we-scan-line::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
+  animation: weScan 4s linear infinite;
+}
+
+@keyframes wePulseDot {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.6); }
+  50% { box-shadow: 0 0 0 10px hsl(var(--primary) / 0); }
+}
+.we-pulse-dot { animation: wePulseDot 1.8s ease-out infinite; }
+
+@keyframes weFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.we-float { animation: weFloat 4s ease-in-out infinite; }
+
+@keyframes weTickerSlide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.we-ticker {
+  display: inline-flex;
+  animation: weTickerSlide 30s linear infinite;
+}
