@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-export type SiteTheme = "oberon" | "combat" | "futurista" | "warfare" | "esports" | "combat-v2" | "warface" | "warface-evolution";
+export type SiteTheme = "oberon" | "combat" | "futurista" | "warfare" | "esports" | "combat-v2" | "warface" | "origin";
 export type EsportsColor = "blue" | "cyan" | "green" | "purple" | "orange" | "pink" | "red" | "emerald";
 
 interface ThemeContextType {
