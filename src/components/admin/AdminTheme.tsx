@@ -7,6 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Palette, Monitor, Crosshair, Save, Zap, Shield, Gamepad2, Layout, PanelLeft, PanelRight, Menu, Rows3, PanelTop, Flame } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+
+const OWNER_EMAIL = "weltomtavares01@gmail.com";
 
 type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar" | "top-bar";
 
@@ -31,6 +34,8 @@ const navLayouts = [
 
 const AdminTheme = () => {
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
+  const isOwner = user?.email === OWNER_EMAIL;
   const [selectedTheme, setSelectedTheme] = useState<SiteTheme>(theme);
   const [saving, setSaving] = useState(false);
   
@@ -122,15 +127,24 @@ const AdminTheme = () => {
       preview: "bg-gradient-to-br from-red-700 via-zinc-800 to-black",
     },
     {
-      id: "warface-evolution" as SiteTheme,
-      name: "Warface Evolution",
-      description: "Projeto totalmente novo: marca Warface Evolution, paleta Tactical Steel (azul/ciano), tipografia Bebas Neue + Barlow e hero split-screen com HUD tático.",
-      icon: Shield,
-      preview: "bg-gradient-to-br from-cyan-400 via-slate-800 to-slate-950",
+      id: "origin" as SiteTheme,
+      name: "ORIGIN",
+      description: "Projeto exclusivo: marca ORIGIN, paleta laranja inferno + grafite, tipografia stencil futurista e layout totalmente reformulado.",
+      icon: Flame,
+      preview: "bg-gradient-to-br from-orange-500 via-zinc-800 to-black",
+      ownerOnly: true,
     },
-  ];
+  ].filter((t: any) => !t.ownerOnly || isOwner);
 
   const handleSave = async () => {
+    if (selectedTheme === "origin" && !isOwner) {
+      toast.error("Apenas o proprietário pode ativar o tema ORIGIN.");
+      return;
+    }
+    if (theme === "origin" && selectedTheme !== "origin" && !isOwner) {
+      toast.error("Apenas o proprietário pode desativar o tema ORIGIN.");
+      return;
+    }
     setSaving(true);
     try {
       await setTheme(selectedTheme);

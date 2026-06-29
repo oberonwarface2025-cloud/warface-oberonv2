@@ -25,8 +25,8 @@ const ThemeSwitcher = () => {
         return { icon: Crosshair, label: "Tático V2" };
       case "warface":
         return { icon: Flame, label: "WARFACE" };
-      case "warface-evolution":
-        return { icon: Shield, label: "Warface Evolution" };
+      case "origin":
+        return { icon: Shield, label: "Origin" };
       default:
         return { icon: Crosshair, label: "Tático" };
     }
@@ -38,7 +38,7 @@ const ThemeSwitcher = () => {
     <Badge
       variant="outline"
       className={`gap-2 cursor-default ${
-        theme === "combat" || theme === "warfare" || theme === "combat-v2" || theme === "warface" || theme === "warface-evolution"
+        theme === "combat" || theme === "warfare" || theme === "combat-v2" || theme === "warface" || theme === "origin"
           ? "border-primary/50 text-primary"
           : "border-border"
       }`}

@@ -7,11 +7,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 const Footer = () => {
   const { theme } = useTheme();
   const { t } = useLanguage();
-  const isCombat = theme === "combat" || theme === "combat-v2" || theme === "warface" || theme === "warface-evolution";
-  const isCombatV2 = theme === "combat-v2" || theme === "warface" || theme === "warface-evolution";
+  const isCombat = theme === "combat" || theme === "combat-v2" || theme === "warface" || theme === "origin";
+  const isCombatV2 = theme === "combat-v2" || theme === "warface" || theme === "origin";
   const isWarface = theme === "warface";
-  const isWarfaceEvo = theme === "warface-evolution";
-  const brandName = isWarfaceEvo ? "WARFACE EVOLUTION" : isWarface ? "WARFACE" : "OBERON PROJECT";
+  const isOrigin = theme === "origin";
+  const brandName = isOrigin ? "ORIGIN" : isWarface ? "WARFACE" : "OBERON PROJECT";
 
   return (
     <footer className={`border-t py-12 ${isCombatV2 ? "relative bg-[hsl(0,0%,5%)] border-primary/15" : isCombat ? "relative bg-card/50 border-border/50" : "bg-secondary/30 border-border/50"}`}>

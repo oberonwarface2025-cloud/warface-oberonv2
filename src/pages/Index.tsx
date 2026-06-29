@@ -15,7 +15,7 @@ import WarfareLayout from "@/components/layouts/WarfareLayout";
 import EsportsLayout from "@/components/layouts/EsportsLayout";
 import CombatV2Layout from "@/components/layouts/CombatV2Layout";
 import WarfaceLayout from "@/components/layouts/WarfaceLayout";
-import WarfaceEvolutionLayout from "@/components/layouts/WarfaceEvolutionLayout";
+import OriginLayout from "@/components/layouts/OriginLayout";
 import MigrationBanner from "@/components/MigrationBanner";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -97,10 +97,10 @@ const Index = () => {
     );
   }
 
-  if (theme === "warface-evolution") {
+  if (theme === "origin") {
     return (
       <div className="min-h-screen overflow-x-hidden">
-        <WarfaceEvolutionLayout />
+        <OriginLayout />
         <main>
           <MigrationBanner />
           <DownloadSection />
