@@ -128,12 +128,13 @@ const AdminTheme = () => {
     },
     {
       id: "origin" as SiteTheme,
-      name: "Origin",
-      description: "Projeto totalmente novo: marca Origin, paleta Tactical Steel (azul/ciano), tipografia Bebas Neue + Barlow e hero split-screen com HUD tático.",
-      icon: Shield,
-      preview: "bg-gradient-to-br from-cyan-400 via-slate-800 to-slate-950",
+      name: "ORIGIN",
+      description: "Projeto exclusivo: marca ORIGIN, paleta laranja inferno + grafite, tipografia stencil futurista e layout totalmente reformulado.",
+      icon: Flame,
+      preview: "bg-gradient-to-br from-orange-500 via-zinc-800 to-black",
+      ownerOnly: true,
     },
-  ];
+  ].filter((t: any) => !t.ownerOnly || isOwner);
 
   const handleSave = async () => {
     setSaving(true);
