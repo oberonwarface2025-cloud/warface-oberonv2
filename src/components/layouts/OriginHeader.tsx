@@ -9,7 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ProfileMenu from "@/components/ProfileMenu";
 
-const WarfaceEvolutionHeader = () => {
+const OriginHeader = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<"online" | "offline">("online");
 
@@ -211,4 +211,4 @@ const WarfaceEvolutionHeader = () => {
   );
 };
 
-export default WarfaceEvolutionHeader;
+export default OriginHeader;

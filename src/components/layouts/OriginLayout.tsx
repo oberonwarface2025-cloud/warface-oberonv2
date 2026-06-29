@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import weLogo from "@/assets/warface-evolution-logo.png";
 import heroImage from "@/assets/warface-evolution-hero.jpg";
-import WarfaceEvolutionHeader from "./WarfaceEvolutionHeader";
+import OriginHeader from "./OriginHeader";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
-const WarfaceEvolutionLayout = () => {
+const OriginLayout = () => {
   const [wallpaper, setWallpaper] = useState<string>(heroImage);
   const [wallpaperType, setWallpaperType] = useState<string>("image");
   const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
@@ -65,7 +65,7 @@ const WarfaceEvolutionLayout = () => {
 
   return (
     <>
-      <WarfaceEvolutionHeader />
+      <OriginHeader />
 
       {/* HERO - SPLIT SCREEN */}
       <section id="home" className="relative min-h-screen pt-24 pb-12 overflow-hidden">
@@ -271,4 +271,4 @@ const WarfaceEvolutionLayout = () => {
   );
 };
 
-export default WarfaceEvolutionLayout;
+export default OriginLayout;
