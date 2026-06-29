@@ -137,6 +137,14 @@ const AdminTheme = () => {
   ].filter((t: any) => !t.ownerOnly || isOwner);
 
   const handleSave = async () => {
+    if (selectedTheme === "origin" && !isOwner) {
+      toast.error("Apenas o proprietário pode ativar o tema ORIGIN.");
+      return;
+    }
+    if (theme === "origin" && selectedTheme !== "origin" && !isOwner) {
+      toast.error("Apenas o proprietário pode desativar o tema ORIGIN.");
+      return;
+    }
     setSaving(true);
     try {
       await setTheme(selectedTheme);
