@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
-import { Download, Play, Target, Crosshair, Map, Server, Shield, Zap, ChevronRight } from "lucide-react";
+import { Download, Play, Target, Crosshair, Map, Server, Shield, Zap, ChevronRight, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import weLogo from "@/assets/warface-evolution-logo.png";
-import heroImage from "@/assets/warface-evolution-hero.jpg";
+import originIcon from "@/assets/origin-icon.png.asset.json";
+import originWordmark from "@/assets/origin-wordmark.png.asset.json";
 import OriginHeader from "./OriginHeader";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const OriginLayout = () => {
-  const [wallpaper, setWallpaper] = useState<string>(heroImage);
+  const [wallpaper, setWallpaper] = useState<string>("");
   const [wallpaperType, setWallpaperType] = useState<string>("image");
   const [wallpaperVideo, setWallpaperVideo] = useState<string>("");
   const [trailerUrl, setTrailerUrl] = useState<string>("");
@@ -48,188 +48,122 @@ const OriginLayout = () => {
   };
 
   const statItems = [
-    { value: stats.players, label: "OPERATORS", icon: Target },
+    { value: stats.players, label: "OPERADORES", icon: Target },
     { value: stats.weapons, label: "ARSENAL", icon: Crosshair },
     { value: stats.maps, label: "BATTLEZONES", icon: Map },
-    { value: stats.uptime, label: "SERVERS", icon: Server },
+    { value: stats.uptime, label: "SERVIDORES", icon: Server },
   ];
 
   const tickerItems = [
-    "EVOLUTION 2026 LIVE",
-    "ANTI-CHEAT v4.2 DEPLOYED",
-    "NEW MAP: NIGHT CITY",
-    "RANKED SEASON 7 OPEN",
-    "WEEKLY UPDATES",
-    "ULTRA-LOW LATENCY",
+    "ORIGIN 2026 LIVE",
+    "ANTI-CHEAT v5.1",
+    "NOVO MAPA: BLACKOUT",
+    "TEMPORADA RANQUEADA",
+    "ATUALIZAÇÕES SEMANAIS",
+    "LATÊNCIA ULTRA-BAIXA",
   ];
 
   return (
     <>
       <OriginHeader />
 
-      {/* HERO - SPLIT SCREEN */}
-      <section id="home" className="relative min-h-screen pt-24 pb-12 overflow-hidden">
-        {/* Background */}
+      {/* HERO - ASYMMETRIC ORIGIN */}
+      <section id="home" className="relative min-h-screen pt-28 pb-12 overflow-hidden bg-background">
+        {/* Background layers */}
         <div className="absolute inset-0 z-0">
           {wallpaperType === "video" && wallpaperVideo ? (
-            <video src={wallpaperVideo} autoPlay loop muted playsInline className="w-full h-full object-cover opacity-70" />
-          ) : (
-            <img src={wallpaper} alt="Warface Evolution" className="w-full h-full object-cover opacity-80" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-background/20" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-background" />
-          <div className="absolute inset-0 we-hex-grid opacity-40" />
+            <video src={wallpaperVideo} autoPlay loop muted playsInline className="w-full h-full object-cover opacity-40" />
+          ) : wallpaper ? (
+            <img src={wallpaper} alt="Origin" className="w-full h-full object-cover opacity-40" />
+          ) : null}
+          <div className="absolute inset-0 bg-gradient-to-br from-background via-background/80 to-[hsl(20_15%_5%)]" />
+          <div className="absolute inset-0 origin-grid opacity-30" />
+          <div className="absolute inset-0 origin-diagonal opacity-60" />
+          {/* Ambient orange glow */}
+          <div className="absolute top-1/4 left-[10%] w-[28rem] h-[28rem] bg-primary/20 blur-[120px] rounded-full" />
+          <div className="absolute bottom-0 right-[5%] w-[32rem] h-[32rem] bg-primary/10 blur-[140px] rounded-full" />
         </div>
 
         <div className="container mx-auto px-4 relative z-10">
-          {/* Split-screen grid */}
-          <div className="grid lg:grid-cols-2 gap-10 items-center min-h-[calc(100vh-12rem)]">
-            {/* LEFT: Operator panel */}
-            <div className="space-y-7 relative">
-              {/* Status badge */}
-              <div className="inline-flex items-center gap-3 px-4 py-2 bg-secondary/80 backdrop-blur border-l-2 border-primary">
-                <div className="w-2 h-2 bg-primary rounded-full we-pulse-dot" />
-                <span className="we-body text-[10px] tracking-[0.4em] uppercase text-primary font-bold">
-                  TACTICAL OPERATIONS · LIVE
-                </span>
-              </div>
-
-              {/* Mega title */}
-              <div className="space-y-1">
-                <h1 className="we-display text-[5.5rem] md:text-[8rem] lg:text-[9rem] leading-[0.82] tracking-tight">
-                  <span className="block text-foreground we-glow">WARFACE</span>
-                  <span className="block text-primary">EVOLUTION</span>
-                </h1>
-                <div className="flex items-center gap-3 pt-3">
-                  <div className="h-px w-16 bg-primary" />
-                  <span className="we-body text-xs md:text-sm font-bold uppercase tracking-[0.5em] text-muted-foreground">
-                    Next-Generation Combat
-                  </span>
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="we-body text-base md:text-lg text-muted-foreground max-w-xl leading-relaxed">
-                A nova era do combate tático chegou. Tecnologia de ponta, IA militar avançada e arsenal de elite.
-                <span className="text-primary font-bold"> Evolua. Domine. Conquiste.</span>
-              </p>
-
-              {/* CTAs */}
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Button
-                  size="lg"
-                  onClick={scrollToDownload}
-                  className="we-display text-lg bg-primary hover:bg-primary/90 text-primary-foreground rounded-none we-clip-both px-8 py-7 shadow-[0_0_36px_hsl(var(--primary)/0.55)] hover:shadow-[0_0_60px_hsl(var(--primary)/0.85)] transition-all hover:scale-[1.02] gap-3"
-                >
-                  <Download className="w-5 h-5" />
-                  ENTRAR NA EVOLUÇÃO
-                  <ChevronRight className="w-5 h-5" />
-                </Button>
-
-                {trailerUrl && (
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    onClick={() => setShowTrailer(true)}
-                    className="we-display text-lg border border-primary/40 bg-secondary/70 backdrop-blur text-foreground hover:bg-primary/10 hover:border-primary rounded-none px-8 py-7 gap-3"
-                  >
-                    <Play className="w-5 h-5" />
-                    VER TRAILER
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* RIGHT: HUD Panel */}
-            <div className="relative hidden lg:block">
-              {/* Vertical divider */}
-              <div className="absolute -left-5 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-primary to-transparent" />
-
-              <div className="relative space-y-4">
-                {/* Emblem card */}
-                <div className="relative bg-card/60 backdrop-blur-xl border border-primary/30 we-clip-both p-8 we-neon-border">
-                  <div className="we-scan-line" />
-                  {/* Corner brackets */}
-                  {[
-                    "top-2 left-2 border-t border-l",
-                    "top-2 right-2 border-t border-r",
-                    "bottom-2 left-2 border-b border-l",
-                    "bottom-2 right-2 border-b border-r",
-                  ].map((p, i) => (
-                    <div key={i} className={`absolute w-6 h-6 border-primary ${p}`} />
-                  ))}
-
-                  <div className="flex items-center justify-between mb-6">
-                    <div>
-                      <div className="we-body text-[10px] tracking-[0.4em] uppercase text-primary font-bold">UNIT</div>
-                      <div className="we-display text-3xl text-foreground">WE-001</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="we-body text-[10px] tracking-[0.4em] uppercase text-muted-foreground">CLEARANCE</div>
-                      <div className="we-display text-3xl text-primary">ELITE</div>
-                    </div>
-                  </div>
-
-                  <div className="relative aspect-square max-w-[260px] mx-auto we-float">
-                    <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full" />
-                    <img
-                      src={weLogo}
-                      alt="WARFACE EVOLUTION"
-                      width={260}
-                      height={260}
-                      className="relative w-full h-full object-contain drop-shadow-[0_0_40px_hsl(var(--primary)/0.7)]"
-                    />
-                  </div>
-
-                  <div className="mt-6 pt-6 border-t border-primary/20 grid grid-cols-3 gap-3 text-center">
-                    {[
-                      { l: "POWER", v: "98%" },
-                      { l: "READY", v: "100%" },
-                      { l: "SHIELD", v: "MAX" },
-                    ].map((m) => (
-                      <div key={m.l}>
-                        <div className="we-display text-2xl text-primary we-glow">{m.v}</div>
-                        <div className="we-body text-[9px] tracking-[0.3em] uppercase text-muted-foreground mt-1">{m.l}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Mini intel cards */}
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { icon: Shield, l: "ANTI-CHEAT", v: "ACTIVE" },
-                    { icon: Zap, l: "PING", v: "<20ms" },
-                  ].map((c, i) => (
-                    <div key={i} className="bg-card/60 backdrop-blur border border-primary/20 we-clip-both p-4 hover:border-primary/60 transition-colors">
-                      <div className="flex items-center justify-between mb-2">
-                        <c.icon className="w-4 h-4 text-primary" />
-                        <span className="w-1.5 h-1.5 bg-primary rounded-full we-pulse-dot" />
-                      </div>
-                      <div className="we-display text-xl text-foreground">{c.v}</div>
-                      <div className="we-body text-[9px] tracking-[0.3em] uppercase text-muted-foreground mt-0.5">{c.l}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          {/* Top badge */}
+          <div className="flex justify-center mb-8">
+            <div className="inline-flex items-center gap-3 px-5 py-2 bg-secondary/80 backdrop-blur border border-primary/40 origin-clip">
+              <Flame className="w-3.5 h-3.5 text-primary" />
+              <span className="origin-body text-[10px] tracking-[0.4em] uppercase text-primary font-bold">
+                Nova Era · Origin Network
+              </span>
+              <div className="w-1.5 h-1.5 bg-primary rounded-full origin-pulse-dot" />
             </div>
           </div>
 
+          {/* Centered massive logo wordmark + icon */}
+          <div className="flex flex-col items-center text-center space-y-6 mb-10">
+            <div className="relative origin-float">
+              <div className="absolute -inset-10 bg-primary/25 blur-[80px] rounded-full" />
+              <img
+                src={originIcon.url}
+                alt="ORIGIN"
+                className="relative w-32 h-32 md:w-44 md:h-44 object-contain drop-shadow-[0_0_40px_hsl(var(--primary)/0.7)]"
+              />
+            </div>
+            <img
+              src={originWordmark.url}
+              alt="ORIGIN"
+              className="relative max-w-[520px] md:max-w-[680px] w-full h-auto object-contain drop-shadow-[0_0_24px_hsl(var(--primary)/0.45)]"
+            />
+            <div className="flex items-center gap-3 pt-1">
+              <div className="h-px w-12 md:w-20 bg-primary" />
+              <span className="origin-body text-xs md:text-sm font-bold uppercase tracking-[0.55em] text-muted-foreground">
+                Onde Tudo Começa
+              </span>
+              <div className="h-px w-12 md:w-20 bg-primary" />
+            </div>
+            <p className="origin-body text-base md:text-lg text-muted-foreground max-w-2xl leading-relaxed">
+              A próxima geração de combate tático. Tecnologia de ponta, arsenal exclusivo e a comunidade mais fiel.
+              <span className="text-primary font-bold"> Sua origem. Sua lenda.</span>
+            </p>
+          </div>
+
+          {/* CTAs */}
+          <div className="flex flex-wrap justify-center gap-3 mb-12">
+            <Button
+              size="lg"
+              onClick={scrollToDownload}
+              className="origin-display text-lg bg-primary hover:bg-primary/90 text-primary-foreground rounded-none origin-clip px-8 py-7 shadow-[0_0_36px_hsl(var(--primary)/0.55)] hover:shadow-[0_0_60px_hsl(var(--primary)/0.85)] transition-all hover:scale-[1.02] gap-3"
+            >
+              <Download className="w-5 h-5" />
+              BAIXAR AGORA
+              <ChevronRight className="w-5 h-5" />
+            </Button>
+
+            {trailerUrl && (
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => setShowTrailer(true)}
+                className="origin-display text-lg border-2 border-primary/40 bg-secondary/70 backdrop-blur text-foreground hover:bg-primary/10 hover:border-primary rounded-none px-8 py-7 gap-3"
+              >
+                <Play className="w-5 h-5" />
+                ASSISTIR TRAILER
+              </Button>
+            )}
+          </div>
+
           {/* Stats bar */}
-          <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-5xl mx-auto">
             {statItems.map((item, i) => (
               <div
                 key={i}
-                className="relative bg-secondary/70 backdrop-blur border border-primary/20 we-clip-both p-4 hover:border-primary/60 hover:bg-secondary transition-all group"
+                className="relative bg-card/70 backdrop-blur border border-primary/25 origin-clip p-5 hover:border-primary/70 hover:bg-card transition-all group origin-corner-brackets"
               >
                 <div className="flex items-center justify-between mb-2">
                   <item.icon className="w-5 h-5 text-primary" />
                   <div className="w-1 h-1 bg-primary rounded-full" />
                 </div>
-                <div className="we-display text-3xl text-foreground group-hover:text-primary transition-colors">
+                <div className="origin-display text-3xl text-foreground group-hover:text-primary transition-colors">
                   {item.value}
                 </div>
-                <div className="we-body text-[10px] tracking-[0.35em] uppercase text-muted-foreground mt-1 font-bold">
+                <div className="origin-body text-[10px] tracking-[0.35em] uppercase text-muted-foreground mt-1 font-bold">
                   {item.label}
                 </div>
               </div>
@@ -239,11 +173,11 @@ const OriginLayout = () => {
       </section>
 
       {/* Ticker strip */}
-      <section className="relative py-4 bg-primary/95 border-y border-primary overflow-hidden">
+      <section className="relative py-4 bg-primary border-y-2 border-primary overflow-hidden">
         <div className="whitespace-nowrap">
-          <div className="we-ticker">
+          <div className="origin-ticker">
             {[...tickerItems, ...tickerItems].map((item, i) => (
-              <span key={i} className="we-display text-lg text-primary-foreground mx-8 inline-flex items-center gap-3">
+              <span key={i} className="origin-display text-lg text-primary-foreground mx-8 inline-flex items-center gap-3">
                 <Shield className="w-4 h-4" />
                 {item}
               </span>
@@ -255,11 +189,11 @@ const OriginLayout = () => {
       {/* Trailer modal */}
       <Dialog open={showTrailer} onOpenChange={setShowTrailer}>
         <DialogContent className="max-w-4xl p-0 bg-background border-primary/40">
-          <DialogTitle className="sr-only">Warface Evolution Trailer</DialogTitle>
+          <DialogTitle className="sr-only">Origin Trailer</DialogTitle>
           <div className="aspect-video">
             <iframe
               src={getEmbedUrl(trailerUrl)}
-              title="Warface Evolution Trailer"
+              title="Origin Trailer"
               className="w-full h-full"
               allow="autoplay; encrypted-media; picture-in-picture"
               allowFullScreen
