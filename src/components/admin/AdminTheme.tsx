@@ -34,6 +34,8 @@ const navLayouts = [
 
 const AdminTheme = () => {
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
+  const isOwner = user?.email === OWNER_EMAIL;
   const [selectedTheme, setSelectedTheme] = useState<SiteTheme>(theme);
   const [saving, setSaving] = useState(false);
   
