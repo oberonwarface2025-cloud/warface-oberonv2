@@ -122,9 +122,9 @@ const AdminTheme = () => {
       preview: "bg-gradient-to-br from-red-700 via-zinc-800 to-black",
     },
     {
-      id: "warface-evolution" as SiteTheme,
-      name: "Warface Evolution",
-      description: "Projeto totalmente novo: marca Warface Evolution, paleta Tactical Steel (azul/ciano), tipografia Bebas Neue + Barlow e hero split-screen com HUD tático.",
+      id: "origin" as SiteTheme,
+      name: "Origin",
+      description: "Projeto totalmente novo: marca Origin, paleta Tactical Steel (azul/ciano), tipografia Bebas Neue + Barlow e hero split-screen com HUD tático.",
       icon: Shield,
       preview: "bg-gradient-to-br from-cyan-400 via-slate-800 to-slate-950",
     },
