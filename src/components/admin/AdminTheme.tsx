@@ -7,6 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Palette, Monitor, Crosshair, Save, Zap, Shield, Gamepad2, Layout, PanelLeft, PanelRight, Menu, Rows3, PanelTop, Flame } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+
+const OWNER_EMAIL = "weltomtavares01@gmail.com";
 
 type NavLayout = "hamburger" | "dock-left" | "dock-right" | "bottom-bar" | "top-bar";
 
