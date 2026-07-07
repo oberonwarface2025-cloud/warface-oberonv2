@@ -100,103 +100,83 @@ const OriginLayout = () => {
         </div>
 
         {/* Content */}
-        <div className="relative z-10 container mx-auto px-4 pb-10 md:pb-14 pt-32">
-          {/* Emblem + wordmark */}
+        <div className="relative z-10 container mx-auto px-4 pb-12 md:pb-20 pt-32">
+          {/* Emblem + wordmark — combined & prominent */}
           <div className="flex flex-col items-center text-center">
-            <img
-              src={originIcon.url}
-              alt="ORIGIN emblem"
-              className="w-24 md:w-32 lg:w-40 h-auto object-contain drop-shadow-[0_0_40px_hsl(var(--primary)/0.75)] mb-4 md:mb-6 animate-fade-in"
-            />
-            <img
-              src={originWordmark.url}
-              alt="ORIGIN"
-              className="max-w-[90vw] md:max-w-[640px] lg:max-w-[760px] w-full h-auto object-contain drop-shadow-[0_0_30px_hsl(var(--primary)/0.55)]"
-            />
+            <div className="flex flex-col items-center -space-y-2 md:-space-y-4">
+              <img
+                src={originIcon.url}
+                alt="ORIGIN emblem"
+                className="w-40 md:w-56 lg:w-72 h-auto object-contain drop-shadow-[0_0_50px_hsl(var(--primary)/0.85)] animate-fade-in"
+              />
+              <img
+                src={originWordmark.url}
+                alt="ORIGIN"
+                className="max-w-[92vw] md:max-w-[720px] lg:max-w-[880px] w-full h-auto object-contain drop-shadow-[0_0_40px_hsl(var(--primary)/0.7)]"
+              />
+            </div>
 
             {/* Subtitle bar */}
-            <div className="flex items-center gap-4 mt-6 mb-8">
-              <span className="h-px w-10 md:w-16 bg-primary" />
+            <div className="flex items-center gap-4 mt-8 mb-8">
+              <span className="h-px w-10 md:w-20 bg-primary" />
               <p className="origin-display text-lg md:text-2xl tracking-[0.35em] text-foreground">
                 JOGUE GRÁTIS AGORA
               </p>
-              <span className="h-px w-10 md:w-16 bg-primary" />
+              <span className="h-px w-10 md:w-20 bg-primary" />
             </div>
 
-            {/* Warzone-style orange buttons row */}
-            <div className="w-full max-w-5xl grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              {categoryButtons.map((b) => {
-                const Icon = b.icon;
-                const inner = (
-                  <div className="group flex items-center justify-center gap-2 md:gap-3 h-12 md:h-14 bg-primary hover:bg-[hsl(24_100%_60%)] text-primary-foreground origin-display text-sm md:text-base tracking-[0.2em] shadow-[0_6px_0_hsl(20_60%_25%)] hover:shadow-[0_4px_0_hsl(20_60%_25%)] hover:translate-y-[2px] transition-all">
-                    <Icon className="w-4 h-4 md:w-5 md:h-5" />
-                    <span>{b.label}</span>
-                  </div>
-                );
-                return b.to ? (
-                  <Link key={b.label} to={b.to}>{inner}</Link>
-                ) : (
-                  <button key={b.label} onClick={() => scrollTo(b.scroll!)} className="w-full">
-                    {inner}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Secondary actions: Download + Trailer */}
-            <div className="flex flex-wrap items-center justify-center gap-4 mt-6">
+            {/* Primary CTA: Download */}
+            <div className="flex flex-wrap items-center justify-center gap-4">
               <button
                 onClick={() => scrollTo("download")}
-                className="flex items-center gap-2 origin-body text-[12px] md:text-sm uppercase tracking-[0.3em] font-bold text-foreground hover:text-primary transition-colors"
+                className="group flex items-center justify-center gap-3 h-14 md:h-16 px-10 md:px-14 bg-primary hover:bg-[hsl(24_100%_60%)] text-primary-foreground origin-display text-base md:text-lg tracking-[0.25em] shadow-[0_8px_0_hsl(20_60%_22%)] hover:shadow-[0_5px_0_hsl(20_60%_22%)] hover:translate-y-[3px] transition-all"
               >
-                <Download className="w-4 h-4" />
-                BAIXAR CLIENTE
-                <ChevronRight className="w-4 h-4" />
+                <Download className="w-5 h-5 md:w-6 md:h-6" />
+                <span>BAIXAR AGORA</span>
               </button>
               {trailerUrl && (
-                <>
-                  <span className="h-4 w-px bg-foreground/30" />
-                  <button
-                    onClick={() => setShowTrailer(true)}
-                    className="flex items-center gap-2 origin-body text-[12px] md:text-sm uppercase tracking-[0.3em] font-bold text-foreground hover:text-primary transition-colors"
-                  >
-                    <Play className="w-4 h-4" />
-                    ASSISTIR TRAILER
-                  </button>
-                </>
+                <button
+                  onClick={() => setShowTrailer(true)}
+                  className="flex items-center gap-2 h-14 md:h-16 px-6 origin-body text-xs md:text-sm uppercase tracking-[0.3em] font-bold text-foreground hover:text-primary border border-primary/40 hover:border-primary bg-background/40 transition-all"
+                >
+                  <Play className="w-4 h-4" />
+                  ASSISTIR TRAILER
+                </button>
               )}
             </div>
 
-            {/* Social icons */}
-            {socialLinks.length > 0 && (
-              <div className="flex items-center gap-3 mt-8">
-                <span className="origin-body text-[10px] uppercase tracking-[0.4em] text-muted-foreground mr-2">SIGA</span>
-                {socialLinks.slice(0, 6).map((s) => {
-                  const Icon = getIcon(s.icon);
+            {/* Social icons row — Instagram, Discord, Facebook, YouTube */}
+            <div className="flex items-center gap-3 md:gap-4 mt-10">
+              <span className="origin-body text-[10px] uppercase tracking-[0.4em] text-muted-foreground mr-2 hidden sm:inline">SIGA</span>
+              {(() => {
+                const findLink = (keys: string[]) =>
+                  socialLinks.find((s) =>
+                    keys.some((k) => s.name?.toLowerCase().includes(k) || s.icon?.toLowerCase().includes(k))
+                  );
+                const socials = [
+                  { key: "instagram", icon: Instagram, link: findLink(["instagram"]), fallback: "#" },
+                  { key: "discord", icon: MessageCircle, link: findLink(["discord"]), fallback: "#" },
+                  { key: "facebook", icon: LucideIcons.Facebook, link: findLink(["facebook"]), fallback: "#" },
+                  { key: "youtube", icon: Youtube, link: findLink(["youtube"]), fallback: "#" },
+                ];
+                return socials.map((s) => {
+                  const Icon = s.icon;
+                  const href = s.link?.url || s.fallback;
                   return (
                     <a
-                      key={s.id}
-                      href={s.url}
+                      key={s.key}
+                      href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={s.name}
-                      className="w-10 h-10 flex items-center justify-center border border-primary/40 bg-background/60 hover:bg-primary hover:border-primary text-foreground hover:text-primary-foreground transition-all"
+                      aria-label={s.key}
+                      className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center border border-primary/40 bg-background/60 hover:bg-primary hover:border-primary text-foreground hover:text-primary-foreground transition-all"
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-5 h-5 md:w-6 md:h-6" />
                     </a>
                   );
-                })}
-                {/* Fallback social if none configured */}
-                {socialLinks.length === 0 && (
-                  <>
-                    <a href="#" className="w-10 h-10 flex items-center justify-center border border-primary/40 bg-background/60 hover:bg-primary hover:text-primary-foreground transition-all"><Instagram className="w-4 h-4" /></a>
-                    <a href="#" className="w-10 h-10 flex items-center justify-center border border-primary/40 bg-background/60 hover:bg-primary hover:text-primary-foreground transition-all"><MessageCircle className="w-4 h-4" /></a>
-                    <a href="#" className="w-10 h-10 flex items-center justify-center border border-primary/40 bg-background/60 hover:bg-primary hover:text-primary-foreground transition-all"><Send className="w-4 h-4" /></a>
-                    <a href="#" className="w-10 h-10 flex items-center justify-center border border-primary/40 bg-background/60 hover:bg-primary hover:text-primary-foreground transition-all"><Youtube className="w-4 h-4" /></a>
-                  </>
-                )}
-              </div>
-            )}
+                });
+              })()}
+            </div>
           </div>
         </div>
 
