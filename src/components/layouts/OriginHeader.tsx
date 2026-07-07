@@ -71,17 +71,18 @@ const OriginHeader = () => {
           <span className="hidden md:block w-px h-8 bg-foreground/20" />
 
           {/* Logo (icon + wordmark) */}
-          <Link to="/" className="flex items-center gap-3 group shrink-0">
+          <Link to="/" className="flex items-center gap-2 group shrink-0">
             <img
               src={originIcon.url}
               alt="Origin"
-              className="w-9 h-9 md:w-11 md:h-11 object-contain drop-shadow-[0_0_14px_hsl(var(--primary)/0.8)] group-hover:scale-105 transition-transform"
+              className="w-10 h-10 md:w-12 md:h-12 object-contain drop-shadow-[0_0_18px_hsl(var(--primary)/0.9)] group-hover:scale-105 transition-transform"
             />
-            <img
-              src={originWordmark.url}
-              alt="ORIGIN"
-              className="hidden sm:block h-6 md:h-7 w-auto object-contain drop-shadow-[0_0_10px_hsl(var(--primary)/0.5)]"
-            />
+            <span
+              className="origin-display text-xl md:text-3xl tracking-[0.28em] text-foreground drop-shadow-[0_0_14px_hsl(var(--primary)/0.7)] group-hover:text-primary transition-colors"
+              style={{ textShadow: "0 0 12px hsl(var(--primary) / 0.6)" }}
+            >
+              ORIGIN
+            </span>
           </Link>
 
           {/* Divider */}
