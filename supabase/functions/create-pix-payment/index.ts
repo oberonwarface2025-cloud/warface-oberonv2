@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
         .eq('key', 'mercadopago_access_token')
         .single()
 
-      const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+      const mpAccessToken = String(mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN') || '').trim().replace(/^['\"]|['\"]$/g, '')
       if (!mpAccessToken) {
         return new Response(
           JSON.stringify({ error: 'Payment gateway not configured' }),
@@ -414,7 +414,7 @@ Deno.serve(async (req) => {
     if (purchaseError) {
       console.error('Error creating purchase:', purchaseError)
       return new Response(
-        JSON.stringify({ error: 'Failed to create purchase record' }),
+        JSON.stringify({ error: 'Não foi possível salvar a compra após criar o pagamento. Verifique os logs do Supabase.', stage: 'save_purchase', database_code: purchaseError.code || null, database_message: purchaseError.message || null }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
