@@ -291,7 +291,7 @@ Deno.serve(async (req) => {
       .eq('key', 'mercadopago_access_token')
       .single()
 
-    const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+    const mpAccessToken = String(mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN') || '').trim().replace(/^['\"]|['\"]$/g, '')
     
     if (!mpAccessToken) {
       return new Response(
