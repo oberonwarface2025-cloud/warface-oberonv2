@@ -329,23 +329,68 @@ Deno.serve(async (req) => {
 
     console.log('Creating PIX payment:', paymentData)
 
+    if (!user.email) {
+      return new Response(
+        JSON.stringify({ error: 'A conta autenticada não possui e-mail válido para o pagamento Pix.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
     const mpResponse = await fetch('https://api.mercadopago.com/v1/payments', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${mpAccessToken}`,
-        'X-Idempotency-Key': `${user.id}-${shopPlanId}-${Date.now()}`,
+        'Authorization': `Bearer ${String(mpAccessToken).trim()}`,
+        'X-Idempotency-Key': crypto.randomUUID(),
       },
       body: JSON.stringify(paymentData),
     })
 
-    const mpData = await mpResponse.json()
+    const mpResponseText = await mpResponse.text()
+    let mpData: any
+    try {
+      mpData = mpResponseText ? JSON.parse(mpResponseText) : {}
+    } catch {
+      console.error('Mercado Pago returned a non-JSON response:', mpResponse.status)
+      return new Response(
+        JSON.stringify({ error: 'O Mercado Pago retornou uma resposta inválida.', gateway_status: mpResponse.status }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     if (!mpResponse.ok) {
-      console.error('Mercado Pago error:', mpData)
+      // Keep gateway details in server logs; return a useful, sanitized diagnostic to the client.
+      console.error('Mercado Pago PIX creation failed:', {
+        status: mpResponse.status,
+        message: mpData?.message,
+        cause: mpData?.cause,
+        error: mpData?.error,
+      })
       return new Response(
-        JSON.stringify({ error: 'Failed to create payment', details: mpData }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({
+          error: 'O Mercado Pago recusou a criação do Pix.',
+          gateway_status: mpResponse.status,
+          gateway_message: mpData?.message || mpData?.error || 'Erro não informado pelo gateway',
+          gateway_cause: Array.isArray(mpData?.cause) ? mpData.cause : [],
+        }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const transactionData = mpData?.point_of_interaction?.transaction_data
+    const qrCode = transactionData?.qr_code
+    const qrCodeBase64 = transactionData?.qr_code_base64
+
+    if (!mpData?.id || !qrCode || !qrCodeBase64) {
+      console.error('Mercado Pago PIX response missing QR data:', {
+        paymentId: mpData?.id,
+        hasQrCode: Boolean(qrCode),
+        hasQrCodeBase64: Boolean(qrCodeBase64),
+        status: mpData?.status,
+      })
+      return new Response(
+        JSON.stringify({ error: 'O Mercado Pago não retornou os dados completos do QR Code Pix. Nenhuma compra foi liberada.' }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
@@ -359,8 +404,8 @@ Deno.serve(async (req) => {
         shop_plan_id: shopPlanId,
         payment_id: String(mpData.id),
         payment_status: 'pending',
-        qr_code: mpData.point_of_interaction?.transaction_data?.qr_code,
-        qr_code_base64: mpData.point_of_interaction?.transaction_data?.qr_code_base64,
+        qr_code: qrCode,
+        qr_code_base64: qrCodeBase64,
         price_paid: Number(finalPrice.toFixed(2)),
       })
       .select()
@@ -421,8 +466,8 @@ Deno.serve(async (req) => {
         success: true,
         purchaseId: purchase.id,
         paymentId: mpData.id,
-        qrCode: mpData.point_of_interaction?.transaction_data?.qr_code,
-        qrCodeBase64: mpData.point_of_interaction?.transaction_data?.qr_code_base64,
+        qrCode,
+        qrCodeBase64,
         expirationDate: mpData.date_of_expiration,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
