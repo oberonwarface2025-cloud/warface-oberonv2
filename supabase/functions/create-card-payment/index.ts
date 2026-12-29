@@ -239,7 +239,7 @@ Deno.serve(async (req) => {
       .eq('key', 'mercadopago_access_token')
       .single()
 
-    const mpAccessToken = mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')
+    const mpAccessToken = String(mpSetting?.value || Deno.env.get('MERCADOPAGO_ACCESS_TOKEN') || '').trim().replace(/^['\"]|['\"]$/g, '')
     
     if (!mpAccessToken) {
       return new Response(
@@ -307,13 +307,41 @@ Deno.serve(async (req) => {
       body: JSON.stringify(preferenceData),
     })
 
-    const mpData = await mpResponse.json()
+    const mpResponseText = await mpResponse.text()
+    let mpData: any
+    try {
+      mpData = mpResponseText ? JSON.parse(mpResponseText) : {}
+    } catch {
+      console.error('Mercado Pago returned a non-JSON preference response:', mpResponse.status)
+      return new Response(
+        JSON.stringify({ error: 'O Mercado Pago retornou uma resposta inválida ao criar o checkout.', gateway_status: mpResponse.status }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     if (!mpResponse.ok) {
-      console.error('Mercado Pago error:', mpData)
+      console.error('Mercado Pago preference creation failed:', {
+        status: mpResponse.status,
+        message: mpData?.message,
+        cause: mpData?.cause,
+        error: mpData?.error,
+      })
       return new Response(
-        JSON.stringify({ error: 'Failed to create payment preference', details: mpData }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({
+          error: 'O Mercado Pago recusou a criação do checkout.',
+          gateway_status: mpResponse.status,
+          gateway_message: mpData?.message || mpData?.error || 'Erro não informado pelo gateway',
+          gateway_cause: Array.isArray(mpData?.cause) ? mpData.cause : [],
+        }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (!mpData?.id || !mpData?.init_point) {
+      console.error('Mercado Pago preference response missing checkout URL:', { id: mpData?.id, hasInitPoint: Boolean(mpData?.init_point) })
+      return new Response(
+        JSON.stringify({ error: 'O Mercado Pago não retornou o link de checkout.', stage: 'validate_preference' }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
@@ -335,7 +363,7 @@ Deno.serve(async (req) => {
     if (purchaseError) {
       console.error('Error creating purchase:', purchaseError)
       return new Response(
-        JSON.stringify({ error: 'Failed to create purchase record' }),
+        JSON.stringify({ error: 'O checkout foi criado, mas não foi possível salvar a compra no banco de dados.', stage: 'save_purchase', database_code: purchaseError.code || null, database_message: purchaseError.message || null }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
