@@ -512,11 +512,25 @@ const Shop = () => {
         });
         setPixDialog(true);
       } else {
-        toast.error("Erro ao gerar QR code");
+        console.error("Pix function returned incomplete QR data:", data);
+        toast.error(data?.error || "O Mercado Pago não retornou o QR Code Pix. Tente novamente.");
       }
     } catch (error: any) {
-      console.error("Error creating payment:", error);
-      toast.error(error.message || "Erro ao criar pagamento");
+      console.error("Error creating Pix payment:", error);
+      let message = error?.message || "Erro ao criar pagamento Pix";
+      // Supabase FunctionsHttpError keeps the Edge Function response in context.
+      try {
+        const response = error?.context;
+        if (response && typeof response.json === "function") {
+          const details = await response.clone().json();
+          message = details?.gateway_message
+            ? `Mercado Pago: ${details.gateway_message}`
+            : (details?.error || message);
+        }
+      } catch (readError) {
+        console.warn("Could not read Pix function error response:", readError);
+      }
+      toast.error(message);
     } finally {
       setPurchasing(null);
     }
@@ -1137,7 +1151,14 @@ const Shop = () => {
           
           <div className="flex flex-col items-center gap-6 py-4">
             {currentPurchase?.qrCodeBase64 && <div className="relative p-2 bg-white rounded-2xl shadow-lg">
-                <img src={`data:image/png;base64,${currentPurchase.qrCodeBase64}`} alt="QR Code PIX" className="w-56 h-56 rounded-lg" />
+                <img
+                  src={currentPurchase.qrCodeBase64.startsWith("data:image/")
+                    ? currentPurchase.qrCodeBase64
+                    : `data:image/png;base64,${currentPurchase.qrCodeBase64}`}
+                  alt="QR Code PIX"
+                  className="w-56 h-56 rounded-lg object-contain"
+                  onError={() => toast.error("Não foi possível exibir a imagem do QR Code Pix.")}
+                />
               </div>}
 
             <div className="w-full space-y-3">
